@@ -5,14 +5,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('electron', () => ({
   app: {
-    getPath: () => os.tmpdir()
+    getPath: vi.fn(() => os.tmpdir())
   }
 }))
 
+import { app } from 'electron'
 import { SettingsStore } from '../src/main/settingsStore'
 import { ProjectStore } from '../src/main/projectStore'
 import { TaskStore } from '../src/main/taskStore'
-import type { Project } from '../src/shared/types'
+import type { KeyboardShortcutOverrides, Project } from '../src/shared/types'
 import type { RecentPageTarget } from '../src/shared/recentPages'
 import { createWorkspaceView } from '../src/shared/workspaceViews'
 
@@ -25,12 +26,61 @@ function trackTempRoot(root: string): string {
 
 afterEach(async () => {
   vi.restoreAllMocks()
+  vi.mocked(app.getPath).mockReturnValue(os.tmpdir())
   await Promise.all(
     tempRoots.splice(0).map((root) => fs.rm(root, { recursive: true, force: true }))
   )
 })
 
 describe('SettingsStore', () => {
+  it('persists keyboard overrides in device settings independently of vault settings', async () => {
+    const userDataRoot = trackTempRoot(
+      await fs.mkdtemp(path.join(os.tmpdir(), 'xingularity-global-settings-'))
+    )
+    const vaultRoot = trackTempRoot(await fs.mkdtemp(path.join(os.tmpdir(), 'xingularity-vault-')))
+    vi.mocked(app.getPath).mockReturnValue(userDataRoot)
+    const store = new SettingsStore()
+    const overrides: KeyboardShortcutOverrides = {
+      searchPalette: { code: 'KeyJ', modifiers: ['primary'] }
+    }
+
+    await store.rememberVault(vaultRoot)
+    await expect(store.updateKeyboardShortcutOverrides(overrides)).resolves.toEqual(overrides)
+    await expect(new SettingsStore().readKeyboardShortcutOverrides()).resolves.toEqual(overrides)
+
+    const globalSettings = JSON.parse(
+      await fs.readFile(path.join(userDataRoot, 'settings.json'), 'utf-8')
+    ) as { savedVaults: Array<{ rootPath: string }>; shortcutOverrides: unknown }
+    expect(globalSettings.savedVaults).toEqual([expect.objectContaining({ rootPath: vaultRoot })])
+    expect(globalSettings.shortcutOverrides).toEqual(overrides)
+    await expect(fs.access(path.join(vaultRoot, 'settings.json'))).rejects.toThrow()
+  })
+
+  it('falls back to defaults for invalid persisted shortcut chords and rejects conflicts', async () => {
+    const userDataRoot = trackTempRoot(
+      await fs.mkdtemp(path.join(os.tmpdir(), 'xingularity-global-settings-'))
+    )
+    vi.mocked(app.getPath).mockReturnValue(userDataRoot)
+    await fs.writeFile(
+      path.join(userDataRoot, 'settings.json'),
+      JSON.stringify({
+        lastVaultPath: null,
+        savedVaults: [],
+        shortcutOverrides: {
+          quickSwitcher: { code: 'KeyP', modifiers: ['primary'] }
+        }
+      })
+    )
+    const store = new SettingsStore()
+
+    await expect(store.readKeyboardShortcutOverrides()).resolves.toEqual({})
+    await expect(
+      store.updateKeyboardShortcutOverrides({
+        quickSwitcher: { code: 'KeyP', modifiers: ['primary'] }
+      })
+    ).rejects.toThrow('conflicts with Search workspace')
+  })
+
   it('defaults, validates, and round-trips the weekly calendar zoom per vault', async () => {
     const root = trackTempRoot(await fs.mkdtemp(path.join(os.tmpdir(), 'xingularity-settings-')))
     const siblingRoot = trackTempRoot(

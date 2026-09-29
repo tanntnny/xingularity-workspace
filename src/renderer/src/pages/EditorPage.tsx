@@ -68,7 +68,7 @@ function NoteTitleArea({ children }: NoteTitleAreaProps): ReactElement {
       data-scroll-position="flow"
       className="note-title-area shrink-0 border-b-0 bg-workspace"
     >
-      <div data-testid="note-title-content" className="py-5">
+      <div data-testid="note-title-content" className="pb-5 pt-8">
         {children}
       </div>
     </header>
@@ -99,6 +99,7 @@ export function EditorPage({
   const [editorMode, setEditorMode] = useState<NoteEditorMode>('live')
   const [vimMode, setVimMode] = useState<NoteVimMode>('insert')
   const noteScrollRef = useRef<HTMLDivElement | null>(null)
+  const findToolbarContainerRef = useRef<HTMLDivElement | null>(null)
   const restoreScrollFrameRef = useRef<number | null>(null)
 
   const restoreScrollPosition = useCallback((): void => {
@@ -198,6 +199,10 @@ export function EditorPage({
                 onScroll={(event) => onScrollTopChange?.(notePath, event.currentTarget.scrollTop)}
                 className="h-full min-h-0 min-w-0 overflow-x-hidden overflow-y-auto pr-1"
               >
+                <div
+                  ref={findToolbarContainerRef}
+                  className="pointer-events-none sticky top-3 z-30 h-0"
+                />
                 <NoteTitleArea>
                   <div className="flex flex-col gap-3">
                     <div className="flex min-w-0 items-center">
@@ -228,6 +233,8 @@ export function EditorPage({
                 <div data-testid="note-editor-content" className="h-full pb-8 pt-5">
                   <Editor
                     ref={editorRef}
+                    findToolbarContainerRef={findToolbarContainerRef}
+                    findScrollContainerRef={noteScrollRef}
                     className="note-page-editor"
                     initialContent={initialContent}
                     density="compact"

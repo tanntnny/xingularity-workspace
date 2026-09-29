@@ -209,6 +209,7 @@ export interface NoteTreeFile extends NoteTreeFileBase {
 
 export interface NoteTreeExcalidrawFile extends NoteTreeFileBase {
   kind: 'excalidraw'
+  metadata?: Pick<ExcalidrawMetadata, 'title' | 'description' | 'tags'>
 }
 
 export type NoteTreeNode = NoteTreeFolder | NoteTreeFile | NoteTreeExcalidrawFile
@@ -449,6 +450,7 @@ export type SearchEntityType =
   | 'agent-run'
   | 'drawing'
   | 'capture'
+  | 'sticky-note'
 
 export interface SearchResult {
   id: string
@@ -462,11 +464,14 @@ export interface SearchResult {
     kind: SearchEntityType
     id: string
     relPath?: string
+    page?: string
+    anchor?: string
   }
   status?: string
   date?: string
   projectId?: string
   resourceId?: string
+  resourceKind?: string
   provider?: string
   freshness?: string
   access?: string
@@ -1261,6 +1266,41 @@ export interface AppSettingsUpdateOptions {
   history?: boolean
 }
 
+export type KeyboardShortcutModifier = 'primary' | 'meta' | 'control' | 'alt' | 'shift'
+
+export interface KeyboardShortcutChord {
+  code: string
+  modifiers: KeyboardShortcutModifier[]
+}
+
+export type KeyboardShortcutActionId =
+  | 'searchPalette'
+  | 'commandPalette'
+  | 'quickSwitcher'
+  | 'findInContext'
+  | 'createNote'
+  | 'createWorkspaceTab'
+  | 'closeWorkspaceTab'
+  | 'previousWorkspaceTab'
+  | 'nextWorkspaceTab'
+  | 'toggleSidebar'
+  | 'undo'
+  | 'redo'
+  | 'openSettings'
+  | 'selectWorkspaceTab1'
+  | 'selectWorkspaceTab2'
+  | 'selectWorkspaceTab3'
+  | 'selectWorkspaceTab4'
+  | 'selectWorkspaceTab5'
+  | 'selectWorkspaceTab6'
+  | 'selectWorkspaceTab7'
+  | 'selectWorkspaceTab8'
+  | 'selectWorkspaceTab9'
+
+export type KeyboardShortcutOverrides = Partial<
+  Record<KeyboardShortcutActionId, KeyboardShortcutChord>
+>
+
 export type RendererSettingsUpdate = Omit<
   AppSettingsUpdate,
   'projects' | 'projectIcons' | 'lastOpenedProjectId' | 'favoriteProjectIds'
@@ -2054,7 +2094,7 @@ export interface RendererVaultApi {
     }) => Promise<FleetingConversionResult>
   }
   search: {
-    query: (query: string) => Promise<SearchResult[]>
+    query: (query: string | import('./searchDomain').SearchRequest) => Promise<SearchResult[]>
   }
   resources: {
     list: () => Promise<{
@@ -2135,6 +2175,10 @@ export interface RendererVaultApi {
       next: RendererSettingsUpdate,
       options?: AppSettingsUpdateOptions
     ) => Promise<AppSettings>
+  }
+  keyboardShortcuts: {
+    get: () => Promise<KeyboardShortcutOverrides>
+    update: (overrides: KeyboardShortcutOverrides) => Promise<KeyboardShortcutOverrides>
   }
   credentials: {
     status: (provider: string) => Promise<CredentialStatus>

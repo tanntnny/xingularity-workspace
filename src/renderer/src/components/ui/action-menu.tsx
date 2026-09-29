@@ -25,6 +25,7 @@ export interface ActionMenuItemDefinition {
   id: string
   label: ReactNode
   icon?: ReactNode
+  accentIcon?: boolean
   trailing?: ReactNode
   shortcut?: ReactNode
   disabled?: boolean
@@ -86,7 +87,7 @@ function ActionMenuItem({
     return <ActionMenuSubmenu item={item} variant={variant} />
   }
 
-  const className = item.className
+  const className = cn(item.className, item.accentIcon && '[&>svg]:!text-primary')
 
   if (variant === 'context') {
     return (

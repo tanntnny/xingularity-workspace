@@ -71,7 +71,7 @@ import {
   DialogShellFooter,
   DialogShellHeader
 } from './ui/dialog'
-import { COMMAND_ENTER_ARIA_KEYSHORTCUT, handleCommandEnterSubmit } from '../lib/formShortcuts'
+import { getCommandEnterAriaKeyshortcuts, handleCommandEnterSubmit } from '../lib/formShortcuts'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from './ui/dropdown-menu'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from './ui/context-menu'
 import {
@@ -1502,7 +1502,7 @@ function ResourceEditorDialog({
                 icon={<Check />}
                 label={isEditing ? 'Save resource' : 'Add resource'}
                 shortcutKeys={['cmd', 'return']}
-                aria-keyshortcuts={COMMAND_ENTER_ARIA_KEYSHORTCUT}
+                aria-keyshortcuts={getCommandEnterAriaKeyshortcuts()}
                 tone="accent"
                 disabled={
                   selectedType === 'notebook' && (folderOptions.length === 0 || !notebookPath)

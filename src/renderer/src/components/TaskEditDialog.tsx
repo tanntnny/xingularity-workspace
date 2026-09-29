@@ -1,4 +1,4 @@
-import { ReactElement, useRef, useState } from 'react'
+import { ReactElement, useEffect, useRef, useState } from 'react'
 import {
   CalendarTask,
   CalendarTaskType,
@@ -36,6 +36,8 @@ const TASK_DIALOG_STATUS_CHIP_CLASS_NAME =
   'max-w-full justify-start rounded-[var(--radius-button-pill)]'
 const TASK_DIALOG_GROUPED_STATUS_CHIP_CLASS_NAME =
   'min-w-0 max-w-full justify-start rounded-none border-0 bg-transparent hover:bg-transparent focus-visible:bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0'
+
+type TaskDialogPropertyPicker = 'status' | 'taskType' | 'priority' | 'project' | 'milestone'
 
 export interface TaskEditDialogProps {
   task: CalendarTask
@@ -75,6 +77,9 @@ export function TaskEditDialog({
   const [priority, setPriority] = useState<TaskPriority>(task.priority ?? 'low')
   const [taskType, setTaskType] = useState<CalendarTaskType>(task.taskType ?? 'assignment')
   const [status, setStatus] = useState<TaskStatus>(getTaskStatus(task.status, task.completed))
+  const [openPropertyPicker, setOpenPropertyPicker] = useState<TaskDialogPropertyPicker | null>(
+    null
+  )
   const [projectId, setProjectId] = useState(task.projectId ?? '')
   const [milestoneId, setMilestoneId] = useState(task.milestoneId ?? '')
   const [tags, setTags] = useState(task.tags ?? [])
@@ -84,12 +89,50 @@ export function TaskEditDialog({
   const [endTime, setEndTime] = useState(task.endTime ?? '')
   const editorRef = useRef<NoteEditorHandle | null>(null)
   const titleInputRef = useRef<HTMLInputElement | null>(null)
+  const propertyPickerAdvanceFrameRef = useRef<number | null>(null)
   const descriptionRef = useRef(task.description ?? '')
   const closeHandledRef = useRef(false)
   const duplicateInFlightRef = useRef(false)
   const selectedProject = projects.find((project) => project.id === projectId)
   const dialogTitle = titleDraft.trim() || (isNewTask ? 'New task' : task.title)
   const milestoneOptions = getMilestoneChipOptions(selectedProject, tasks)
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => setOpenPropertyPicker('status'))
+    return () => {
+      window.cancelAnimationFrame(frame)
+      if (propertyPickerAdvanceFrameRef.current !== null) {
+        window.cancelAnimationFrame(propertyPickerAdvanceFrameRef.current)
+      }
+    }
+  }, [])
+
+  const advancePropertyPicker = (property: TaskDialogPropertyPicker | null): void => {
+    if (propertyPickerAdvanceFrameRef.current !== null) {
+      window.cancelAnimationFrame(propertyPickerAdvanceFrameRef.current)
+    }
+
+    propertyPickerAdvanceFrameRef.current = window.requestAnimationFrame(() => {
+      propertyPickerAdvanceFrameRef.current = null
+      setOpenPropertyPicker(property)
+    })
+  }
+
+  const handlePropertyPickerOpenChange = (
+    property: TaskDialogPropertyPicker,
+    open: boolean
+  ): void => {
+    if (open) {
+      setOpenPropertyPicker(property)
+      return
+    }
+
+    setOpenPropertyPicker((current) => (current === property ? null : current))
+  }
+  const dateRange = {
+    start: date || undefined,
+    end: normalizeCalendarEndDate(date || undefined, endDate || undefined)
+  }
 
   const buildPatch = (): Partial<CalendarTask> => {
     const patch: Partial<CalendarTask> = {}
@@ -297,7 +340,12 @@ export function TaskEditDialog({
             options={TASK_STATUS_CHIP_OPTIONS}
             surface="pill"
             wrapLabel
-            onValueChange={(value) => setStatus(value as TaskStatus)}
+            open={openPropertyPicker === 'status'}
+            onOpenChange={(open) => handlePropertyPickerOpenChange('status', open)}
+            onValueChange={(value) => {
+              setStatus(value as TaskStatus)
+              setOpenPropertyPicker('taskType')
+            }}
           />
           <StatusChipSelect
             className={TASK_DIALOG_STATUS_CHIP_CLASS_NAME}
@@ -308,7 +356,12 @@ export function TaskEditDialog({
             options={CALENDAR_TASK_TYPE_CHIP_OPTIONS}
             surface="pill"
             wrapLabel
-            onValueChange={(value) => setTaskType(value as CalendarTaskType)}
+            open={openPropertyPicker === 'taskType'}
+            onOpenChange={(open) => handlePropertyPickerOpenChange('taskType', open)}
+            onValueChange={(value) => {
+              setTaskType(value as CalendarTaskType)
+              setOpenPropertyPicker('priority')
+            }}
           />
           <StatusChipSelect
             className={TASK_DIALOG_STATUS_CHIP_CLASS_NAME}
@@ -322,7 +375,12 @@ export function TaskEditDialog({
             }))}
             surface="pill"
             wrapLabel
-            onValueChange={(value) => setPriority(value as TaskPriority)}
+            open={openPropertyPicker === 'priority'}
+            onOpenChange={(open) => handlePropertyPickerOpenChange('priority', open)}
+            onValueChange={(value) => {
+              setPriority(value as TaskPriority)
+              setOpenPropertyPicker('project')
+            }}
           />
           <ChipGroup
             aria-label={`Task start date and time for ${dialogTitle}`}
@@ -332,6 +390,7 @@ export function TaskEditDialog({
               id={`task-start-date-${task.id}`}
               label="Task start date"
               value={date || undefined}
+              range={dateRange}
               onValueChange={(value) => setDate(value ?? '')}
               placeholder="Start date"
               variant="ghost"
@@ -360,6 +419,7 @@ export function TaskEditDialog({
               id={`task-end-date-${task.id}`}
               label={date ? 'Task end date' : 'Task due date'}
               value={endDate || undefined}
+              range={dateRange}
               onValueChange={(value) => setEndDate(value ?? '')}
               placeholder="End date"
               variant="ghost"
@@ -390,16 +450,16 @@ export function TaskEditDialog({
               options={getProjectChipOptions(projects)}
               surface="none"
               wrapLabel
+              open={openPropertyPicker === 'project'}
+              onOpenChange={(open) => handlePropertyPickerOpenChange('project', open)}
               onValueChange={(value) => {
                 const nextProjectId = value === NO_PROJECT_VALUE ? '' : value
+                const nextProject = projects.find((project) => project.id === nextProjectId)
                 setProjectId(nextProjectId)
-                if (
-                  !projects
-                    .find((project) => project.id === nextProjectId)
-                    ?.milestones?.some((milestone) => milestone.id === milestoneId)
-                ) {
+                if (!nextProject?.milestones?.some((milestone) => milestone.id === milestoneId)) {
                   setMilestoneId('')
                 }
+                advancePropertyPicker(nextProject ? 'milestone' : null)
               }}
             />
             <StatusChipSelect
@@ -411,7 +471,12 @@ export function TaskEditDialog({
               options={milestoneOptions}
               surface="none"
               wrapLabel
-              onValueChange={(value) => setMilestoneId(value === NO_MILESTONE_VALUE ? '' : value)}
+              open={openPropertyPicker === 'milestone'}
+              onOpenChange={(open) => handlePropertyPickerOpenChange('milestone', open)}
+              onValueChange={(value) => {
+                setMilestoneId(value === NO_MILESTONE_VALUE ? '' : value)
+                setOpenPropertyPicker(null)
+              }}
               disabled={!selectedProject}
             />
           </ChipGroup>

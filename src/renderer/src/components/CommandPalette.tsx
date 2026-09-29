@@ -7,7 +7,16 @@ import {
   useRef,
   useState
 } from 'react'
-import { CircleAlert, Download, FileText, FolderOpen, Plus, RefreshCw, Terminal } from './ui/icons'
+import {
+  CircleAlert,
+  Download,
+  ExcalidrawFileIcon,
+  FileText,
+  FolderOpen,
+  Plus,
+  RefreshCw,
+  Terminal
+} from './ui/icons'
 import { APP_PAGE_ICONS, VaultIcon } from '../lib/pageIcons'
 import type { AppPage } from '../navigation'
 import type { FolderColorMap } from '../../../shared/folderColors'
@@ -32,23 +41,27 @@ import { WorkspaceTextFade } from './ui/workspace-text-fade'
 import {
   createCommandPaletteCommandSearchIndex,
   searchCommandPaletteCommands,
-  searchCommandPaletteNotes,
-  type CommandPaletteNoteSearchIndex,
+  parseCommandPaletteSearchInput,
   type CommandPaletteSearchResult
 } from '../lib/commandPaletteSearch'
+import type { CommandPaletteSearchService } from '../lib/commandPaletteSearchService'
 import {
   isMiddleMouseButton,
   isModifiedNotebookOpen,
   type NotebookOpenOptions
 } from '../lib/notebookOpen'
 import type { WorkspaceOpenOptions } from '../lib/workspaceOpen'
+import {
+  getKeyboardShortcutDisplayKeys,
+  getKeyboardShortcut
+} from '../../../shared/keyboardShortcuts'
+import type { KeyboardShortcutOverrides } from '../../../shared/types'
 
 export type { CommandPaletteSearchResult } from '../lib/commandPaletteSearch'
 
 type CommandPalettePage = Exclude<AppPage, 'schedulingGuide'>
 
 const COMMAND_PAGE_BY_VALUE: Partial<Record<string, CommandPalettePage>> = {
-  '>go capture': 'capture',
   '>go sticky note': 'stickyNote',
   '>go knowledge': 'knowledge',
   '>go notes': 'notes',
@@ -66,20 +79,29 @@ interface CommandPaletteProps {
   open: boolean
   initialQuery?: string
   notes: NoteListItem[]
-  noteSearchIndex: CommandPaletteNoteSearchIndex
+  searchNotes: CommandPaletteSearchService['searchNotes']
   folderColors: FolderColorMap
   searchResults: CommandPaletteSearchResult[]
   searchLoading?: boolean
   aiLoading?: boolean
   activeNotePath?: string | null
   recentNotePaths?: string[]
+  shortcutOverrides: KeyboardShortcutOverrides
+  shortcutPlatform: string
+  availablePages: readonly AppPage[]
+  workspaceTabs: Array<{ id: string; label: string }>
+  activeWorkspaceTabId: string
   onClose: () => void
   onCreate: () => void
   onQueryChange: (query: string) => void
   onRunAiPrompt: (prompt: string) => Promise<boolean>
   onOpenNote: (relPath: string, options?: NotebookOpenOptions) => void
   onOpenProject: (projectId: string, options?: WorkspaceOpenOptions) => void
+  onOpenResource: (resourceId: string, options?: WorkspaceOpenOptions) => void
   onOpenPage: (page: CommandPalettePage, options?: WorkspaceOpenOptions) => void
+  onSetCalendarViewMode?: (view: 'month' | 'week' | 'day') => void
+  onSelectWorkspaceTab: (tabId: string) => void
+  onOpenKeyboardShortcuts: () => void
   onOpenWarpAtNoteFolder: () => Promise<void>
   onManageVaults?: () => void
   onOpenVaultFinder?: () => Promise<void>
@@ -92,24 +114,121 @@ interface CommandPaletteProps {
 
 type CommandPaletteShortcutKey = 'cmd' | 'Enter' | string
 
+function animatePaletteContentHeight(content: HTMLDivElement): () => void {
+  const contentBody = content.firstElementChild
+  if (!(contentBody instanceof HTMLElement)) {
+    return () => undefined
+  }
+
+  const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)')
+  const setTransition = (direction: 'expand' | 'shrink' = 'expand'): void => {
+    content.style.transition = motionPreference.matches
+      ? 'none'
+      : direction === 'shrink'
+        ? 'height 680ms cubic-bezier(0.22, 1, 0.36, 1)'
+        : 'height 680ms cubic-bezier(0.34, 1.35, 0.64, 1)'
+  }
+  const measureNaturalHeight = (): number => {
+    content.style.transition = 'none'
+    content.style.height = 'auto'
+    content.getBoundingClientRect()
+    return content.getBoundingClientRect().height
+  }
+  const updateHeight = (): void => {
+    if (contentBody.dataset.searchPending === 'true') {
+      return
+    }
+
+    if (motionPreference.matches) {
+      content.style.height = 'auto'
+      content.style.transition = 'none'
+      return
+    }
+
+    const currentHeight = content.getBoundingClientRect().height
+    const nextHeight = measureNaturalHeight()
+    if (Math.abs(nextHeight - currentHeight) < 1) {
+      content.style.height = `${nextHeight}px`
+      setTransition(nextHeight < currentHeight ? 'shrink' : 'expand')
+      return
+    }
+
+    content.style.height = `${currentHeight}px`
+    content.getBoundingClientRect()
+    setTransition(nextHeight < currentHeight ? 'shrink' : 'expand')
+    content.style.height = `${nextHeight}px`
+  }
+
+  content.style.height = `${measureNaturalHeight()}px`
+  setTransition()
+
+  let frameId = 0
+  const observer = new MutationObserver(() => {
+    if (frameId) {
+      return
+    }
+
+    frameId = window.requestAnimationFrame(() => {
+      frameId = 0
+      updateHeight()
+    })
+  })
+  observer.observe(contentBody, {
+    attributes: true,
+    attributeFilter: ['aria-hidden', 'class', 'data-search-pending', 'data-state', 'hidden'],
+    characterData: true,
+    childList: true,
+    subtree: true
+  })
+
+  const handleMotionPreferenceChange = (): void => {
+    if (motionPreference.matches) {
+      content.style.height = 'auto'
+      content.style.transition = 'none'
+      return
+    }
+
+    content.style.height = `${content.getBoundingClientRect().height}px`
+    setTransition()
+  }
+  motionPreference.addEventListener('change', handleMotionPreferenceChange)
+
+  return () => {
+    observer.disconnect()
+    motionPreference.removeEventListener('change', handleMotionPreferenceChange)
+    if (frameId) {
+      window.cancelAnimationFrame(frameId)
+    }
+  }
+}
+
 export function CommandPalette({
   open,
   initialQuery = '',
   notes,
-  noteSearchIndex,
+  searchNotes,
   folderColors,
   searchResults,
   searchLoading = false,
   aiLoading = false,
   activeNotePath,
   recentNotePaths = [],
+  shortcutOverrides,
+  shortcutPlatform,
+  availablePages,
+  workspaceTabs,
+  activeWorkspaceTabId,
   onClose,
   onCreate,
   onQueryChange,
   onRunAiPrompt,
   onOpenNote,
   onOpenProject,
+  onOpenResource,
   onOpenPage,
+  onSetCalendarViewMode,
+  onSelectWorkspaceTab,
+  onOpenKeyboardShortcuts,
   onOpenWarpAtNoteFolder,
   onManageVaults,
   onOpenVaultFinder,
@@ -125,32 +244,44 @@ export function CommandPalette({
   const [hoveredResult, setHoveredResult] = useState<CommandPaletteSearchResult | null>(null)
   const [isWaitingForSearch, setIsWaitingForSearch] = useState(false)
   const inputRef = useRef<HTMLInputElement | null>(null)
+  const paletteResizeCleanupRef = useRef<(() => void) | null>(null)
+  const paletteContentRef = useCallback((content: HTMLDivElement | null): void => {
+    paletteResizeCleanupRef.current?.()
+    paletteResizeCleanupRef.current = content ? animatePaletteContentHeight(content) : null
+  }, [])
   const modifiedNoteSelectionRef = useRef<string | null>(null)
   const modifiedTargetSelectionRef = useRef<string | null>(null)
   const deferredQuery = useDeferredValue(query)
   const trimmedQuery = query.trim()
   const deferredTrimmedQuery = deferredQuery.trim()
-  const mode = trimmedQuery.startsWith('>')
-    ? 'command'
-    : trimmedQuery.startsWith('?')
-      ? 'ai'
-      : 'search'
-  const deferredMode = deferredTrimmedQuery.startsWith('>')
-    ? 'command'
-    : deferredTrimmedQuery.startsWith('?')
-      ? 'ai'
-      : 'search'
+  const mode = trimmedQuery.startsWith('~')
+    ? 'quickSwitcher'
+    : trimmedQuery.startsWith('>')
+      ? 'command'
+      : trimmedQuery.startsWith('?')
+        ? 'ai'
+        : 'search'
+  const deferredMode = deferredTrimmedQuery.startsWith('~')
+    ? 'quickSwitcher'
+    : deferredTrimmedQuery.startsWith('>')
+      ? 'command'
+      : deferredTrimmedQuery.startsWith('?')
+        ? 'ai'
+        : 'search'
   const isCommandMode = mode === 'command'
   const isAiMode = mode === 'ai'
+  const isQuickSwitcherMode = mode === 'quickSwitcher'
   const searchQuery = mode === 'search' ? trimmedQuery : trimmedQuery.slice(1).trim()
   const deferredSearchQuery =
     deferredMode === 'search' ? deferredTrimmedQuery : deferredTrimmedQuery.slice(1).trim()
-  const isBodySearch = mode === 'search' && searchQuery.startsWith('@')
-  const isDeferredBodySearch = deferredMode === 'search' && deferredSearchQuery.startsWith('@')
-  const searchableQuery = isBodySearch ? searchQuery.slice(1).trim() : searchQuery
-  const deferredSearchableQuery = isDeferredBodySearch
-    ? deferredSearchQuery.slice(1).trim()
-    : deferredSearchQuery
+  const parsedSearchInput = parseCommandPaletteSearchInput(searchQuery)
+  const deferredParsedSearchInput = parseCommandPaletteSearchInput(deferredSearchQuery)
+  const isBodySearch = mode === 'search' && parsedSearchInput.mode === 'body'
+  const searchableQuery = parsedSearchInput.query
+  const deferredSearchableQuery = deferredParsedSearchInput.query
+  const hasSearchCue = Boolean(parsedSearchInput.preferredKind)
+  const isPaletteSearchActive = Boolean(searchableQuery || hasSearchCue)
+  const isSearchUpdating = mode === 'search' && (isWaitingForSearch || searchLoading)
   const aiActionValue = `?${searchQuery || 'ai'}`
   const aiNoteLabel = activeNotePath?.split('/').pop()
     ? stripNoteExtension(activeNotePath.split('/').pop()!)
@@ -202,7 +333,7 @@ export function CommandPalette({
       return
     }
 
-    if (isCommandMode || isAiMode) {
+    if (isCommandMode || isAiMode || isQuickSwitcherMode) {
       const frameId = window.requestAnimationFrame(() => {
         setIsWaitingForSearch(false)
       })
@@ -210,7 +341,7 @@ export function CommandPalette({
       return () => window.cancelAnimationFrame(frameId)
     }
 
-    if (!searchableQuery) {
+    if (!searchableQuery && !parsedSearchInput.preferredKind) {
       const frameId = window.requestAnimationFrame(() => {
         setIsWaitingForSearch(false)
       })
@@ -218,7 +349,7 @@ export function CommandPalette({
       return () => window.cancelAnimationFrame(frameId)
     }
 
-    if (searchableQuery.length < 2) {
+    if (searchableQuery.length < 2 && !parsedSearchInput.preferredKind) {
       const frameId = window.requestAnimationFrame(() => {
         setIsWaitingForSearch(false)
       })
@@ -242,7 +373,16 @@ export function CommandPalette({
       window.cancelAnimationFrame(searchFrameId)
       window.clearTimeout(timeoutId)
     }
-  }, [open, isAiMode, isCommandMode, searchQuery, searchableQuery, onQueryChange])
+  }, [
+    open,
+    isAiMode,
+    isCommandMode,
+    isQuickSwitcherMode,
+    searchQuery,
+    searchableQuery,
+    parsedSearchInput.preferredKind,
+    onQueryChange
+  ])
 
   // Get recent notes
   const recentNotes = useMemo(() => {
@@ -259,37 +399,22 @@ export function CommandPalette({
 
   const allNotes = useMemo(() => notes.slice(0, 15), [notes])
 
-  const noteResults = useMemo(
-    () => searchResults.filter((result) => result.kind === 'note'),
-    [searchResults]
-  )
-
-  const projectResults = useMemo(
-    () => searchResults.filter((result) => result.kind === 'project'),
-    [searchResults]
-  )
   const fallbackSearchNotes = useMemo(() => {
-    if (!deferredSearchableQuery || noteResults.length > 0) {
+    if (
+      notes.length === 0 ||
+      !deferredSearchableQuery ||
+      deferredParsedSearchInput.preferredKind ||
+      searchResults.length > 0
+    ) {
       return []
     }
 
-    return searchCommandPaletteNotes(
-      noteSearchIndex,
-      deferredSearchableQuery,
-      isDeferredBodySearch ? 'body' : 'name',
-      15
-    )
-  }, [deferredSearchableQuery, isDeferredBodySearch, noteResults.length, noteSearchIndex])
+    return searchNotes(deferredSearchableQuery, deferredParsedSearchInput.mode, 15)
+  }, [deferredParsedSearchInput, deferredSearchableQuery, notes, searchNotes, searchResults.length])
+  const displayedSearchResults = searchResults.length > 0 ? searchResults : fallbackSearchNotes
 
   const commandItems = useMemo(
     () => [
-      {
-        value: '>go capture',
-        label: 'Go to Capture',
-        onSelect: () => onOpenPage('capture'),
-        keywords: ['inbox', 'fleeting', 'quick capture'],
-        icon: APP_PAGE_ICONS.capture
-      },
       {
         value: '>go sticky note',
         label: 'Go to Sticky Note',
@@ -300,7 +425,10 @@ export function CommandPalette({
       {
         value: '>new note',
         label: 'New Note',
-        shortcutKeys: ['cmd', 'N'] as CommandPaletteShortcutKey[],
+        shortcutKeys: getKeyboardShortcutDisplayKeys(
+          getKeyboardShortcut('createNote', shortcutOverrides, shortcutPlatform),
+          shortcutPlatform
+        ) as CommandPaletteShortcutKey[],
         onSelect: () => onCreate(),
         keywords: ['create', 'add', 'note'],
         icon: Plus
@@ -322,7 +450,6 @@ export function CommandPalette({
       {
         value: '>go knowledge',
         label: 'Go to Knowledge',
-        shortcutKeys: ['cmd', 'K'] as CommandPaletteShortcutKey[],
         onSelect: () => onOpenPage('knowledge'),
         keywords: ['graph', 'knowledge base'],
         icon: APP_PAGE_ICONS.knowledge
@@ -369,6 +496,15 @@ export function CommandPalette({
         keywords: ['dates', 'events', 'schedule'],
         icon: APP_PAGE_ICONS.calendar
       },
+      ...(onSetCalendarViewMode
+        ? (['month', 'week', 'day'] as const).map((view) => ({
+            value: `>calendar view ${view}`,
+            label: `Calendar: ${view[0].toUpperCase()}${view.slice(1)} View`,
+            onSelect: () => onSetCalendarViewMode(view),
+            keywords: ['calendar', 'view', view, 'month week day'],
+            icon: APP_PAGE_ICONS.calendar
+          }))
+        : []),
       {
         value: '>go scheduling',
         label: 'Go to Scheduling',
@@ -388,6 +524,13 @@ export function CommandPalette({
         label: 'Go to Settings',
         onSelect: () => onOpenPage('settings'),
         keywords: ['preferences', 'config'],
+        icon: APP_PAGE_ICONS.settings
+      },
+      {
+        value: '>keyboard shortcuts',
+        label: 'Open Keyboard Shortcuts',
+        onSelect: onOpenKeyboardShortcuts,
+        keywords: ['keyboard', 'shortcuts', 'remap', 'settings', 'key bindings'],
         icon: APP_PAGE_ICONS.settings
       },
       {
@@ -507,12 +650,16 @@ export function CommandPalette({
       onCreateVaultBackup,
       onConvertIndentationToTabs,
       onManageVaults,
+      onOpenKeyboardShortcuts,
       onOpenPage,
+      onSetCalendarViewMode,
       onOpenSyncHealth,
       onOpenVaultFinder,
       onOpenVaultTerminal,
       onOpenWarpAtNoteFolder,
-      onReconcileVault
+      onReconcileVault,
+      shortcutOverrides,
+      shortcutPlatform
     ]
   )
 
@@ -524,9 +671,28 @@ export function CommandPalette({
     () => searchCommandPaletteCommands(commandSearchIndex, searchQuery),
     [commandSearchIndex, searchQuery]
   )
+  const quickSwitcherPages = useMemo(() => {
+    const normalizedQuery = searchQuery.toLowerCase()
+    return commandItems.filter((item) => {
+      const page = COMMAND_PAGE_BY_VALUE[item.value]
+      if (!page || !availablePages.includes(page)) {
+        return false
+      }
+      if (!normalizedQuery) {
+        return true
+      }
+      return `${item.label} ${item.keywords.join(' ')}`.toLowerCase().includes(normalizedQuery)
+    })
+  }, [availablePages, commandItems, searchQuery])
+  const quickSwitcherTabs = useMemo(() => {
+    const normalizedQuery = searchQuery.toLowerCase()
+    return workspaceTabs.filter(
+      (tab) => !normalizedQuery || tab.label.toLowerCase().includes(normalizedQuery)
+    )
+  }, [searchQuery, workspaceTabs])
 
   const allSelectableResults = useMemo(() => {
-    const noteItems: CommandPaletteSearchResult[] = searchableQuery
+    const noteItems: CommandPaletteSearchResult[] = isPaletteSearchActive
       ? fallbackSearchNotes
       : allNotes.map((note) => ({
           id: `note:${note.relPath}`,
@@ -539,7 +705,7 @@ export function CommandPalette({
           kind: 'note' as const
         }))
 
-    const recentNoteItems = recentNotes.map((note) => ({
+    const recentNoteItems = (isPaletteSearchActive ? [] : recentNotes).map((note) => ({
       id: `recent:${note.relPath}`,
       value: `recent:${note.relPath}`,
       title: stripNoteExtension(note.name),
@@ -558,14 +724,14 @@ export function CommandPalette({
       value: item.value
     }))
 
-    return [...searchResults, ...recentNoteItems, ...noteItems, ...commandResults]
+    return [...displayedSearchResults, ...recentNoteItems, ...noteItems, ...commandResults]
   }, [
     allNotes,
+    displayedSearchResults,
     fallbackSearchNotes,
     filteredCommandResults,
-    recentNotes,
-    searchResults,
-    searchableQuery
+    isPaletteSearchActive,
+    recentNotes
   ])
 
   const handleSelect = useCallback(
@@ -588,8 +754,12 @@ export function CommandPalette({
             onClose()
           }
         })()
-      } else if (value.startsWith('note:') || value.startsWith('recent:')) {
-        const relPath = value.replace(/^note:|^recent:/, '')
+      } else if (
+        value.startsWith('note:') ||
+        value.startsWith('recent:') ||
+        value.startsWith('drawing:')
+      ) {
+        const relPath = value.replace(/^(note|recent|drawing):/, '')
         if (modifiedNoteSelectionRef.current === relPath) {
           modifiedNoteSelectionRef.current = null
           return
@@ -604,12 +774,28 @@ export function CommandPalette({
         const projectId = value.replace('project:', '')
         onOpenProject(projectId)
         onClose()
+      } else if (value.startsWith('resource:')) {
+        if (modifiedTargetSelectionRef.current === value) {
+          modifiedTargetSelectionRef.current = null
+          return
+        }
+        onOpenResource(value.replace('resource:', ''))
+        onClose()
       } else if (modifiedTargetSelectionRef.current === value) {
         modifiedTargetSelectionRef.current = null
         return
       }
     },
-    [commandItems, onCreate, onOpenNote, onOpenProject, onClose, onRunAiPrompt, searchQuery]
+    [
+      commandItems,
+      onCreate,
+      onOpenNote,
+      onOpenProject,
+      onOpenResource,
+      onClose,
+      onRunAiPrompt,
+      searchQuery
+    ]
   )
 
   const getNoteOpenInteractionProps = useCallback(
@@ -679,6 +865,40 @@ export function CommandPalette({
     [onClose, onOpenProject]
   )
 
+  const getResourceOpenInteractionProps = useCallback(
+    (
+      resourceId: string,
+      value: string
+    ): {
+      onPointerDown: (event: React.PointerEvent<HTMLDivElement>) => void
+      onAuxClick: (event: React.MouseEvent<HTMLDivElement>) => void
+    } => ({
+      onPointerDown: (event) => {
+        if (!isModifiedNotebookOpen(event)) {
+          return
+        }
+
+        event.preventDefault()
+        event.stopPropagation()
+        modifiedTargetSelectionRef.current = value
+        onOpenResource(resourceId, { openInNewTab: true })
+        onClose()
+      },
+      onAuxClick: (event) => {
+        if (!isMiddleMouseButton(event)) {
+          return
+        }
+
+        event.preventDefault()
+        event.stopPropagation()
+        modifiedTargetSelectionRef.current = value
+        onOpenResource(resourceId, { openInNewTab: true })
+        onClose()
+      }
+    }),
+    [onClose, onOpenResource]
+  )
+
   const getPageOpenInteractionProps = useCallback(
     (
       page: CommandPalettePage,
@@ -726,12 +946,17 @@ export function CommandPalette({
         }
       }}
     >
-      <div className="flex flex-1 overflow-hidden">
+      <div ref={paletteContentRef} className="flex flex-1 overflow-hidden">
         <Command
+          data-search-pending={isSearchUpdating ? 'true' : 'false'}
           shouldFilter={false}
           filter={passthroughCommandFilter}
           className="flex-1 bg-panel text-foreground"
           onValueChange={(value) => {
+            if (isQuickSwitcherMode) {
+              setHoveredResult(null)
+              return
+            }
             const result = allSelectableResults.find((item) => item.value === value) ?? null
             setHoveredResult(result)
           }}
@@ -741,32 +966,95 @@ export function CommandPalette({
               bare
               ref={inputRef}
               placeholder={
-                isCommandMode
-                  ? 'Type a command...'
-                  : isAiMode
-                    ? 'Ask AI to continue the current note...'
-                    : 'Search names, aliases, paths... use @ for body'
+                isQuickSwitcherMode
+                  ? 'Switch to a page or open tab...'
+                  : isCommandMode
+                    ? 'Type a command...'
+                    : isAiMode
+                      ? 'Ask AI to continue the current note...'
+                      : 'Search notes, drawings, projects, resources... use @ for note bodies'
               }
               value={query}
               onValueChange={setQuery}
             />
           </PalleteSearchBar>
-          <CommandList className="max-h-[360px]">
+          <CommandList aria-busy={isSearchUpdating} className="max-h-[360px]">
             <CommandEmpty>
-              {isCommandMode
-                ? 'No commands found.'
-                : isAiMode
-                  ? activeNotePath
-                    ? 'Type an instruction after ? to complete the current note.'
-                    : 'Open a note before using AI note completion.'
-                  : isBodySearch && !searchableQuery
-                    ? 'Type after @ to search note bodies.'
-                    : isWaitingForSearch || searchLoading
-                      ? 'Searching...'
-                      : 'No results found.'}
+              {isQuickSwitcherMode
+                ? 'No matching pages or open tabs.'
+                : isCommandMode
+                  ? 'No commands found.'
+                  : isAiMode
+                    ? activeNotePath
+                      ? 'Type an instruction after ? to complete the current note.'
+                      : 'Open a note before using AI note completion.'
+                    : isBodySearch && !searchableQuery
+                      ? 'Type after @ to search note bodies.'
+                      : isWaitingForSearch || searchLoading
+                        ? 'Searching...'
+                        : 'No results found.'}
             </CommandEmpty>
 
-            {isCommandMode ? (
+            {isQuickSwitcherMode ? (
+              <>
+                <CommandGroup heading="Pages">
+                  {quickSwitcherPages.map((item) => {
+                    const Icon = item.icon
+                    return (
+                      <CommandItem
+                        key={item.value}
+                        variant="palette"
+                        className="group"
+                        value={item.value}
+                        keywords={item.keywords}
+                        onSelect={() => {
+                          item.onSelect()
+                          onClose()
+                        }}
+                        data-testid="quick-switcher-page"
+                      >
+                        <div className={paletteItemIconClass}>
+                          {item.logo ? (
+                            <img src={item.logo} alt="" className="size-5 rounded-sm" />
+                          ) : (
+                            <Icon className="h-4 w-4" />
+                          )}
+                        </div>
+                        <WorkspaceTextFade className="min-w-0 flex-1" observeMutations={false}>
+                          {item.label.replace(/^Go to /, '')}
+                        </WorkspaceTextFade>
+                      </CommandItem>
+                    )
+                  })}
+                </CommandGroup>
+                <CommandSeparator />
+                <CommandGroup heading="Open tabs">
+                  {quickSwitcherTabs.map((tab) => (
+                    <CommandItem
+                      key={tab.id}
+                      variant="palette"
+                      className="group"
+                      value={`workspace-tab:${tab.id}`}
+                      onSelect={() => {
+                        onSelectWorkspaceTab(tab.id)
+                        onClose()
+                      }}
+                      data-testid="quick-switcher-tab"
+                    >
+                      <div className={paletteItemIconClass}>
+                        <FolderOpen className="h-4 w-4" />
+                      </div>
+                      <WorkspaceTextFade className="min-w-0 flex-1" observeMutations={false}>
+                        {tab.label}
+                      </WorkspaceTextFade>
+                      {tab.id === activeWorkspaceTabId ? (
+                        <span className="text-xs text-muted-foreground">Current</span>
+                      ) : null}
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              </>
+            ) : isCommandMode ? (
               <CommandGroup heading="Commands">
                 {filteredCommandResults.map(({ command: item, highlights }) => {
                   const Icon = item.icon
@@ -848,122 +1136,153 @@ export function CommandPalette({
                         <Plus className="h-4 w-4" />
                       </div>
                       <span>New Note</span>
-                      <CommandShortcut keys={['cmd', 'N']} />
+                      <CommandShortcut
+                        keys={getKeyboardShortcutDisplayKeys(
+                          getKeyboardShortcut('createNote', shortcutOverrides, shortcutPlatform),
+                          shortcutPlatform
+                        )}
+                      />
                     </CommandItem>
                   )
                 })()}
               </CommandGroup>
             )}
 
-            {recentNotes.length > 0 && !trimmedQuery && !isCommandMode && !isAiMode && (
-              <>
-                <CommandSeparator />
-                <CommandGroup heading="Recent Notes">
-                  {recentNotes.map((note) => {
+            {recentNotes.length > 0 &&
+              !trimmedQuery &&
+              !isCommandMode &&
+              !isAiMode &&
+              !isQuickSwitcherMode && (
+                <>
+                  <CommandSeparator />
+                  <CommandGroup heading="Recent Notes">
+                    {recentNotes.map((note) => {
+                      return (
+                        <CommandPaletteNoteItem
+                          key={`recent:${note.relPath}`}
+                          title={stripNoteExtension(note.name)}
+                          relPath={note.relPath}
+                          folderColors={folderColors}
+                          value={`recent:${note.relPath}`}
+                          keywords={[note.name, note.relPath, ...note.tags]}
+                          onSelect={handleSelect}
+                          {...getNoteOpenInteractionProps(note.relPath)}
+                        />
+                      )
+                    })}
+                  </CommandGroup>
+                </>
+              )}
+
+            {!isCommandMode && !isAiMode && !isQuickSwitcherMode ? <CommandSeparator /> : null}
+            {!isCommandMode && !isAiMode && !isQuickSwitcherMode && isPaletteSearchActive ? (
+              <CommandGroup heading="Results">
+                {displayedSearchResults.map((result) => {
+                  const interactionProps =
+                    result.kind === 'note' || result.kind === 'drawing'
+                      ? getNoteOpenInteractionProps(result.subtitle)
+                      : result.kind === 'project'
+                        ? getProjectOpenInteractionProps(
+                            result.value.replace('project:', ''),
+                            result.value
+                          )
+                        : getResourceOpenInteractionProps(
+                            result.value.replace('resource:', ''),
+                            result.value
+                          )
+                  const kindLabel =
+                    result.kind === 'drawing'
+                      ? 'Drawing'
+                      : result.kind === 'project'
+                        ? 'Project'
+                        : result.kind === 'resource'
+                          ? 'Resource'
+                          : 'Note'
+
+                  if (result.kind === 'note') {
                     return (
                       <CommandPaletteNoteItem
-                        key={`recent:${note.relPath}`}
-                        title={stripNoteExtension(note.name)}
-                        relPath={note.relPath}
+                        key={result.id}
+                        title={result.title}
+                        relPath={result.subtitle}
                         folderColors={folderColors}
-                        value={`recent:${note.relPath}`}
-                        keywords={[note.name, note.relPath, ...note.tags]}
+                        highlights={result.highlights}
+                        snippet={result.searchMode === 'body' ? result.snippet : undefined}
+                        value={result.value}
+                        keywords={result.keywords}
+                        disabled={isSearchUpdating}
                         onSelect={handleSelect}
-                        {...getNoteOpenInteractionProps(note.relPath)}
+                        data-testid="command-palette-result"
+                        data-result-kind={result.kind}
+                        {...interactionProps}
                       />
                     )
-                  })}
-                </CommandGroup>
-              </>
-            )}
+                  }
 
-            {!isCommandMode && !isAiMode ? <CommandSeparator /> : null}
-            {!isCommandMode && !isAiMode && searchableQuery ? (
-              <>
-                {!isWaitingForSearch || fallbackSearchNotes.length > 0 ? (
-                  <>
-                    <CommandGroup heading="Notes">
-                      {noteResults.map((result) => {
-                        return (
-                          <CommandPaletteNoteItem
-                            key={result.id}
-                            title={result.title}
-                            relPath={result.subtitle}
-                            folderColors={folderColors}
-                            highlights={result.highlights}
-                            snippet={result.searchMode === 'body' ? result.snippet : undefined}
-                            value={result.value}
-                            keywords={result.keywords}
-                            onSelect={handleSelect}
-                            {...getProjectOpenInteractionProps(
-                              result.value.replace('project:', ''),
-                              result.value
-                            )}
-                            {...getNoteOpenInteractionProps(result.value.replace(/^note:/, ''))}
-                          />
-                        )
-                      })}
-                      {fallbackSearchNotes.map((result) => {
-                        return (
-                          <CommandPaletteNoteItem
-                            key={`fallback:${result.value}`}
-                            title={result.title}
-                            relPath={result.subtitle}
-                            folderColors={folderColors}
-                            highlights={result.highlights}
-                            snippet={result.searchMode === 'body' ? result.snippet : undefined}
-                            value={result.value}
-                            keywords={result.keywords}
-                            onSelect={handleSelect}
-                            {...getNoteOpenInteractionProps(result.subtitle)}
-                          />
-                        )
-                      })}
-                    </CommandGroup>
-
-                    <CommandGroup heading="Projects">
-                      {projectResults.map((result) => {
-                        return (
-                          <CommandItem
-                            key={result.id}
-                            className="group"
-                            variant="palette"
-                            value={result.value}
-                            keywords={result.keywords}
-                            onSelect={handleSelect}
+                  return (
+                    <CommandItem
+                      key={result.id}
+                      className="group"
+                      variant="palette"
+                      value={result.value}
+                      keywords={result.keywords}
+                      disabled={isSearchUpdating}
+                      onSelect={handleSelect}
+                      data-testid="command-palette-result"
+                      data-result-kind={result.kind}
+                      {...interactionProps}
+                    >
+                      <div className={paletteItemIconClass}>
+                        {result.kind === 'project' && result.icon ? (
+                          <NoteShapeIcon icon={result.icon} size={18} />
+                        ) : result.kind === 'project' ? (
+                          <APP_PAGE_ICONS.projects className="h-4 w-4" />
+                        ) : result.kind === 'drawing' ? (
+                          <ExcalidrawFileIcon className="h-4 w-4" />
+                        ) : result.kind === 'resource' ? (
+                          <APP_PAGE_ICONS.resources className="h-4 w-4" />
+                        ) : (
+                          <FileText className="h-4 w-4" />
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <WorkspaceTextFade
+                            className="min-w-0 flex-1 font-medium text-foreground"
+                            observeMutations={false}
                           >
-                            <div className={paletteItemIconClass}>
-                              {result.icon ? (
-                                <NoteShapeIcon icon={result.icon} size={18} />
-                              ) : (
-                                <APP_PAGE_ICONS.projects className="h-4 w-4" />
-                              )}
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <WorkspaceTextFade observeMutations={false}>
-                                <CommandPaletteMatchText
-                                  text={result.title}
-                                  ranges={result.highlights?.title}
-                                />
-                              </WorkspaceTextFade>
-                              <WorkspaceTextFade
-                                className="text-xs text-muted-foreground"
-                                observeMutations={false}
-                              >
-                                <CommandPaletteMatchText
-                                  text={result.subtitle}
-                                  ranges={result.highlights?.subtitle}
-                                />
-                              </WorkspaceTextFade>
-                            </div>
-                          </CommandItem>
-                        )
-                      })}
-                    </CommandGroup>
-                  </>
-                ) : null}
-              </>
-            ) : !isCommandMode && !isAiMode && !searchQuery ? (
+                            <CommandPaletteMatchText
+                              text={result.title}
+                              ranges={result.highlights?.title}
+                            />
+                          </WorkspaceTextFade>
+                          <span className="shrink-0 rounded border border-border px-1.5 py-0.5 text-[10px] leading-none text-muted-foreground">
+                            {kindLabel}
+                          </span>
+                        </div>
+                        <WorkspaceTextFade
+                          className="text-xs text-muted-foreground"
+                          observeMutations={false}
+                        >
+                          <CommandPaletteMatchText
+                            text={
+                              result.searchMode === 'body' && result.snippet
+                                ? result.snippet
+                                : result.subtitle
+                            }
+                            ranges={
+                              result.searchMode === 'body' && result.snippet
+                                ? result.highlights?.excerpt
+                                : result.highlights?.subtitle
+                            }
+                          />
+                        </WorkspaceTextFade>
+                      </div>
+                    </CommandItem>
+                  )
+                })}
+              </CommandGroup>
+            ) : !isCommandMode && !isAiMode && !isQuickSwitcherMode && !searchQuery ? (
               <CommandGroup heading="All Notes">
                 {allNotes.map((note) => {
                   return (
@@ -990,6 +1309,10 @@ export function CommandPalette({
             <div className="mb-3 inline-flex size-10 items-center justify-center rounded-md border bg-card text-primary">
               {hoveredResult.kind === 'project' ? (
                 <APP_PAGE_ICONS.projects className="h-4 w-4" />
+              ) : hoveredResult.kind === 'drawing' ? (
+                <ExcalidrawFileIcon className="h-4 w-4" />
+              ) : hoveredResult.kind === 'resource' ? (
+                <APP_PAGE_ICONS.resources className="h-4 w-4" />
               ) : (
                 <FileText className="h-4 w-4" />
               )}

@@ -1,6 +1,17 @@
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
+import {
+  getKeyboardPlatform,
+  isMacKeyboardPlatform,
+  LOCAL_KEYBOARD_SHORTCUTS,
+  matchesKeyboardShortcut,
+  type KeyboardPlatform
+} from '../../../shared/keyboardShortcuts'
 
-export const COMMAND_ENTER_ARIA_KEYSHORTCUT = 'Meta+Enter Control+Enter'
+export function getCommandEnterAriaKeyshortcuts(
+  platform: KeyboardPlatform = getKeyboardPlatform()
+): string {
+  return `${isMacKeyboardPlatform(platform) ? 'Meta' : 'Control'}+Enter`
+}
 
 export interface CommandEnterKeyState {
   key: string
@@ -9,15 +20,24 @@ export interface CommandEnterKeyState {
   altKey: boolean
   shiftKey: boolean
   isComposing?: boolean
+  platform?: KeyboardPlatform
 }
 
 export function isCommandEnterShortcut(event: CommandEnterKeyState): boolean {
   return (
     event.key === 'Enter' &&
-    (event.metaKey || event.ctrlKey) &&
-    !event.altKey &&
-    !event.shiftKey &&
-    !event.isComposing
+    !event.isComposing &&
+    matchesKeyboardShortcut(
+      {
+        code: 'Enter',
+        metaKey: event.metaKey,
+        ctrlKey: event.ctrlKey,
+        altKey: event.altKey,
+        shiftKey: event.shiftKey
+      },
+      LOCAL_KEYBOARD_SHORTCUTS.formSubmit,
+      getKeyboardPlatform(event.platform)
+    )
   )
 }
 

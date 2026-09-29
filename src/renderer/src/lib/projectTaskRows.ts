@@ -29,3 +29,9 @@ export function filterProjectsForWorkspace(
 
   return activeProjects
 }
+
+export function filterProjectsByName(projects: readonly Project[], query: string): Project[] {
+  const normalizedQuery = query.trim().toLocaleLowerCase()
+  if (!normalizedQuery) return [...projects]
+  return projects.filter((project) => project.name.toLocaleLowerCase().includes(normalizedQuery))
+}

@@ -1,4 +1,6 @@
 import { HTMLAttributes, ReactElement, ReactNode } from 'react'
+import { isMacKeyboardPlatform } from '../../../../shared/keyboardShortcuts'
+import { useAppPlatform } from '../../platform'
 import { cn } from '../../lib/utils'
 
 export type ShortcutKey = string
@@ -22,8 +24,8 @@ const SHORTCUT_DEFINITIONS: Record<string, ShortcutDefinition> = {
     ariaLabel: 'Command',
     label: '⌘'
   },
-  control: { ariaLabel: 'Control', label: '⌃' },
-  ctrl: { ariaLabel: 'Control', label: '⌃' },
+  control: { ariaLabel: 'Control', label: 'Ctrl' },
+  ctrl: { ariaLabel: 'Control', label: 'Ctrl' },
   delete: { ariaLabel: 'Delete', label: '⌦' },
   drag: { ariaLabel: 'Drag', label: 'drag' },
   down: { ariaLabel: 'Down Arrow', label: '↓' },
@@ -71,13 +73,29 @@ export function Kbd({ className, ...props }: HTMLAttributes<HTMLElement>): React
 
 function ShortcutSymbol({
   className,
-  keyName
+  keyName,
+  isMac
 }: {
   className?: string
   keyName: ShortcutKey
+  isMac: boolean
 }): ReactElement {
   const normalized = keyName.trim().toLowerCase()
   const shortcut = SHORTCUT_DEFINITIONS[normalized]
+
+  if (['cmd', 'command', 'meta', 'primary'].includes(normalized)) {
+    return (
+      <span
+        aria-label={isMac ? 'Command' : 'Control'}
+        className={cn(
+          'inline-flex min-w-[0.5rem] items-center justify-center text-xs leading-none [&_svg]:shrink-0',
+          className
+        )}
+      >
+        {isMac ? '⌘' : 'Ctrl'}
+      </span>
+    )
+  }
 
   if (shortcut) {
     return (
@@ -118,6 +136,8 @@ export function Shortcut({
   keys,
   ...props
 }: ShortcutProps): ReactElement | null {
+  const platform = useAppPlatform()
+  const isMac = isMacKeyboardPlatform(platform.api?.ui.platform ?? 'win32')
   if (!keys?.length) {
     return null
   }
@@ -125,7 +145,12 @@ export function Shortcut({
   return (
     <Kbd className={cn('gap-0.5 px-1.25', className)} {...props}>
       {keys.map((key, index) => (
-        <ShortcutSymbol key={`${key}-${index}`} keyName={key} className={keyClassName} />
+        <ShortcutSymbol
+          key={`${key}-${index}`}
+          keyName={key}
+          isMac={isMac}
+          className={keyClassName}
+        />
       ))}
     </Kbd>
   )

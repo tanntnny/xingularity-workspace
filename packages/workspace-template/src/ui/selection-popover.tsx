@@ -27,6 +27,8 @@ interface SelectionPopoverBaseProps {
   contentClassName?: string
   placeholder?: React.ReactNode
   children?: React.ReactElement
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
   triggerProps?: Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & {
     'data-testid'?: string
   }
@@ -70,12 +72,15 @@ export function SelectionPopover(props: SelectionPopoverProps): React.ReactEleme
     contentClassName,
     placeholder,
     children,
+    open: controlledOpen,
+    onOpenChange,
     triggerProps
   } = props
-  const [open, setOpen] = React.useState(false)
+  const [uncontrolledOpen, setUncontrolledOpen] = React.useState(false)
   const [query, setQuery] = React.useState('')
   const inputRef = React.useRef<HTMLInputElement>(null)
   const listRef = React.useRef<HTMLDivElement>(null)
+  const open = controlledOpen ?? uncontrolledOpen
   const multiple = isMultipleSelection(props)
   const value = props.value
   const selectedValues = React.useMemo(() => new Set(multiple ? value : [value]), [multiple, value])
@@ -129,7 +134,10 @@ export function SelectionPopover(props: SelectionPopoverProps): React.ReactEleme
   const canCreate = Boolean(createValue && !existingCreateOption && visibleOptions.length === 0)
 
   const handleOpenChange = (nextOpen: boolean): void => {
-    setOpen(nextOpen)
+    if (controlledOpen === undefined) {
+      setUncontrolledOpen(nextOpen)
+    }
+    onOpenChange?.(nextOpen)
     if (!nextOpen) {
       setQuery('')
     }
@@ -147,7 +155,7 @@ export function SelectionPopover(props: SelectionPopoverProps): React.ReactEleme
     }
 
     props.onValueChange(optionValue)
-    setOpen(false)
+    handleOpenChange(false)
   }
 
   const handleCreate = (): void => {

@@ -2,7 +2,7 @@ import type { ReactElement, ReactNode, RefObject } from 'react'
 import { Check, Maximize, Trash2 } from './ui/icons'
 import { Input } from './ui/input'
 import { WorkspaceIconButton } from './ui/document-workspace'
-import { COMMAND_ENTER_ARIA_KEYSHORTCUT, handleCommandEnterAction } from '../lib/formShortcuts'
+import { getCommandEnterAriaKeyshortcuts, handleCommandEnterAction } from '../lib/formShortcuts'
 import {
   Dialog,
   DialogActionButton,
@@ -144,7 +144,7 @@ export function WorkspaceCenterEditDialog({
               icon={<Check />}
               label={saveLabel}
               shortcutKeys={['cmd', 'return']}
-              aria-keyshortcuts={COMMAND_ENTER_ARIA_KEYSHORTCUT}
+              aria-keyshortcuts={getCommandEnterAriaKeyshortcuts()}
               tone="accent"
             />
           </DialogShellFooter>

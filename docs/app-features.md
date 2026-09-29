@@ -55,6 +55,7 @@ Core note features:
 - export individual notes
 - favorite notes
 - full-text search over indexed note content
+- contextual search on the active page or across the workspace with `Cmd/Ctrl + F`
 - `[[note]]` mention linking between notes
 - note preview and outline support
 - attachment import from files or pasted buffers

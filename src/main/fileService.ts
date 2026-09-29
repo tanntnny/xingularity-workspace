@@ -15,6 +15,7 @@ import {
   createEmptyExcalidrawFileDocument,
   EXCALIDRAW_FILE_EXTENSION,
   isExcalidrawPath,
+  parseStoredExcalidrawMetadata,
   parseStoredExcalidrawFileDocument,
   serializeStoredExcalidrawFileDocument,
   stripNotebookFileExtension
@@ -866,13 +867,20 @@ async function listTreeNodes(
 
     if (entry.isFile() && isExcalidrawPath(entry.name)) {
       const stats = await fs.stat(absolutePath)
+      let metadata: NoteTreeExcalidrawFile['metadata']
+      try {
+        metadata = parseStoredExcalidrawMetadata(await fs.readFile(absolutePath, 'utf-8'))
+      } catch {
+        metadata = undefined
+      }
       drawings.push({
         id: `excalidraw:${relPath}`,
         kind: 'excalidraw',
         relPath,
         name: entry.name,
         createdAt: stats.birthtime.toISOString(),
-        updatedAt: stats.mtime.toISOString()
+        updatedAt: stats.mtime.toISOString(),
+        ...(metadata ? { metadata } : {})
       })
     }
   }

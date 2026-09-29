@@ -8,6 +8,10 @@ import {
 import { z } from 'zod'
 import { IPC_CHANNELS } from '../shared/ipc'
 import {
+  getKeyboardShortcutOverrideError,
+  KEYBOARD_SHORTCUT_ACTION_IDS
+} from '../shared/keyboardShortcuts'
+import {
   CALENDAR_TASK_TYPE_VALUES,
   NOTE_VIM_MAPPING_ACTION_VALUES,
   NOTE_VIM_MAPPING_MODE_VALUES,
@@ -63,7 +67,53 @@ const folderMarkdownExportInputSchema = z.object({
 const projectContextMarkdownExportInputSchema = z.object({
   projectId: z.string().trim().min(1).max(120)
 })
-const querySchema = z.string().min(1).max(200)
+const searchEntityTypeSchema = z.enum([
+  'note',
+  'task',
+  'project',
+  'resource',
+  'calendar-event',
+  'subscription',
+  'schedule',
+  'agent-run',
+  'drawing',
+  'capture',
+  'sticky-note'
+])
+const searchFilterSchema = z
+  .object({
+    entityTypes: z.array(searchEntityTypeSchema).max(20).optional(),
+    entityType: searchEntityTypeSchema.optional(),
+    sources: z.array(z.string().max(120)).max(20).optional(),
+    source: z.string().max(120).optional(),
+    statuses: z.array(z.string().max(120)).max(20).optional(),
+    status: z.string().max(120).optional(),
+    projectIds: z.array(z.string().max(500)).max(200).optional(),
+    projectId: z.union([z.string().max(500), z.null()]).optional(),
+    tags: z.array(z.string().max(80)).max(50).optional(),
+    tag: z.string().max(80).optional(),
+    dateFrom: z.string().max(100).optional(),
+    dateTo: z.string().max(100).optional(),
+    from: z.string().max(100).optional(),
+    to: z.string().max(100).optional(),
+    providers: z.array(z.string().max(120)).max(20).optional(),
+    provider: z.string().max(120).optional(),
+    resourceKinds: z.array(z.string().max(120)).max(20).optional(),
+    resourceKind: z.string().max(120).optional(),
+    resourceStates: z.array(z.string().max(120)).max(20).optional(),
+    resourceState: z.string().max(120).optional()
+  })
+  .strict()
+const searchRequestSchema = z.union([
+  z.string().min(1).max(200),
+  z
+    .object({
+      query: z.string().min(1).max(200),
+      filters: searchFilterSchema.optional(),
+      limit: z.number().int().min(1).max(100).optional()
+    })
+    .strict()
+])
 const resourceLabelSchema = z.object({
   key: z
     .string()
@@ -733,6 +783,28 @@ const settingsUpdateOptionsSchema = z
   })
   .optional()
 
+const keyboardShortcutChordSchema = z
+  .object({
+    code: z.string().min(1).max(32),
+    modifiers: z
+      .array(z.enum(['primary', 'meta', 'control', 'alt', 'shift']))
+      .min(1)
+      .max(5)
+  })
+  .strict()
+
+const keyboardShortcutOverridesSchema = z
+  .partialRecord(
+    z.enum(KEYBOARD_SHORTCUT_ACTION_IDS as [string, ...string[]]),
+    keyboardShortcutChordSchema
+  )
+  .superRefine((overrides, context) => {
+    const issue = getKeyboardShortcutOverrideError(overrides, process.platform)
+    if (issue) {
+      context.addIssue({ code: z.ZodIssueCode.custom, message: issue })
+    }
+  })
+
 export function registerIpcHandlers(runtime: VaultRuntime): void {
   handleIpc(IPC_CHANNELS.uiShowNativeMenu, async (event, request: unknown) => {
     const parsed = nativeMenuRequestSchema.parse(request)
@@ -1004,7 +1076,7 @@ export function registerIpcHandlers(runtime: VaultRuntime): void {
   })
 
   handleIpc(IPC_CHANNELS.searchQuery, (_event, query: unknown) => {
-    return runtime.search(querySchema.parse(query))
+    return runtime.search(searchRequestSchema.parse(query))
   })
 
   handleIpc(IPC_CHANNELS.resourcesList, async () => runtime.listResources())
@@ -1180,6 +1252,14 @@ export function registerIpcHandlers(runtime: VaultRuntime): void {
   handleIpc(IPC_CHANNELS.settingsUpdate, async (_event, next: unknown, options: unknown) => {
     const parsedNext = settingsUpdateSchema.parse(next)
     return runtime.updateSettings(parsedNext, settingsUpdateOptionsSchema.parse(options))
+  })
+
+  handleIpc(IPC_CHANNELS.keyboardShortcutsGet, async () => {
+    return runtime.getKeyboardShortcutOverrides()
+  })
+
+  handleIpc(IPC_CHANNELS.keyboardShortcutsUpdate, async (_event, overrides: unknown) => {
+    return runtime.updateKeyboardShortcutOverrides(keyboardShortcutOverridesSchema.parse(overrides))
   })
 
   handleIpc(IPC_CHANNELS.credentialStatus, async (_event, provider: unknown) => {

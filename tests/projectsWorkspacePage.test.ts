@@ -9,6 +9,7 @@ import {
 } from '../src/renderer/src/pages/ProjectsWorkspacePage'
 import { normalizeResourceInput, notebookResourceUri } from '../src/shared/resourceDomain'
 import { formatProjectUpdatedDate } from '../src/renderer/src/lib/projectDateLabels'
+import { filterProjectsByName, filterProjectsForWorkspace } from '../src/renderer/src/lib/projectTaskRows'
 import type {
   CalendarTask,
   NoteTreeNode,
@@ -153,16 +154,45 @@ describe('Projects workspace list UI', () => {
     expect(markup).toContain('border-separate border-spacing-y-1')
     expect(markup).toMatch(/<button[^>]*aria-label="Open project Alpha Project"/)
     expect(markup).toContain('data-testid="all-project-menu:project-1"')
+    expect(markup).toContain('data-testid="all-project-favorite:project-1"')
+    expect(markup).toContain('aria-label="Remove Alpha Project from favorites"')
     expect(markup).toContain('>Alpha Project</span>')
     expect(markup).toMatch(/<span class="sr-only">Favorite<\/span>/)
     expect(markup).toContain('tabler-icon-star-filled')
     expect(markup).toContain('text-[var(--status-chip-project-favorite-favorite-icon)]')
   })
 
-  it('leaves the unlabeled favorite column empty for non-favorite projects', () => {
+  it('filters All Projects by name after applying the selected project filter', () => {
+    const otherProject: Project = {
+      ...project,
+      id: 'project-2',
+      name: 'Fern Workshop',
+      description: 'Alpha appears only in the description'
+    }
+    const archivedProject: Project = {
+      ...project,
+      id: 'project-3',
+      name: 'Archived Alpha',
+      state: 'archived'
+    }
+    const projects = [project, otherProject, archivedProject]
+    const favorites = filterProjectsForWorkspace(projects, [project.id], 'favorites')
+    const archived = filterProjectsForWorkspace(projects, [], 'archived')
+
+    expect(filterProjectsByName(favorites, ' alpha ').map(({ id }) => id)).toEqual([project.id])
+    expect(filterProjectsByName(archived, 'alpha').map(({ id }) => id)).toEqual([
+      archivedProject.id
+    ])
+    expect(filterProjectsByName(favorites, 'only in the description')).toEqual([])
+  })
+
+  it('renders an outlined star for non-favorite projects', () => {
     const markup = renderProjectsPage('list')
 
     expect(markup).toMatch(/<span class="sr-only">Favorite<\/span>/)
+    expect(markup).toContain('data-testid="all-project-favorite:project-1"')
+    expect(markup).toContain('aria-label="Add Alpha Project to favorites"')
+    expect(markup).toContain('tabler-icon-star ')
     expect(markup).not.toContain('tabler-icon-star-filled')
   })
 

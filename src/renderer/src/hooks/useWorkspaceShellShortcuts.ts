@@ -1,18 +1,29 @@
 import { useEffect } from 'react'
+import {
+  getKeyboardShortcut,
+  getKeyboardShortcutDefinition,
+  KEYBOARD_SHORTCUT_ACTION_IDS,
+  matchesKeyboardShortcut,
+  type KeyboardPlatform
+} from '../../../shared/keyboardShortcuts'
+import type { KeyboardShortcutActionId, KeyboardShortcutOverrides } from '../../../shared/types'
 
 export interface WorkspaceShellShortcutBindings {
   enabled: boolean
-  hasRightPanel: boolean
   activePage: string
+  platform: KeyboardPlatform
+  shortcutOverrides: KeyboardShortcutOverrides
   onOpenSearchPalette: () => void
   onOpenCommandPalette: () => void
-  onToggleRightPanel: () => void
-  onToggleFocusMode: () => void
+  onOpenQuickSwitcher: () => void
+  onFindInContext: () => boolean
+  onCreateNote: () => void
+  onToggleSidebar: () => void
   onRunUndo: () => void
   onRunRedo: () => void
-  onToggleCalendarView: () => void
   onCreateWorkspaceTab: () => void
   onCloseActiveWorkspaceTab: () => void
+  onCycleWorkspaceTab: (direction: -1 | 1) => void
   onSelectWorkspaceTab: (index: number) => void
   onNavigateToPage: (page: string) => void
   isPageAvailable: (page: string) => boolean
@@ -21,7 +32,17 @@ export interface WorkspaceShellShortcutBindings {
 
 type WorkspaceShellShortcutEvent = Pick<
   KeyboardEvent,
-  'altKey' | 'code' | 'ctrlKey' | 'key' | 'metaKey' | 'preventDefault' | 'shiftKey' | 'target'
+  | 'altKey'
+  | 'code'
+  | 'ctrlKey'
+  | 'isComposing'
+  | 'key'
+  | 'keyCode'
+  | 'metaKey'
+  | 'preventDefault'
+  | 'shiftKey'
+  | 'stopPropagation'
+  | 'target'
 >
 
 function isWorkspaceShortcutOverlayTarget(target: EventTarget | null): boolean {
@@ -32,205 +53,127 @@ function isWorkspaceShortcutOverlayTarget(target: EventTarget | null): boolean {
   return Boolean(target.closest('[role="dialog"], [aria-modal="true"]'))
 }
 
-export function dispatchWorkspaceShellShortcut(
-  event: WorkspaceShellShortcutEvent,
-  {
-    enabled,
-    hasRightPanel,
-    activePage,
-    onOpenSearchPalette,
-    onOpenCommandPalette,
-    onToggleRightPanel,
-    onToggleFocusMode,
-    onRunUndo,
-    onRunRedo,
-    onToggleCalendarView,
-    onCreateWorkspaceTab,
-    onCloseActiveWorkspaceTab,
-    onSelectWorkspaceTab,
-    onNavigateToPage,
-    isPageAvailable,
-    isTypingTarget
-  }: WorkspaceShellShortcutBindings
-): boolean {
-  const isModifierPressed = event.metaKey || event.ctrlKey
-  const isCloseWorkspaceTab =
-    isModifierPressed && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'w'
-  if (isCloseWorkspaceTab) {
-    event.preventDefault()
-    onCloseActiveWorkspaceTab()
-    return true
-  }
-
-  if (!enabled) {
+function isRecordingShortcutTarget(target: EventTarget | null): boolean {
+  if (typeof Element === 'undefined' || !(target instanceof Element)) {
     return false
   }
 
-  const isCreateWorkspaceTab =
-    isModifierPressed && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 't'
-  if (isCreateWorkspaceTab) {
-    event.preventDefault()
-    onCreateWorkspaceTab()
-    return true
-  }
-
-  const isSearchPalette = isModifierPressed && !event.shiftKey && event.key.toLowerCase() === 'p'
-  if (isSearchPalette) {
-    event.preventDefault()
-    onOpenSearchPalette()
-    return true
-  }
-
-  const isCommandPalette = isModifierPressed && event.shiftKey && event.key.toLowerCase() === 'p'
-  if (isCommandPalette) {
-    event.preventDefault()
-    onOpenCommandPalette()
-    return true
-  }
-
-  const typingTarget = isTypingTarget(event.target)
-  const isRightPanelShortcut =
-    event.metaKey &&
-    !event.ctrlKey &&
-    !event.altKey &&
-    !event.shiftKey &&
-    event.key.toLowerCase() === 'b'
-  if (isRightPanelShortcut) {
-    if (!hasRightPanel || typingTarget || isWorkspaceShortcutOverlayTarget(event.target)) {
-      return false
-    }
-    event.preventDefault()
-    onToggleRightPanel()
-    return true
-  }
-
-  const isViewToggleShortcut =
-    event.altKey &&
-    !event.metaKey &&
-    !event.ctrlKey &&
-    !event.shiftKey &&
-    (event.key === 'Tab' || event.code === 'Tab')
-
-  if (isViewToggleShortcut) {
-    if (typingTarget) {
-      return false
-    }
-
-    if (activePage === 'calendar') {
-      event.preventDefault()
-      onToggleCalendarView()
-      return true
-    }
-
-    return false
-  }
-
-  if (!isModifierPressed) {
-    return false
-  }
-
-  const isFocusModeShortcut = !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'f'
-
-  if (isFocusModeShortcut) {
-    event.preventDefault()
-    onToggleFocusMode()
-    return true
-  }
-
-  const isUndoShortcut = !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'z'
-  const isRedoShortcut = !event.altKey && event.shiftKey && event.key.toLowerCase() === 'z'
-
-  if ((isUndoShortcut || isRedoShortcut) && !typingTarget) {
-    event.preventDefault()
-    if (isUndoShortcut) {
-      onRunUndo()
-    } else {
-      onRunRedo()
-    }
-    return true
-  }
-
-  const tabNumber =
-    !event.altKey && !event.shiftKey && /^Digit[1-9]$/.test(event.code)
-      ? Number(event.code.slice(-1))
-      : null
-  if (tabNumber !== null) {
-    event.preventDefault()
-    onSelectWorkspaceTab(tabNumber - 1)
-    return true
-  }
-
-  const pageByCode: Partial<Record<string, string>> = { Comma: 'settings' }
-  const pageByKey: Partial<Record<string, string>> = { ',': 'settings' }
-  const normalizedKey = event.key.length === 1 ? event.key.toLowerCase() : event.key
-  const nextPage = pageByKey[normalizedKey] ?? pageByCode[event.code]
-  if (nextPage && isPageAvailable(nextPage) && !typingTarget) {
-    event.preventDefault()
-    onNavigateToPage(nextPage)
-    return true
-  }
-
-  return false
+  return Boolean(target.closest('[data-shortcut-recording="true"]'))
 }
 
-export function useWorkspaceShellShortcuts({
-  enabled,
-  hasRightPanel,
-  activePage,
-  onOpenSearchPalette,
-  onOpenCommandPalette,
-  onToggleRightPanel,
-  onToggleFocusMode,
-  onRunUndo,
-  onRunRedo,
-  onToggleCalendarView,
-  onCreateWorkspaceTab,
-  onCloseActiveWorkspaceTab,
-  onSelectWorkspaceTab,
-  onNavigateToPage,
-  isPageAvailable,
-  isTypingTarget
-}: WorkspaceShellShortcutBindings): void {
+function findMatchingAction(
+  event: WorkspaceShellShortcutEvent,
+  shortcutOverrides: KeyboardShortcutOverrides,
+  platform: KeyboardPlatform
+): KeyboardShortcutActionId | null {
+  return (
+    KEYBOARD_SHORTCUT_ACTION_IDS.find((id) =>
+      matchesKeyboardShortcut(event, getKeyboardShortcut(id, shortcutOverrides, platform), platform)
+    ) ?? null
+  )
+}
+
+export function dispatchWorkspaceShellShortcut(
+  event: WorkspaceShellShortcutEvent,
+  bindings: WorkspaceShellShortcutBindings
+): boolean {
+  const {
+    enabled,
+    platform,
+    shortcutOverrides,
+    isTypingTarget,
+    isPageAvailable
+  } = bindings
+
+  if (
+    !enabled ||
+    event.isComposing ||
+    event.keyCode === 229 ||
+    isWorkspaceShortcutOverlayTarget(event.target) ||
+    isRecordingShortcutTarget(event.target)
+  ) {
+    return false
+  }
+
+  const actionId = findMatchingAction(event, shortcutOverrides, platform)
+  if (!actionId) {
+    return false
+  }
+
+  const definition = getKeyboardShortcutDefinition(actionId)
+  const typingTarget = isTypingTarget(event.target)
+  if (typingTarget && definition.editableBehavior === 'blocked') {
+    return false
+  }
+  if (actionId === 'openSettings' && !isPageAvailable('settings')) {
+    return false
+  }
+
+  if (actionId === 'findInContext') {
+    if (!bindings.onFindInContext()) {
+      return false
+    }
+    event.preventDefault()
+    event.stopPropagation()
+    return true
+  }
+
+  event.preventDefault()
+  switch (actionId) {
+    case 'searchPalette':
+      bindings.onOpenSearchPalette()
+      return true
+    case 'commandPalette':
+      bindings.onOpenCommandPalette()
+      return true
+    case 'quickSwitcher':
+      bindings.onOpenQuickSwitcher()
+      return true
+    case 'createNote':
+      bindings.onCreateNote()
+      return true
+    case 'createWorkspaceTab':
+      bindings.onCreateWorkspaceTab()
+      return true
+    case 'closeWorkspaceTab':
+      bindings.onCloseActiveWorkspaceTab()
+      return true
+    case 'previousWorkspaceTab':
+      bindings.onCycleWorkspaceTab(-1)
+      return true
+    case 'nextWorkspaceTab':
+      bindings.onCycleWorkspaceTab(1)
+      return true
+    case 'toggleSidebar':
+      bindings.onToggleSidebar()
+      return true
+    case 'undo':
+      bindings.onRunUndo()
+      return true
+    case 'redo':
+      bindings.onRunRedo()
+      return true
+    case 'openSettings':
+      bindings.onNavigateToPage('settings')
+      return true
+    default: {
+      const selectedTabIndex = Number(actionId.slice('selectWorkspaceTab'.length)) - 1
+      if (actionId.startsWith('selectWorkspaceTab')) {
+        bindings.onSelectWorkspaceTab(selectedTabIndex)
+        return true
+      }
+      return false
+    }
+  }
+}
+
+export function useWorkspaceShellShortcuts(bindings: WorkspaceShellShortcutBindings): void {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
-      dispatchWorkspaceShellShortcut(event, {
-        enabled,
-        hasRightPanel,
-        activePage,
-        onOpenSearchPalette,
-        onOpenCommandPalette,
-        onToggleRightPanel,
-        onToggleFocusMode,
-        onRunUndo,
-        onRunRedo,
-        onToggleCalendarView,
-        onCreateWorkspaceTab,
-        onCloseActiveWorkspaceTab,
-        onSelectWorkspaceTab,
-        onNavigateToPage,
-        isPageAvailable,
-        isTypingTarget
-      })
+      dispatchWorkspaceShellShortcut(event, bindings)
     }
 
     window.addEventListener('keydown', onKeyDown, { capture: true })
     return () => window.removeEventListener('keydown', onKeyDown, { capture: true })
-  }, [
-    activePage,
-    enabled,
-    hasRightPanel,
-    isPageAvailable,
-    isTypingTarget,
-    onNavigateToPage,
-    onOpenCommandPalette,
-    onOpenSearchPalette,
-    onRunRedo,
-    onRunUndo,
-    onToggleCalendarView,
-    onCloseActiveWorkspaceTab,
-    onCreateWorkspaceTab,
-    onToggleFocusMode,
-    onToggleRightPanel,
-    onSelectWorkspaceTab
-  ])
+  }, [bindings])
 }

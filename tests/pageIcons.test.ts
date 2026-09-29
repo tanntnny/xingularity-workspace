@@ -5,8 +5,7 @@ import type { AppPage } from '../src/renderer/src/navigation'
 import { APP_PAGE_ICONS, VaultIcon } from '../src/renderer/src/lib/pageIcons'
 
 const expectedIconClasses: Record<AppPage, string> = {
-  capture: 'mail',
-  stickyNote: 'palette-filled',
+  stickyNote: 'sticky-note-page',
   knowledge: 'chart-dots-3',
   notes: 'files',
   projects: 'box',
@@ -21,7 +20,7 @@ const expectedIconClasses: Record<AppPage, string> = {
 }
 
 describe('shared page icon map', () => {
-  it('keeps every app page on its canonical Tabler icon', () => {
+  it('keeps every app page on its canonical icon', () => {
     for (const [page, className] of Object.entries(expectedIconClasses) as Array<
       [AppPage, string]
     >) {

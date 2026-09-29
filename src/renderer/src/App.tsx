@@ -1,4 +1,4 @@
-import { Fragment, ReactElement, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, ReactElement, useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import {
   ChevronDown,
@@ -22,12 +22,10 @@ import {
 import {
   CalendarTask,
   CondaEnvironment,
-  FleetingConversionResult,
-  FleetingConversionTarget,
-  FleetingNote,
   NoteVimKeyMapping,
   NoteListItem,
   NoteImportResult,
+  NoteTreeExcalidrawFile,
   NoteTreeNode,
   Project,
   ProjectIconStyle,
@@ -53,10 +51,19 @@ import {
   ResourceInput,
   ResourceUpdateInput,
   GoogleDriveFileCandidate,
+  KeyboardShortcutActionId,
+  KeyboardShortcutOverrides,
   WorkspaceFeatureFlags,
   WorkspaceView,
   WorkspaceViewSource
 } from '../../shared/types'
+import {
+  formatKeyboardShortcut,
+  getKeyboardPlatform,
+  getKeyboardShortcut,
+  getKeyboardShortcutAriaKeyshortcuts,
+  getKeyboardShortcutDisplayKeys
+} from '../../shared/keyboardShortcuts'
 import { isExcalidrawPath, stripNotebookFileExtension } from '../../shared/excalidrawFile'
 import {
   CALENDAR_WEEKLY_HOUR_HEIGHT_DEFAULT_PX,
@@ -98,13 +105,10 @@ import { CommandPalette } from './components/CommandPalette'
 import {
   createCommandPaletteBodyExcerpt,
   createCommandPaletteNoteHighlights,
-  createCommandPaletteNoteSearchIndex,
-  createCommandPaletteProjectSearchIndex,
-  searchCommandPaletteNotes,
-  searchCommandPaletteProjects,
-  type CommandPaletteSearchMode,
+  parseCommandPaletteSearchInput,
   type CommandPaletteSearchResult
 } from './lib/commandPaletteSearch'
+import { createCommandPaletteSearchService } from './lib/commandPaletteSearchService'
 import { NotesTreeView } from './components/NotesTreeView'
 import { NotebookCardBrowser } from './components/NotebookCardBrowser'
 import { NotebookFolderIcon } from './components/ui/notebook-folder-icon'
@@ -166,6 +170,7 @@ import { SearchPage } from './pages/SearchPage'
 import { ResourcesPage } from './pages/ResourcesPage'
 import { TasksPage } from './pages/TasksPage'
 import { SettingsPage, type SettingsTabId } from './pages/SettingsPage'
+import { WorkspaceCanvas } from './components/workspace'
 import {
   SchedulingContextMenuItems,
   SchedulingAddAutomationButton,
@@ -195,7 +200,6 @@ import { DesignAuditPage } from './pages/DesignAuditPage'
 import { TaskPage } from './pages/TaskPage'
 import { MilestonePage } from './pages/MilestonePage'
 import { NoVaultPage } from './pages/NoVaultPage'
-import { CapturePage } from './pages/CapturePage'
 import { StickyNotePage } from './pages/StickyNotePage'
 import {
   createStickyNoteSaveCoordinator,
@@ -220,6 +224,7 @@ import { VaultSwapperDialog } from './components/VaultSwapperDialog'
 import { WorkspaceViewBreadcrumb } from './components/WorkspaceViewBreadcrumb'
 import { useVaultStore } from './state/store'
 import { usePersistentState } from './hooks/usePersistentState'
+import { useAppCallback as useCallback, useNotebookEvent } from './hooks/useAppCallback'
 import { useWorkspaceShellShortcuts } from './hooks/useWorkspaceShellShortcuts'
 import type { TaskOpenOptions } from './lib/taskOpenOptions'
 import {
@@ -297,7 +302,6 @@ import {
   type RecentPageTarget
 } from '../../shared/recentPages'
 const PAGE_LABELS: Record<AppPage, string> = {
-  capture: 'Capture',
   stickyNote: 'Sticky Note',
   knowledge: 'Knowledge',
   notes: 'Notebooks',
@@ -487,7 +491,6 @@ const WORKSPACE_RIGHT_PANEL_MIN_WIDTH = 220
 const WORKSPACE_RIGHT_PANEL_MAX_WIDTH = 480
 const WORKSPACE_RIGHT_PANEL_STORAGE_KEY = 'workspace_right_panel_width'
 const WORKSPACE_RIGHT_PANEL_PAGES: AppPage[] = [
-  'capture',
   'knowledge',
   'notes',
   'projects',
@@ -631,6 +634,7 @@ const EMPTY_FEATURE_FLAGS: Partial<WorkspaceFeatureFlags> = {}
 
 function App(): ReactElement {
   const platform = useAppPlatform()
+  const keyboardPlatform = getKeyboardPlatform(platform.api?.ui.platform)
   const vaultApi = platform.api
   const vault = useVaultStore((state) => state.vault)
   const notes = useVaultStore((state) => state.notes)
@@ -929,8 +933,6 @@ function App(): ReactElement {
     setCalendarTaskTagSettings(origin.tags)
   }, [setCalendarContentFilter, setCalendarTaskTagSettings, setCalendarViewMode])
   const [calendarHeaderNewTask, setCalendarHeaderNewTask] = useState('')
-  const [fleetingNotes, setFleetingNotes] = useState<FleetingNote[]>([])
-  const [fleetingNotesLoading, setFleetingNotesLoading] = useState(false)
   const [resourceSnapshot, setResourceSnapshot] = useState<{
     resources: ResourceRef[]
     relations: ResourceRelation[]
@@ -995,14 +997,24 @@ function App(): ReactElement {
     }
   }, [])
   const projects = settingsProjects
-  const commandPaletteNoteSearchIndex = useMemo(
-    () => createCommandPaletteNoteSearchIndex(notes),
-    [notes]
+  const commandPaletteDrawings = useMemo(() => collectCommandPaletteDrawings(noteTree), [noteTree])
+  const commandPaletteSearchServiceRef = useRef<ReturnType<
+    typeof createCommandPaletteSearchService
+  > | null>(null)
+  const commandPaletteSearchSources = useMemo(
+    () => ({
+      notes,
+      projects,
+      drawings: commandPaletteDrawings,
+      resources: resourceSnapshot.resources
+    }),
+    [notes, projects, commandPaletteDrawings, resourceSnapshot.resources]
   )
-  const commandPaletteProjectSearchIndex = useMemo(
-    () => createCommandPaletteProjectSearchIndex(projects),
-    [projects]
+  commandPaletteSearchServiceRef.current ??= createCommandPaletteSearchService(
+    commandPaletteSearchSources
   )
+  const commandPaletteSearchService = commandPaletteSearchServiceRef.current
+  commandPaletteSearchService.updateSources(commandPaletteSearchSources)
   const hasVault = Boolean(vault?.rootPath)
   const activeWorkspaceViewId = useMemo(
     () => workspaceTabs.find((tab) => tab.id === activeWorkspaceTabId)?.workspaceViewId ?? null,
@@ -1044,6 +1056,11 @@ function App(): ReactElement {
     []
   )
   const [commandPaletteInitialQuery, setCommandPaletteInitialQuery] = useState('')
+  const [keyboardShortcutOverrides, setKeyboardShortcutOverrides] =
+    useState<KeyboardShortcutOverrides>({})
+  const [keyboardShortcutSettingsError, setKeyboardShortcutSettingsError] = useState<string | null>(
+    null
+  )
   const [commandPaletteLoading, setCommandPaletteLoading] = useState(false)
   const [commandPaletteAiLoading, setCommandPaletteAiLoading] = useState(false)
   const [savedVaultCount, setSavedVaultCount] = useState(0)
@@ -1079,6 +1096,32 @@ function App(): ReactElement {
   const stickyNoteBoardRef = useRef(stickyNoteBoard)
   const stickyNoteBoardWriteVersionRef = useRef(0)
   const stickyNoteTextFlushRef = useRef<(() => void) | null>(null)
+
+  useEffect(() => {
+    const api = platform.api?.keyboardShortcuts
+    if (!api) {
+      return
+    }
+
+    let cancelled = false
+    void api
+      .get()
+      .then((overrides) => {
+        if (!cancelled) {
+          setKeyboardShortcutOverrides(overrides)
+          setKeyboardShortcutSettingsError(null)
+        }
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setKeyboardShortcutSettingsError(error instanceof Error ? error.message : String(error))
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [platform.api])
   const currentNotePathRef = useRef(currentNotePath)
   const currentExcalidrawPathRef = useRef(currentExcalidrawPath)
   const currentNoteContentRef = useRef(currentNoteContent)
@@ -1106,8 +1149,7 @@ function App(): ReactElement {
   }, [stickyNoteBoard])
   const hasRightPanel =
     Boolean(openTaskId) ||
-    (activePage !== 'capture' &&
-      activePage !== 'resources' &&
+    (activePage !== 'resources' &&
       activePage !== 'tasks' &&
       activePage !== 'stickyNote' &&
       activePage !== 'schedulingGuide' &&
@@ -2354,38 +2396,6 @@ function App(): ReactElement {
   }, [vaultApi, vault?.rootPath, setSettings, pushToast])
 
   useEffect(() => {
-    if (!vaultApi || !vault?.rootPath || activePage !== 'capture') {
-      setFleetingNotes([])
-      setFleetingNotesLoading(false)
-      return
-    }
-
-    let cancelled = false
-    setFleetingNotesLoading(true)
-    void vaultApi.fleeting
-      .list()
-      .then((nextNotes) => {
-        if (!cancelled) {
-          setFleetingNotes(nextNotes)
-        }
-      })
-      .catch((error: unknown) => {
-        if (!cancelled) {
-          pushToast('error', String(error))
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setFleetingNotesLoading(false)
-        }
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [activePage, pushToast, vault?.rootPath, vaultApi])
-
-  useEffect(() => {
     if (!vaultApi || !vault?.rootPath) {
       setResourceSnapshot({ resources: [], relations: [], locators: [] })
       return
@@ -2766,7 +2776,7 @@ function App(): ReactElement {
     ]
   )
 
-  const handleNotebookBreadcrumbFolderClick = useCallback(
+  const handleNotebookBreadcrumbFolderClick = useNotebookEvent(
     async (requestedPath: string | null): Promise<void> => {
       try {
         await flushCurrentNote({ force: true, settleEditor: true })
@@ -2806,19 +2816,7 @@ function App(): ReactElement {
         setSearchQuery('')
         setSearchResults([])
       }
-    },
-    [
-      flushCurrentNote,
-      getWorkspaceTabSession,
-      noteTree,
-      pushToast,
-      resetCurrentNoteEditorSession,
-      setCurrentExcalidrawPath,
-      setCurrentNoteContent,
-      setCurrentNotePath,
-      setSearchQuery,
-      setSearchResults
-    ]
+    }
   )
 
   const scheduleCurrentNoteAutosave = useCallback((): void => {
@@ -3544,6 +3542,21 @@ function App(): ReactElement {
     [handleSelectWorkspaceTab, workspaceTabs]
   )
 
+  const handleCycleWorkspaceTab = useCallback(
+    (direction: -1 | 1): void => {
+      if (workspaceTabs.length < 2) {
+        return
+      }
+      const currentIndex = workspaceTabs.findIndex(
+        (tab) => tab.id === activeWorkspaceTabIdRef.current
+      )
+      const startingIndex = currentIndex < 0 ? 0 : currentIndex
+      const nextIndex = (startingIndex + direction + workspaceTabs.length) % workspaceTabs.length
+      handleSelectWorkspaceTabByIndex(nextIndex)
+    },
+    [handleSelectWorkspaceTabByIndex, workspaceTabs]
+  )
+
   const handleCloseWorkspaceTab = useCallback(
     (tabId: string): void => {
       const tabIds = workspaceTabs.map((tab) => tab.id)
@@ -3686,10 +3699,54 @@ function App(): ReactElement {
     [pushToast, refreshAfterHistoryOperation, vaultApi]
   )
 
+  const handleFindInContext = useCallback((): boolean => {
+    if (activePage === 'notes') {
+      if (searchQuery.trim() || !noteIsOpen || !currentNotePath || currentExcalidrawPath) {
+        return false
+      }
+      return currentNoteEditorRef.current?.openFind() ?? false
+    }
+
+    if (activePage === 'projects' && projectView !== 'list') {
+      return false
+    }
+    if (activePage !== 'projects' && activePage !== 'tasks' && activePage !== 'resources') {
+      return false
+    }
+
+    const searchInput = document.querySelector<HTMLInputElement>(
+      `[data-workspace-page-search="${activePage}"]`
+    )
+    if (!searchInput) return false
+    searchInput.focus()
+    return true
+  }, [activePage, currentExcalidrawPath, currentNotePath, noteIsOpen, projectView, searchQuery])
+
+  const updateKeyboardShortcutOverrides = useCallback(
+    async (overrides: KeyboardShortcutOverrides): Promise<void> => {
+      const keyboardShortcuts = platform.api?.keyboardShortcuts
+      if (!keyboardShortcuts) {
+        throw new Error('Keyboard shortcut settings are unavailable on this platform.')
+      }
+
+      setKeyboardShortcutSettingsError(null)
+      try {
+        const saved = await keyboardShortcuts.update(overrides)
+        setKeyboardShortcutOverrides(saved)
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        setKeyboardShortcutSettingsError(message)
+        throw error
+      }
+    },
+    [platform.api]
+  )
+
   useWorkspaceShellShortcuts({
     enabled: hasVault,
-    hasRightPanel,
     activePage,
+    platform: keyboardPlatform,
+    shortcutOverrides: keyboardShortcutOverrides,
     onOpenSearchPalette: () => {
       setCommandPaletteInitialQuery('')
       setCommandPaletteOpen(true)
@@ -3698,9 +3755,16 @@ function App(): ReactElement {
       setCommandPaletteInitialQuery('>')
       setCommandPaletteOpen(true)
     },
-    onToggleRightPanel: toggleRightPanel,
-    onToggleFocusMode: () => {
-      setIsFocusMode((current) => !current)
+    onOpenQuickSwitcher: () => {
+      setCommandPaletteInitialQuery('~')
+      setCommandPaletteOpen(true)
+    },
+    onFindInContext: handleFindInContext,
+    onCreateNote: () => {
+      void createNoteRef.current?.()
+    },
+    onToggleSidebar: () => {
+      setIsSidebarOpen((current) => !current)
     },
     onRunUndo: () => {
       void runHistoryOperation('undo')
@@ -3708,13 +3772,9 @@ function App(): ReactElement {
     onRunRedo: () => {
       void runHistoryOperation('redo')
     },
-    onToggleCalendarView: () => {
-      setCalendarViewMode((current) =>
-        current === 'month' ? 'week' : current === 'week' ? 'day' : 'month'
-      )
-    },
     onCreateWorkspaceTab: handleCreateWorkspaceTab,
     onCloseActiveWorkspaceTab: () => handleCloseWorkspaceTab(activeWorkspaceTabId),
+    onCycleWorkspaceTab: handleCycleWorkspaceTab,
     onSelectWorkspaceTab: handleSelectWorkspaceTabByIndex,
     onNavigateToPage: (page) => {
       void navigateToPage(page as AppPage)
@@ -5008,7 +5068,7 @@ function App(): ReactElement {
     ]
   )
 
-  const openNotebookPath = useCallback(
+  const openNotebookPath = useNotebookEvent(
     async (relPath: string, options: NotebookOpenOptions = {}): Promise<void> => {
       if (!options.openInNewTab) {
         await openNotebookPathInCurrentTab(relPath)
@@ -5031,15 +5091,7 @@ function App(): ReactElement {
         clearWorkspaceTabNoteScrollPositions(nextTabId)
         pushToast('error', String(error))
       }
-    },
-    [
-      clearWorkspaceTabNoteScrollPositions,
-      createWorkspaceTabInBackground,
-      openNotebookPathInCurrentTab,
-      openNotebookPathInBackgroundTab,
-      pushToast,
-      vaultApi
-    ]
+    }
   )
 
   const openNotebookFolder = useCallback(
@@ -5231,7 +5283,6 @@ function App(): ReactElement {
     setSearchQuery('')
     setSearchResults([])
     setNoteTree([])
-    setFleetingNotes([])
     setSelectedNoteTreeEntries([])
     selectedProjectIdRef.current = null
     setSelectedProjectId(null)
@@ -5246,8 +5297,7 @@ function App(): ReactElement {
     setCurrentNotePath,
     setSearchQuery,
     setSearchResults,
-    setNoteTree,
-    setFleetingNotes
+    setNoteTree
   ])
 
   const applyVaultActivationResult = useCallback(
@@ -5400,30 +5450,6 @@ function App(): ReactElement {
   }
 
   createNoteRef.current = createNote
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (!hasVault) {
-        return
-      }
-
-      const isNewNoteShortcut =
-        (event.metaKey || event.ctrlKey) &&
-        !event.shiftKey &&
-        !event.altKey &&
-        event.key.toLowerCase() === 'n'
-
-      if (!isNewNoteShortcut) {
-        return
-      }
-
-      event.preventDefault()
-      void createNoteRef.current?.()
-    }
-
-    window.addEventListener('keydown', onKeyDown, { capture: true })
-    return () => window.removeEventListener('keydown', onKeyDown, { capture: true })
-  }, [hasVault])
 
   const importNotes = async (): Promise<void> => {
     if (!vaultApi) {
@@ -5666,35 +5692,30 @@ function App(): ReactElement {
 
   const runCommandPaletteSearch = useCallback(
     async (query: string): Promise<void> => {
+      commandPaletteSearchService.updateSources(commandPaletteSearchSources)
       const searchInput = parseCommandPaletteSearchInput(query)
       const requestId = commandPaletteSearchRequestRef.current + 1
       commandPaletteSearchRequestRef.current = requestId
 
-      if (!searchInput.query) {
+      if (!searchInput.query && !searchInput.preferredKind) {
         setCommandPaletteResults([])
         setCommandPaletteLoading(false)
         return
       }
 
       if (searchInput.mode === 'name') {
-        const noteResults = searchCommandPaletteNotes(
-          commandPaletteNoteSearchIndex,
-          searchInput.query,
-          searchInput.mode,
-          10
-        )
-        const projectResults = searchCommandPaletteProjects(
-          commandPaletteProjectSearchIndex,
-          searchInput.query,
-          10
-        )
-
         if (commandPaletteSearchRequestRef.current !== requestId) {
           return
         }
 
         setCommandPaletteLoading(false)
-        setCommandPaletteResults([...noteResults, ...projectResults])
+        setCommandPaletteResults(commandPaletteSearchService.search(query, 20))
+        return
+      }
+
+      if (!searchInput.query) {
+        setCommandPaletteLoading(false)
+        setCommandPaletteResults(commandPaletteSearchService.search(query, 10))
         return
       }
 
@@ -5710,13 +5731,9 @@ function App(): ReactElement {
           }
         }
         const indexedNotePaths = new Set(indexedNoteResults.map((result) => result.relPath))
-        const rankedNoteResults = searchCommandPaletteNotes(
-          commandPaletteNoteSearchIndex,
-          searchInput.query,
-          searchInput.mode,
-          10,
-          indexedNotePaths
-        )
+        const rankedNoteResults = commandPaletteSearchService
+          .search(query, 10)
+          .filter((result) => result.kind === 'note' && !indexedNotePaths.has(result.subtitle))
         const noteResults = [
           ...indexedNoteResults.slice(0, 10).map<CommandPaletteSearchResult>((result) => {
             const snippet = createCommandPaletteBodyExcerpt(result.snippet, searchInput.query)
@@ -5758,7 +5775,7 @@ function App(): ReactElement {
         }
       }
     },
-    [commandPaletteNoteSearchIndex, commandPaletteProjectSearchIndex, pushToast, vaultApi]
+    [commandPaletteSearchService, commandPaletteSearchSources, pushToast, vaultApi]
   )
 
   const runCommandPaletteAi = useCallback(
@@ -7207,13 +7224,6 @@ function App(): ReactElement {
           .catch((error: unknown) => pushToast('error', String(error)))
       }
 
-      if (event.domain === 'fleeting') {
-        void vaultApi.fleeting
-          .list()
-          .then((nextNotes) => setFleetingNotes(nextNotes))
-          .catch((error: unknown) => pushToast('error', String(error)))
-      }
-
       if (event.domain === 'resources') {
         void vaultApi.resources
           .list()
@@ -7283,74 +7293,6 @@ function App(): ReactElement {
     setSettings(nextSettings)
   }, [refreshNotesAndTree, refreshSchedulingReviewCount, setSettings, vaultApi])
 
-  const createFleetingNote = useCallback(
-    async (content: string): Promise<void> => {
-      if (!vaultApi) {
-        throw new Error('Vault API unavailable')
-      }
-
-      const note = await vaultApi.fleeting.create(content)
-      setFleetingNotes((current) => [note, ...current])
-      pushToast('success', 'Captured')
-    },
-    [pushToast, vaultApi]
-  )
-
-  const convertFleetingNote = useCallback(
-    async (
-      relPath: string,
-      target: FleetingConversionTarget
-    ): Promise<FleetingConversionResult> => {
-      if (!vaultApi) {
-        throw new Error('Vault API unavailable')
-      }
-
-      const result = await vaultApi.fleeting.convert({ relPath, target })
-      setFleetingNotes((current) => current.filter((note) => note.relPath !== relPath))
-
-      if (target === 'note') {
-        await refreshNotesAndTree()
-        pushToast('success', 'Converted to note')
-      } else {
-        const nextSettings = await vaultApi.settings.get()
-        setSettings(nextSettings)
-        pushToast('success', 'Converted to task')
-      }
-
-      return result
-    },
-    [pushToast, refreshNotesAndTree, setSettings, vaultApi]
-  )
-
-  const removeFleetingNote = useCallback(
-    async (relPath: string): Promise<void> => {
-      if (!vaultApi) {
-        throw new Error('Vault API unavailable')
-      }
-
-      await vaultApi.fleeting.remove(relPath)
-      setFleetingNotes((current) => current.filter((note) => note.relPath !== relPath))
-      pushToast('success', 'Removed capture')
-    },
-    [pushToast, vaultApi]
-  )
-
-  const updateFleetingNote = useCallback(
-    async (
-      relPath: string,
-      patch: Partial<Pick<FleetingNote, 'priority' | 'triageState'>>
-    ): Promise<void> => {
-      if (!vaultApi) {
-        throw new Error('Vault API unavailable')
-      }
-      const updated = await vaultApi.fleeting.update({ relPath, ...patch })
-      setFleetingNotes((current) =>
-        current.map((note) => (note.relPath === relPath ? updated : note))
-      )
-    },
-    [vaultApi]
-  )
-
   useEffect(() => {
     if (!vaultApi || !vault) {
       return
@@ -7359,7 +7301,7 @@ function App(): ReactElement {
     void refreshNotesAndTree()
   }, [projects, refreshNotesAndTree, vault, vaultApi])
 
-  const getTreeTargetDirectory = useCallback((): string => {
+  const getTreeTargetDirectory = useNotebookEvent((): string => {
     if (!primarySelectedNoteTreeEntry) {
       return ''
     }
@@ -7370,7 +7312,7 @@ function App(): ReactElement {
 
     const slashIndex = primarySelectedNoteTreeEntry.relPath.lastIndexOf('/')
     return slashIndex >= 0 ? primarySelectedNoteTreeEntry.relPath.slice(0, slashIndex) : ''
-  }, [primarySelectedNoteTreeEntry])
+  })
 
   const createNoteFromTree = useCallback(
     async (targetDir?: string): Promise<void> => {
@@ -8097,20 +8039,6 @@ function App(): ReactElement {
     [pushToast, refreshResourceSnapshot, setSettings, vaultApi]
   )
 
-  const captureResource = useCallback(
-    async (canonicalUri: string): Promise<void> => {
-      if (!vaultApi) return
-      try {
-        await vaultApi.resources.add({ canonicalUri })
-        await refreshResourceSnapshot()
-        pushToast('success', 'Source captured for review')
-      } catch (error) {
-        pushToast('error', String(error))
-      }
-    },
-    [pushToast, refreshResourceSnapshot, vaultApi]
-  )
-
   const locateResource = useCallback(
     async (resourceId: string): Promise<void> => {
       if (!vaultApi) return
@@ -8451,13 +8379,28 @@ function App(): ReactElement {
   }
   const presentedWorkspaceTabs = workspaceTabs.map((tab, index) => {
     const presentation = getWorkspaceTabPresentation(tab)
+    const shortcutId = `selectWorkspaceTab${index + 1}` as KeyboardShortcutActionId
+    const tabShortcut =
+      index < 9
+        ? getKeyboardShortcut(shortcutId, keyboardShortcutOverrides, keyboardPlatform)
+        : null
     return {
       id: tab.id,
       label: presentation.label,
       icon: presentation.icon,
-      shortcut: index < 9 ? ['cmd', String(index + 1)] : undefined
+      shortcut: tabShortcut
+        ? getKeyboardShortcutDisplayKeys(tabShortcut, keyboardPlatform)
+        : undefined,
+      shortcutAria: tabShortcut
+        ? getKeyboardShortcutAriaKeyshortcuts(tabShortcut, keyboardPlatform)
+        : undefined
     }
   })
+  const addWorkspaceTabShortcut = getKeyboardShortcut(
+    'createWorkspaceTab',
+    keyboardShortcutOverrides,
+    keyboardPlatform
+  )
   const presentedRecentPages = recentPageTargets.flatMap((target) => {
     if (target.kind === 'note' || target.kind === 'drawing') {
       if (!treeContainsPath(noteTree, target.path)) {
@@ -9156,6 +9099,8 @@ function App(): ReactElement {
             activePage={activePage}
             onChange={handleSidebarPageChange}
             onOpenSearchPalette={handleOpenSearchPalette}
+            shortcutOverrides={keyboardShortcutOverrides}
+            shortcutPlatform={keyboardPlatform}
             onOpenVaultManager={openVaultSwapper}
             onSidebarInteract={handleSidebarInteract}
             vaultName={vault?.rootPath ? getVaultDisplayName(vault.rootPath) : null}
@@ -9181,92 +9126,56 @@ function App(): ReactElement {
             macosTrafficLightInset={platform.api?.ui.platform === 'darwin'}
           />
 
-          <SidebarInset className="!min-h-0 overflow-hidden p-2 pr-4 text-foreground antialiased">
-            <div className="flex h-full min-w-0 flex-col gap-2">
+          <SidebarInset className="!min-h-0 overflow-hidden p-0 text-foreground antialiased">
+            <div className="flex h-full min-w-0 flex-col">
               <WorkspaceContextProvider
                 hasPanel={hasRightPanel}
                 panelOpen={isRightPanelOpen}
                 onTogglePanel={toggleRightPanel}
               >
-                <WorkspaceTabManager
-                  macosTrafficLightInset={isFocusMode && platform.api?.ui.platform === 'darwin'}
-                  tabs={presentedWorkspaceTabs}
-                  activeTabId={activeWorkspaceTabId}
-                  onSelectTab={handleSelectWorkspaceTab}
-                  onCloseTab={handleCloseWorkspaceTab}
-                  onAddTab={handleCreateWorkspaceTab}
-                  addDisabled={!hasVault}
-                />
-                <DocumentWorkspace hasPanel={hasRightPanel}>
-                  <SchedulingWorkspaceProvider
-                    enabled={activePage === 'schedules'}
-                    vaultApi={vaultApi}
-                    vaultRoot={vault?.rootPath ?? null}
-                    pushToast={pushToast}
-                    onWorkspaceDataChanged={refreshAutomationWorkspace}
-                  >
-                    <DocumentWorkspaceMainHeader
-                      breadcrumb={
-                        <div className="flex min-w-0 items-center gap-2">
-                          {activeTask ? (
-                            <Breadcrumb>
-                              <BreadcrumbList className="text-muted-foreground">
-                                <BreadcrumbItem>
-                                  <BreadcrumbButton
-                                    onClick={(event) => {
-                                      openTaskOrigin(getWorkspaceOpenOptions(event))
-                                    }}
-                                    onAuxClick={(event) => {
-                                      if (event.button !== 1) {
-                                        return
-                                      }
-                                      event.preventDefault()
-                                      event.stopPropagation()
-                                      openTaskOrigin({ openInNewTab: true })
-                                    }}
-                                    className="text-sm text-muted-foreground"
-                                  >
-                                    <BreadcrumbIconLabel
-                                      icon={
-                                        taskOrigin?.source === 'projects' ? (
-                                          <APP_PAGE_ICONS.projects
-                                            size={14}
-                                            strokeWidth={1.8}
-                                            aria-hidden="true"
-                                          />
-                                        ) : taskOrigin?.source === 'tasks' ? (
-                                          taskOriginWorkspaceView ? (
-                                            <NoteShapeIcon
-                                              icon={taskOriginWorkspaceView.icon}
-                                              size={16}
-                                            />
-                                          ) : (
-                                            <APP_PAGE_ICONS.tasks
-                                              size={14}
-                                              strokeWidth={1.8}
-                                              aria-hidden="true"
-                                            />
-                                          )
-                                        ) : (
-                                          <APP_PAGE_ICONS.calendar
-                                            size={14}
-                                            strokeWidth={1.8}
-                                            aria-hidden="true"
-                                          />
-                                        )
-                                      }
-                                    >
-                                      {taskOrigin?.source === 'projects'
-                                        ? 'Projects'
-                                        : taskOrigin?.source === 'tasks'
-                                          ? (taskOriginWorkspaceView?.name ?? 'Tasks')
-                                          : 'Calendar'}
-                                    </BreadcrumbIconLabel>
-                                  </BreadcrumbButton>
-                                </BreadcrumbItem>
-                                {taskOrigin?.source === 'projects' && activeTaskProject ? (
-                                  <>
-                                    <BreadcrumbSeparator className="text-muted-foreground" />
+                <div className="shrink-0 pl-2 pr-4 pt-2">
+                  <WorkspaceTabManager
+                    macosTrafficLightInset={isFocusMode && platform.api?.ui.platform === 'darwin'}
+                    tabs={presentedWorkspaceTabs}
+                    activeTabId={activeWorkspaceTabId}
+                    onSelectTab={handleSelectWorkspaceTab}
+                    onCloseTab={handleCloseWorkspaceTab}
+                    onAddTab={handleCreateWorkspaceTab}
+                    addShortcutLabel={formatKeyboardShortcut(
+                      addWorkspaceTabShortcut,
+                      keyboardPlatform
+                    )}
+                    addShortcutAria={getKeyboardShortcutAriaKeyshortcuts(
+                      addWorkspaceTabShortcut,
+                      keyboardPlatform
+                    )}
+                    addDisabled={!hasVault}
+                  />
+                </div>
+                {activePage === 'stickyNote' ? (
+                  <WorkspaceCanvas data-testid="sticky-note-workspace">
+                    <StickyNotePage
+                      board={stickyNoteBoard}
+                      onBoardChange={persistStickyNoteBoard}
+                      onRegisterTextFlush={registerStickyNoteTextFlush}
+                    />
+                  </WorkspaceCanvas>
+                ) : (
+                  <div className="mx-2 mb-2 mr-4 mt-2 flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-hidden">
+                    <DocumentWorkspace hasPanel={hasRightPanel}>
+                      <SchedulingWorkspaceProvider
+                        enabled={activePage === 'schedules'}
+                        vaultApi={vaultApi}
+                        vaultRoot={vault?.rootPath ?? null}
+                        pushToast={pushToast}
+                        onWorkspaceDataChanged={refreshAutomationWorkspace}
+                      >
+                        <DocumentWorkspaceMainHeader
+                          breadcrumb={
+                            <div className="flex min-w-0 items-center gap-2">
+                              {activeTask ? (
+                                <Breadcrumb>
+                                  <BreadcrumbList className="text-muted-foreground">
                                     <BreadcrumbItem>
                                       <BreadcrumbButton
                                         onClick={(event) => {
@@ -9280,391 +9189,474 @@ function App(): ReactElement {
                                           event.stopPropagation()
                                           openTaskOrigin({ openInNewTab: true })
                                         }}
-                                        className="max-w-[180px] text-sm text-muted-foreground"
+                                        className="text-sm text-muted-foreground"
                                       >
                                         <BreadcrumbIconLabel
                                           icon={
-                                            <NoteShapeIcon
-                                              icon={activeTaskProject.icon}
-                                              size={16}
-                                            />
+                                            taskOrigin?.source === 'projects' ? (
+                                              <APP_PAGE_ICONS.projects
+                                                size={14}
+                                                strokeWidth={1.8}
+                                                aria-hidden="true"
+                                              />
+                                            ) : taskOrigin?.source === 'tasks' ? (
+                                              taskOriginWorkspaceView ? (
+                                                <NoteShapeIcon
+                                                  icon={taskOriginWorkspaceView.icon}
+                                                  size={16}
+                                                />
+                                              ) : (
+                                                <APP_PAGE_ICONS.tasks
+                                                  size={14}
+                                                  strokeWidth={1.8}
+                                                  aria-hidden="true"
+                                                />
+                                              )
+                                            ) : (
+                                              <APP_PAGE_ICONS.calendar
+                                                size={14}
+                                                strokeWidth={1.8}
+                                                aria-hidden="true"
+                                              />
+                                            )
                                           }
                                         >
-                                          {activeTaskProject.name}
+                                          {taskOrigin?.source === 'projects'
+                                            ? 'Projects'
+                                            : taskOrigin?.source === 'tasks'
+                                              ? (taskOriginWorkspaceView?.name ?? 'Tasks')
+                                              : 'Calendar'}
                                         </BreadcrumbIconLabel>
                                       </BreadcrumbButton>
                                     </BreadcrumbItem>
-                                  </>
-                                ) : null}
-                                <BreadcrumbSeparator className="text-muted-foreground" />
-                                <BreadcrumbItem>
-                                  <BreadcrumbPage className="max-w-[260px] text-sm font-semibold text-foreground">
-                                    <BreadcrumbIconLabel
-                                      icon={
-                                        <ListTodo size={14} strokeWidth={1.8} aria-hidden="true" />
-                                      }
-                                    >
-                                      {activeTask.title}
-                                    </BreadcrumbIconLabel>
-                                  </BreadcrumbPage>
-                                </BreadcrumbItem>
-                              </BreadcrumbList>
-                            </Breadcrumb>
-                          ) : activePage === 'schedules' ? (
-                            <SchedulingWorkspaceBreadcrumb
-                              value={schedulingView}
-                              onNavigate={(view, options) => {
-                                if (options?.openInNewTab) {
-                                  void openWorkspacePage('schedules', null, options, {
-                                    schedulingView: view
-                                  })
-                                  return
-                                }
-                                setSchedulingView(view)
-                              }}
-                            />
-                          ) : activePage === 'projects' ? (
-                            <ProjectsWorkspaceBreadcrumb
-                              project={selectedProjectForHeader}
-                              view={projectView}
-                              onOpenAllProjects={(options) => {
-                                if (options?.openInNewTab) {
-                                  void openWorkspacePage('projects', null, options, {
-                                    projectId: null,
-                                    projectView: 'list'
-                                  })
-                                  return
-                                }
-                                openAllProjects()
-                              }}
-                              onOpenProjectHome={(options) => {
-                                if (selectedProjectForHeader) {
-                                  void openProjectTarget(selectedProjectForHeader.id, options)
-                                }
-                              }}
-                            />
-                          ) : activeWorkspaceView ? (
-                            <WorkspaceViewBreadcrumb
-                              key={activeWorkspaceView.id}
-                              view={activeWorkspaceView}
-                              onUpdateView={(update) => {
-                                void updateWorkspaceView(activeWorkspaceView.id, update)
-                              }}
-                            />
-                          ) : (
-                            <Breadcrumb>
-                              <BreadcrumbList className="text-muted-foreground">
-                                <BreadcrumbItem>
-                                  {noteHeaderBreadcrumbSegments ? (
-                                    <BreadcrumbButton
-                                      onClick={(event) => {
-                                        void openNotebookFolder(
-                                          null,
-                                          getWorkspaceOpenOptions(event)
-                                        )
-                                      }}
-                                      onAuxClick={(event) => {
-                                        if (event.button !== 1) {
-                                          return
-                                        }
-                                        event.preventDefault()
-                                        event.stopPropagation()
-                                        void openNotebookFolder(null, { openInNewTab: true })
-                                      }}
-                                      className="text-sm text-muted-foreground"
-                                      data-testid="notebook-breadcrumb:root"
-                                    >
-                                      {headerPageLabelContent}
-                                    </BreadcrumbButton>
-                                  ) : notebookBrowseBreadcrumbSegments && browseFolderPath ? (
-                                    <BreadcrumbButton
-                                      onClick={(event) => {
-                                        void openNotebookFolder(
-                                          null,
-                                          getWorkspaceOpenOptions(event)
-                                        )
-                                      }}
-                                      onAuxClick={(event) => {
-                                        if (event.button !== 1) {
-                                          return
-                                        }
-                                        event.preventDefault()
-                                        event.stopPropagation()
-                                        void openNotebookFolder(null, { openInNewTab: true })
-                                      }}
-                                      className="text-sm text-muted-foreground"
-                                      data-testid="notebook-breadcrumb:root"
-                                    >
-                                      {headerPageLabelContent}
-                                    </BreadcrumbButton>
-                                  ) : (
-                                    <BreadcrumbPage className="text-sm text-muted-foreground">
-                                      {headerPageLabelContent}
-                                    </BreadcrumbPage>
-                                  )}
-                                </BreadcrumbItem>
-                                {notebookBrowseBreadcrumbSegments ? (
-                                  notebookBrowseBreadcrumbSegments.map((segment, index) => {
-                                    const isLast =
-                                      index === notebookBrowseBreadcrumbSegments.length - 1
-                                    const path = notebookBrowseBreadcrumbSegments
-                                      .slice(0, index + 1)
-                                      .join('/')
-
-                                    return (
-                                      <Fragment key={`${path}:${index}`}>
+                                    {taskOrigin?.source === 'projects' && activeTaskProject ? (
+                                      <>
                                         <BreadcrumbSeparator className="text-muted-foreground" />
                                         <BreadcrumbItem>
-                                          {isLast ? (
-                                            <BreadcrumbPage
-                                              className="max-w-[220px] text-sm font-semibold text-foreground"
-                                              data-testid={`notebook-breadcrumb:current:${path}`}
+                                          <BreadcrumbButton
+                                            onClick={(event) => {
+                                              openTaskOrigin(getWorkspaceOpenOptions(event))
+                                            }}
+                                            onAuxClick={(event) => {
+                                              if (event.button !== 1) {
+                                                return
+                                              }
+                                              event.preventDefault()
+                                              event.stopPropagation()
+                                              openTaskOrigin({ openInNewTab: true })
+                                            }}
+                                            className="max-w-[180px] text-sm text-muted-foreground"
+                                          >
+                                            <BreadcrumbIconLabel
+                                              icon={
+                                                <NoteShapeIcon
+                                                  icon={activeTaskProject.icon}
+                                                  size={16}
+                                                />
+                                              }
                                             >
-                                              <BreadcrumbIconLabel
-                                                icon={
-                                                  <NotebookFolderIcon
-                                                    variant="open"
-                                                    color={folderColors[path]}
-                                                    size={14}
-                                                  />
-                                                }
-                                              >
-                                                {segment}
-                                              </BreadcrumbIconLabel>
-                                            </BreadcrumbPage>
-                                          ) : (
-                                            <BreadcrumbButton
-                                              onClick={(event) => {
-                                                void openNotebookFolder(
-                                                  path,
-                                                  getWorkspaceOpenOptions(event)
-                                                )
-                                              }}
-                                              onAuxClick={(event) => {
-                                                if (event.button !== 1) {
-                                                  return
-                                                }
-                                                event.preventDefault()
-                                                event.stopPropagation()
-                                                void openNotebookFolder(path, {
-                                                  openInNewTab: true
-                                                })
-                                              }}
-                                              className="max-w-[140px] text-sm text-muted-foreground"
-                                              data-testid={`notebook-breadcrumb:ancestor:${path}`}
-                                            >
-                                              <BreadcrumbIconLabel
-                                                icon={
-                                                  <NotebookFolderIcon
-                                                    variant="closed"
-                                                    color={folderColors[path]}
-                                                    size={14}
-                                                  />
-                                                }
-                                              >
-                                                {segment}
-                                              </BreadcrumbIconLabel>
-                                            </BreadcrumbButton>
-                                          )}
+                                              {activeTaskProject.name}
+                                            </BreadcrumbIconLabel>
+                                          </BreadcrumbButton>
                                         </BreadcrumbItem>
-                                      </Fragment>
-                                    )
-                                  })
-                                ) : noteHeaderBreadcrumbSegments ? (
-                                  noteHeaderBreadcrumbSegments.map((segment, index) => {
-                                    const isLast = index === noteHeaderBreadcrumbSegments.length - 1
-                                    const path = noteHeaderBreadcrumbSegments
-                                      .slice(0, index + 1)
-                                      .join('/')
-
-                                    return (
-                                      <Fragment key={`${segment}:${index}`}>
-                                        <BreadcrumbSeparator className="text-muted-foreground" />
-                                        <BreadcrumbItem>
-                                          {isLast ? (
-                                            <BreadcrumbPage className="max-w-[220px] text-sm font-semibold text-foreground">
-                                              <BreadcrumbIconLabel
-                                                icon={
-                                                  currentExcalidrawPath ? (
-                                                    <ExcalidrawFileIcon
-                                                      size={14}
-                                                      aria-hidden="true"
-                                                    />
-                                                  ) : (
-                                                    <FileText
-                                                      size={14}
-                                                      strokeWidth={1.8}
-                                                      aria-hidden="true"
-                                                    />
-                                                  )
-                                                }
-                                              >
-                                                {segment}
-                                              </BreadcrumbIconLabel>
-                                            </BreadcrumbPage>
-                                          ) : (
-                                            <BreadcrumbButton
-                                              onClick={(event) => {
-                                                void openNotebookFolder(
-                                                  path,
-                                                  getWorkspaceOpenOptions(event)
-                                                )
-                                              }}
-                                              onAuxClick={(event) => {
-                                                if (event.button !== 1) {
-                                                  return
-                                                }
-                                                event.preventDefault()
-                                                event.stopPropagation()
-                                                void openNotebookFolder(path, {
-                                                  openInNewTab: true
-                                                })
-                                              }}
-                                              className="max-w-[140px] text-sm text-muted-foreground"
-                                              data-testid={`notebook-breadcrumb:ancestor:${path}`}
-                                            >
-                                              <BreadcrumbIconLabel
-                                                icon={
-                                                  <NotebookFolderIcon
-                                                    variant="closed"
-                                                    color={folderColors[path]}
-                                                    size={14}
-                                                  />
-                                                }
-                                              >
-                                                {segment}
-                                              </BreadcrumbIconLabel>
-                                            </BreadcrumbButton>
-                                          )}
-                                        </BreadcrumbItem>
-                                      </Fragment>
-                                    )
-                                  })
-                                ) : middleHeaderBreadcrumbItem ? (
-                                  <>
+                                      </>
+                                    ) : null}
                                     <BreadcrumbSeparator className="text-muted-foreground" />
                                     <BreadcrumbItem>
-                                      <BreadcrumbPage className="max-w-[320px] text-sm font-semibold text-foreground">
-                                        <BreadcrumbIconLabel icon={headerPageIcon}>
-                                          {middleHeaderBreadcrumbItem}
+                                      <BreadcrumbPage className="max-w-[260px] text-sm font-semibold text-foreground">
+                                        <BreadcrumbIconLabel
+                                          icon={
+                                            <ListTodo
+                                              size={14}
+                                              strokeWidth={1.8}
+                                              aria-hidden="true"
+                                            />
+                                          }
+                                        >
+                                          {activeTask.title}
                                         </BreadcrumbIconLabel>
                                       </BreadcrumbPage>
                                     </BreadcrumbItem>
-                                  </>
-                                ) : null}
-                              </BreadcrumbList>
-                            </Breadcrumb>
-                          )}
-                        </div>
-                      }
-                      primaryRightActions={
-                        activeTask ? (
-                          <WorkspaceIconButton
-                            icon={<Copy size={18} aria-hidden="true" />}
-                            label="Duplicate task"
-                            data-testid="duplicate-task-button"
-                            aria-label="Duplicate task"
-                            title="Duplicate task"
-                            borderless
-                            disabled={!vaultApi}
-                            onClick={() => void duplicateActiveTask()}
-                          />
-                        ) : activePage === 'resources' ? (
-                          <WorkspaceIconButton
-                            icon={<Plus size={18} aria-hidden="true" />}
-                            label="Add resource"
-                            variant="accent"
-                            data-testid="add-resource-button"
-                            aria-label="Add resource"
-                            title="Add resource"
-                            borderless
-                            disabled={!vaultApi}
-                            onClick={() => setResourceAddRequest(true)}
-                          />
-                        ) : !activeTask && activePage === 'projects' ? (
-                          projectView === 'resources' && selectedProjectForHeader ? (
-                            <WorkspaceIconButton
-                              icon={<Plus size={18} aria-hidden="true" />}
-                              label="Add resource"
-                              variant="accent"
-                              data-testid="add-resource-button"
-                              aria-label="Add resource"
-                              title="Add resource"
-                              borderless
-                              disabled={!vaultApi}
-                              onClick={() =>
-                                setResourceAddRequestProjectId(selectedProjectForHeader.id)
-                              }
-                            />
-                          ) : projectView === 'home' && selectedProjectForHeader ? (
-                            <WorkspaceIconButton
-                              icon={<Download size={18} aria-hidden="true" />}
-                              variant="muted"
-                              data-testid="export-project-context-button"
-                              aria-label="Export project context"
-                              title="Export project context"
-                              borderless
-                              disabled={!vaultApi || isProjectContextExporting}
-                              onClick={() => {
-                                void exportProjectContext(selectedProjectForHeader)
-                              }}
-                            />
-                          ) : projectView === 'list' ? (
-                            <WorkspaceIconButton
-                              icon={<Plus size={18} aria-hidden="true" />}
-                              label="New project"
-                              variant="accent"
-                              data-testid="new-project-button"
-                              aria-label="New project"
-                              title="New project"
-                              borderless
-                              disabled={!vaultApi || isCreatingProject}
-                              onClick={() => void createProjectFromToolbar()}
-                            />
-                          ) : null
-                        ) : !activeTask && activePage === 'tasks' ? (
-                          <WorkspaceIconButton
-                            icon={<Plus size={18} aria-hidden="true" />}
-                            label="New task"
-                            variant="accent"
-                            data-testid="new-task-button"
-                            aria-label="New task"
-                            title="New task"
-                            borderless
-                            disabled={!vaultApi || isCreatingTask}
-                            onClick={() => void createTaskFromTasksPage()}
-                          />
-                        ) : !activeTask && activePage === 'schedules' ? (
-                          schedulingView === 'list' ? (
-                            <SchedulingAddAutomationButton
-                              onCreate={() => setSchedulingView('automation')}
-                            />
-                          ) : (
-                            <SchedulingTopbarActions activeView={schedulingView} />
-                          )
-                        ) : null
-                      }
-                      secondaryActions={
-                        activeTask ? null : activePage === 'projects' ? (
-                          <>
-                            <ProjectsWorkspaceSecondaryActions
-                              project={selectedProjectForHeader}
-                              view={projectView}
-                              onViewChange={(nextView) => {
-                                if (selectedProjectForHeader) {
-                                  if (nextView === 'pulse') {
-                                    openProjectPulse(selectedProjectForHeader.id)
-                                  } else if (nextView === 'meetings') {
-                                    openProjectMeetings(selectedProjectForHeader.id)
-                                  } else if (nextView === 'resources') {
-                                    openProjectResources(selectedProjectForHeader.id)
-                                  } else {
-                                    openProject(selectedProjectForHeader.id)
+                                  </BreadcrumbList>
+                                </Breadcrumb>
+                              ) : activePage === 'schedules' ? (
+                                <SchedulingWorkspaceBreadcrumb
+                                  value={schedulingView}
+                                  onNavigate={(view, options) => {
+                                    if (options?.openInNewTab) {
+                                      void openWorkspacePage('schedules', null, options, {
+                                        schedulingView: view
+                                      })
+                                      return
+                                    }
+                                    setSchedulingView(view)
+                                  }}
+                                />
+                              ) : activePage === 'projects' ? (
+                                <ProjectsWorkspaceBreadcrumb
+                                  project={selectedProjectForHeader}
+                                  view={projectView}
+                                  onOpenAllProjects={(options) => {
+                                    if (options?.openInNewTab) {
+                                      void openWorkspacePage('projects', null, options, {
+                                        projectId: null,
+                                        projectView: 'list'
+                                      })
+                                      return
+                                    }
+                                    openAllProjects()
+                                  }}
+                                  onOpenProjectHome={(options) => {
+                                    if (selectedProjectForHeader) {
+                                      void openProjectTarget(selectedProjectForHeader.id, options)
+                                    }
+                                  }}
+                                />
+                              ) : activeWorkspaceView ? (
+                                <WorkspaceViewBreadcrumb
+                                  key={activeWorkspaceView.id}
+                                  view={activeWorkspaceView}
+                                  onUpdateView={(update) => {
+                                    void updateWorkspaceView(activeWorkspaceView.id, update)
+                                  }}
+                                />
+                              ) : (
+                                <Breadcrumb>
+                                  <BreadcrumbList className="text-muted-foreground">
+                                    <BreadcrumbItem>
+                                      {noteHeaderBreadcrumbSegments ? (
+                                        <BreadcrumbButton
+                                          onClick={(event) => {
+                                            void openNotebookFolder(
+                                              null,
+                                              getWorkspaceOpenOptions(event)
+                                            )
+                                          }}
+                                          onAuxClick={(event) => {
+                                            if (event.button !== 1) {
+                                              return
+                                            }
+                                            event.preventDefault()
+                                            event.stopPropagation()
+                                            void openNotebookFolder(null, { openInNewTab: true })
+                                          }}
+                                          className="text-sm text-muted-foreground"
+                                          data-testid="notebook-breadcrumb:root"
+                                        >
+                                          {headerPageLabelContent}
+                                        </BreadcrumbButton>
+                                      ) : notebookBrowseBreadcrumbSegments && browseFolderPath ? (
+                                        <BreadcrumbButton
+                                          onClick={(event) => {
+                                            void openNotebookFolder(
+                                              null,
+                                              getWorkspaceOpenOptions(event)
+                                            )
+                                          }}
+                                          onAuxClick={(event) => {
+                                            if (event.button !== 1) {
+                                              return
+                                            }
+                                            event.preventDefault()
+                                            event.stopPropagation()
+                                            void openNotebookFolder(null, { openInNewTab: true })
+                                          }}
+                                          className="text-sm text-muted-foreground"
+                                          data-testid="notebook-breadcrumb:root"
+                                        >
+                                          {headerPageLabelContent}
+                                        </BreadcrumbButton>
+                                      ) : (
+                                        <BreadcrumbPage className="text-sm text-muted-foreground">
+                                          {headerPageLabelContent}
+                                        </BreadcrumbPage>
+                                      )}
+                                    </BreadcrumbItem>
+                                    {notebookBrowseBreadcrumbSegments ? (
+                                      notebookBrowseBreadcrumbSegments.map((segment, index) => {
+                                        const isLast =
+                                          index === notebookBrowseBreadcrumbSegments.length - 1
+                                        const path = notebookBrowseBreadcrumbSegments
+                                          .slice(0, index + 1)
+                                          .join('/')
+
+                                        return (
+                                          <Fragment key={`${path}:${index}`}>
+                                            <BreadcrumbSeparator className="text-muted-foreground" />
+                                            <BreadcrumbItem>
+                                              {isLast ? (
+                                                <BreadcrumbPage
+                                                  className="max-w-[220px] text-sm font-semibold text-foreground"
+                                                  data-testid={`notebook-breadcrumb:current:${path}`}
+                                                >
+                                                  <BreadcrumbIconLabel
+                                                    icon={
+                                                      <NotebookFolderIcon
+                                                        variant="open"
+                                                        color={folderColors[path]}
+                                                        size={14}
+                                                      />
+                                                    }
+                                                  >
+                                                    {segment}
+                                                  </BreadcrumbIconLabel>
+                                                </BreadcrumbPage>
+                                              ) : (
+                                                <BreadcrumbButton
+                                                  onClick={(event) => {
+                                                    void openNotebookFolder(
+                                                      path,
+                                                      getWorkspaceOpenOptions(event)
+                                                    )
+                                                  }}
+                                                  onAuxClick={(event) => {
+                                                    if (event.button !== 1) {
+                                                      return
+                                                    }
+                                                    event.preventDefault()
+                                                    event.stopPropagation()
+                                                    void openNotebookFolder(path, {
+                                                      openInNewTab: true
+                                                    })
+                                                  }}
+                                                  className="max-w-[140px] text-sm text-muted-foreground"
+                                                  data-testid={`notebook-breadcrumb:ancestor:${path}`}
+                                                >
+                                                  <BreadcrumbIconLabel
+                                                    icon={
+                                                      <NotebookFolderIcon
+                                                        variant="closed"
+                                                        color={folderColors[path]}
+                                                        size={14}
+                                                      />
+                                                    }
+                                                  >
+                                                    {segment}
+                                                  </BreadcrumbIconLabel>
+                                                </BreadcrumbButton>
+                                              )}
+                                            </BreadcrumbItem>
+                                          </Fragment>
+                                        )
+                                      })
+                                    ) : noteHeaderBreadcrumbSegments ? (
+                                      noteHeaderBreadcrumbSegments.map((segment, index) => {
+                                        const isLast =
+                                          index === noteHeaderBreadcrumbSegments.length - 1
+                                        const path = noteHeaderBreadcrumbSegments
+                                          .slice(0, index + 1)
+                                          .join('/')
+
+                                        return (
+                                          <Fragment key={`${segment}:${index}`}>
+                                            <BreadcrumbSeparator className="text-muted-foreground" />
+                                            <BreadcrumbItem>
+                                              {isLast ? (
+                                                <BreadcrumbPage className="max-w-[220px] text-sm font-semibold text-foreground">
+                                                  <BreadcrumbIconLabel
+                                                    icon={
+                                                      currentExcalidrawPath ? (
+                                                        <ExcalidrawFileIcon
+                                                          size={14}
+                                                          aria-hidden="true"
+                                                        />
+                                                      ) : (
+                                                        <FileText
+                                                          size={14}
+                                                          strokeWidth={1.8}
+                                                          aria-hidden="true"
+                                                        />
+                                                      )
+                                                    }
+                                                  >
+                                                    {segment}
+                                                  </BreadcrumbIconLabel>
+                                                </BreadcrumbPage>
+                                              ) : (
+                                                <BreadcrumbButton
+                                                  onClick={(event) => {
+                                                    void openNotebookFolder(
+                                                      path,
+                                                      getWorkspaceOpenOptions(event)
+                                                    )
+                                                  }}
+                                                  onAuxClick={(event) => {
+                                                    if (event.button !== 1) {
+                                                      return
+                                                    }
+                                                    event.preventDefault()
+                                                    event.stopPropagation()
+                                                    void openNotebookFolder(path, {
+                                                      openInNewTab: true
+                                                    })
+                                                  }}
+                                                  className="max-w-[140px] text-sm text-muted-foreground"
+                                                  data-testid={`notebook-breadcrumb:ancestor:${path}`}
+                                                >
+                                                  <BreadcrumbIconLabel
+                                                    icon={
+                                                      <NotebookFolderIcon
+                                                        variant="closed"
+                                                        color={folderColors[path]}
+                                                        size={14}
+                                                      />
+                                                    }
+                                                  >
+                                                    {segment}
+                                                  </BreadcrumbIconLabel>
+                                                </BreadcrumbButton>
+                                              )}
+                                            </BreadcrumbItem>
+                                          </Fragment>
+                                        )
+                                      })
+                                    ) : middleHeaderBreadcrumbItem ? (
+                                      <>
+                                        <BreadcrumbSeparator className="text-muted-foreground" />
+                                        <BreadcrumbItem>
+                                          <BreadcrumbPage className="max-w-[320px] text-sm font-semibold text-foreground">
+                                            <BreadcrumbIconLabel icon={headerPageIcon}>
+                                              {middleHeaderBreadcrumbItem}
+                                            </BreadcrumbIconLabel>
+                                          </BreadcrumbPage>
+                                        </BreadcrumbItem>
+                                      </>
+                                    ) : null}
+                                  </BreadcrumbList>
+                                </Breadcrumb>
+                              )}
+                            </div>
+                          }
+                          primaryRightActions={
+                            activeTask ? (
+                              <WorkspaceIconButton
+                                icon={<Copy size={18} aria-hidden="true" />}
+                                label="Duplicate task"
+                                data-testid="duplicate-task-button"
+                                aria-label="Duplicate task"
+                                title="Duplicate task"
+                                borderless
+                                disabled={!vaultApi}
+                                onClick={() => void duplicateActiveTask()}
+                              />
+                            ) : activePage === 'resources' ? (
+                              <WorkspaceIconButton
+                                icon={<Plus size={18} aria-hidden="true" />}
+                                label="Add resource"
+                                variant="accent"
+                                data-testid="add-resource-button"
+                                aria-label="Add resource"
+                                title="Add resource"
+                                borderless
+                                disabled={!vaultApi}
+                                onClick={() => setResourceAddRequest(true)}
+                              />
+                            ) : !activeTask && activePage === 'projects' ? (
+                              projectView === 'resources' && selectedProjectForHeader ? (
+                                <WorkspaceIconButton
+                                  icon={<Plus size={18} aria-hidden="true" />}
+                                  label="Add resource"
+                                  variant="accent"
+                                  data-testid="add-resource-button"
+                                  aria-label="Add resource"
+                                  title="Add resource"
+                                  borderless
+                                  disabled={!vaultApi}
+                                  onClick={() =>
+                                    setResourceAddRequestProjectId(selectedProjectForHeader.id)
                                   }
-                                }
-                              }}
-                            />
-                            {projectView === 'resources' && selectedProjectForHeader ? (
+                                />
+                              ) : projectView === 'home' && selectedProjectForHeader ? (
+                                <WorkspaceIconButton
+                                  icon={<Download size={18} aria-hidden="true" />}
+                                  variant="muted"
+                                  data-testid="export-project-context-button"
+                                  aria-label="Export project context"
+                                  title="Export project context"
+                                  borderless
+                                  disabled={!vaultApi || isProjectContextExporting}
+                                  onClick={() => {
+                                    void exportProjectContext(selectedProjectForHeader)
+                                  }}
+                                />
+                              ) : projectView === 'list' ? (
+                                <WorkspaceIconButton
+                                  icon={<Plus size={18} aria-hidden="true" />}
+                                  label="New project"
+                                  variant="accent"
+                                  data-testid="new-project-button"
+                                  aria-label="New project"
+                                  title="New project"
+                                  borderless
+                                  disabled={!vaultApi || isCreatingProject}
+                                  onClick={() => void createProjectFromToolbar()}
+                                />
+                              ) : null
+                            ) : !activeTask && activePage === 'tasks' ? (
+                              <WorkspaceIconButton
+                                icon={<Plus size={18} aria-hidden="true" />}
+                                label="New task"
+                                variant="accent"
+                                data-testid="new-task-button"
+                                aria-label="New task"
+                                title="New task"
+                                borderless
+                                disabled={!vaultApi || isCreatingTask}
+                                onClick={() => void createTaskFromTasksPage()}
+                              />
+                            ) : !activeTask && activePage === 'schedules' ? (
+                              schedulingView === 'list' ? (
+                                <SchedulingAddAutomationButton
+                                  onCreate={() => setSchedulingView('automation')}
+                                />
+                              ) : (
+                                <SchedulingTopbarActions activeView={schedulingView} />
+                              )
+                            ) : null
+                          }
+                          secondaryActions={
+                            activeTask ? null : activePage === 'projects' ? (
+                              <>
+                                <ProjectsWorkspaceSecondaryActions
+                                  project={selectedProjectForHeader}
+                                  view={projectView}
+                                  onViewChange={(nextView) => {
+                                    if (selectedProjectForHeader) {
+                                      if (nextView === 'pulse') {
+                                        openProjectPulse(selectedProjectForHeader.id)
+                                      } else if (nextView === 'meetings') {
+                                        openProjectMeetings(selectedProjectForHeader.id)
+                                      } else if (nextView === 'resources') {
+                                        openProjectResources(selectedProjectForHeader.id)
+                                      } else {
+                                        openProject(selectedProjectForHeader.id)
+                                      }
+                                    }
+                                  }}
+                                />
+                                {projectView === 'resources' && selectedProjectForHeader ? (
+                                  <WorkspaceHeaderSecondaryActionsRight>
+                                    <WorkspaceIconButton
+                                      icon={
+                                        <RefreshCw
+                                          size={18}
+                                          aria-hidden="true"
+                                          className={
+                                            isRefreshingResourceHealth ? 'animate-spin' : undefined
+                                          }
+                                        />
+                                      }
+                                      aria-label="Refresh all resource health"
+                                      title="Refresh all resource health"
+                                      data-testid="refresh-all-resource-health-button"
+                                      bordered
+                                      disabled={!vaultApi || isRefreshingResourceHealth}
+                                      onClick={() => void refreshAllProjectResourceHealth()}
+                                    />
+                                  </WorkspaceHeaderSecondaryActionsRight>
+                                ) : null}
+                              </>
+                            ) : activePage === 'resources' ? (
                               <WorkspaceHeaderSecondaryActionsRight>
                                 <WorkspaceIconButton
                                   icon={
@@ -9681,482 +9673,946 @@ function App(): ReactElement {
                                   data-testid="refresh-all-resource-health-button"
                                   bordered
                                   disabled={!vaultApi || isRefreshingResourceHealth}
-                                  onClick={() => void refreshAllProjectResourceHealth()}
+                                  onClick={() => void refreshAllResourceHealth()}
                                 />
                               </WorkspaceHeaderSecondaryActionsRight>
-                            ) : null}
-                          </>
-                        ) : activePage === 'resources' ? (
-                          <WorkspaceHeaderSecondaryActionsRight>
-                            <WorkspaceIconButton
-                              icon={
-                                <RefreshCw
-                                  size={18}
-                                  aria-hidden="true"
-                                  className={
-                                    isRefreshingResourceHealth ? 'animate-spin' : undefined
-                                  }
-                                />
-                              }
-                              aria-label="Refresh all resource health"
-                              title="Refresh all resource health"
-                              data-testid="refresh-all-resource-health-button"
-                              bordered
-                              disabled={!vaultApi || isRefreshingResourceHealth}
-                              onClick={() => void refreshAllResourceHealth()}
-                            />
-                          </WorkspaceHeaderSecondaryActionsRight>
-                        ) : activePage === 'schedules' ? (
-                          <>
-                            <div className="flex min-w-max items-center gap-1.5">
-                              {schedulingView !== 'list' ? (
-                                <SchedulingViewTabs
-                                  value={schedulingView}
-                                  onValueChange={setSchedulingView}
-                                  reviewCount={schedulingReviewCount}
-                                />
-                              ) : null}
-                              {schedulingView === 'automation' ? (
-                                <SchedulingPythonTrustPopover vaultRoot={vault?.rootPath ?? null} />
-                              ) : null}
-                            </div>
-                          </>
-                        ) : activePage === 'calendar' ? (
-                          <>
-                            <div className="flex min-w-max items-center gap-1.5">
-                              {calendarViewToggle}
-                              <CalendarTaskFilter
-                                tagOptions={calendarTaskTagOptions}
-                                contentFilterOptions={calendarContentFilterOptions}
-                                contentFilter={calendarContentFilter}
-                                onContentFilterChange={setCalendarContentFilter}
-                                selectedTags={activeCalendarTaskTags}
-                                onSelectedTagsChange={setCalendarTaskTagSettings}
-                              />
-                            </div>
-                            <WorkspaceHeaderSecondaryActionsRight>
-                              {calendarPeriodNavigation}
-                            </WorkspaceHeaderSecondaryActionsRight>
-                          </>
-                        ) : null
-                      }
-                      pageContextMenu={pageContextMenu}
-                      pageContextMenuTrailing={
-                        calendarCurrentPeriodLabel ? (
-                          <span
-                            className="text-sm font-semibold text-foreground"
-                            data-testid="calendar-current-period"
-                            title={calendarCurrentPeriodLabel}
-                          >
-                            {calendarCurrentPeriodLabel}
-                          </span>
-                        ) : null
-                      }
-                    />
-
-                    <DocumentWorkspaceMain className={paletteSurfaceClass}>
-                      <WorkspaceResizableLayout
-                        hasPanel={hasRightPanel}
-                        panelWidth={rightPanelWidth}
-                        panelKey={workspacePanelKey}
-                        panelCollapsed={isRightPanelCollapsed}
-                        panelHidden={isFocusMode}
-                        onPanelWidthChange={(width) => {
-                          setStoredRightPanelWidth((current) => {
-                            const pageWidths =
-                              typeof current === 'number'
-                                ? seedWorkspaceRightPanelWidths(current)
-                                : current
-
-                            return {
-                              ...pageWidths,
-                              [activePage]: clampWorkspaceRightPanelWidth(width)
-                            }
-                          })
-                        }}
-                        onPanelCollapsedChange={setIsRightPanelCollapsed}
-                      >
-                        <DocumentWorkspaceMainContent
-                          className={
-                            activeTask
-                              ? '!overflow-hidden'
-                              : activePage === 'calendar'
-                                ? 'overflow-y-auto overflow-x-hidden'
-                                : activePage === 'schedules'
-                                  ? '!overflow-hidden'
-                                  : activePage === 'stickyNote'
-                                    ? '!overflow-hidden'
-                                    : activePage === 'notes' &&
-                                        !searchQuery.trim() &&
-                                        noteIsOpen &&
-                                        !currentExcalidrawPath
-                                      ? '!overflow-hidden'
-                                      : undefined
+                            ) : activePage === 'schedules' ? (
+                              <>
+                                <div className="flex min-w-max items-center gap-1.5">
+                                  {schedulingView !== 'list' ? (
+                                    <SchedulingViewTabs
+                                      value={schedulingView}
+                                      onValueChange={setSchedulingView}
+                                      reviewCount={schedulingReviewCount}
+                                    />
+                                  ) : null}
+                                  {schedulingView === 'automation' ? (
+                                    <SchedulingPythonTrustPopover
+                                      vaultRoot={vault?.rootPath ?? null}
+                                    />
+                                  ) : null}
+                                </div>
+                              </>
+                            ) : activePage === 'calendar' ? (
+                              <>
+                                <div className="flex min-w-max items-center gap-1.5">
+                                  {calendarViewToggle}
+                                  <CalendarTaskFilter
+                                    tagOptions={calendarTaskTagOptions}
+                                    contentFilterOptions={calendarContentFilterOptions}
+                                    contentFilter={calendarContentFilter}
+                                    onContentFilterChange={setCalendarContentFilter}
+                                    selectedTags={activeCalendarTaskTags}
+                                    onSelectedTagsChange={setCalendarTaskTagSettings}
+                                  />
+                                </div>
+                                <WorkspaceHeaderSecondaryActionsRight>
+                                  {calendarPeriodNavigation}
+                                </WorkspaceHeaderSecondaryActionsRight>
+                              </>
+                            ) : null
                           }
-                        >
-                          <div
-                            key={`${activeWorkspaceTabId}:${activePage}:${activeTask?.id ?? 'workspace'}`}
-                            className={`motion-workspace-content w-full ${activeTask || activePage !== 'calendar' ? 'h-full' : ''}`.trim()}
+                          pageContextMenu={pageContextMenu}
+                          pageContextMenuTrailing={
+                            calendarCurrentPeriodLabel ? (
+                              <span
+                                className="text-sm font-semibold text-foreground"
+                                data-testid="calendar-current-period"
+                                title={calendarCurrentPeriodLabel}
+                              >
+                                {calendarCurrentPeriodLabel}
+                              </span>
+                            ) : null
+                          }
+                        />
+
+                        <DocumentWorkspaceMain className={paletteSurfaceClass}>
+                          <WorkspaceResizableLayout
+                            hasPanel={hasRightPanel}
+                            panelWidth={rightPanelWidth}
+                            panelKey={workspacePanelKey}
+                            panelCollapsed={isRightPanelCollapsed}
+                            panelHidden={isFocusMode}
+                            onPanelWidthChange={(width) => {
+                              setStoredRightPanelWidth((current) => {
+                                const pageWidths =
+                                  typeof current === 'number'
+                                    ? seedWorkspaceRightPanelWidths(current)
+                                    : current
+
+                                return {
+                                  ...pageWidths,
+                                  [activePage]: clampWorkspaceRightPanelWidth(width)
+                                }
+                              })
+                            }}
+                            onPanelCollapsedChange={setIsRightPanelCollapsed}
                           >
-                            {activeTask ? (
-                              <TaskPage
-                                task={activeTask}
-                                onUpdateTask={updateProjectTask}
-                                onRegisterFlush={registerTaskFlush}
-                                vimModeEnabled={editorVimModeEnabled}
-                                vimKeyMappings={editorVimKeyMappings}
-                              />
-                            ) : activePage === 'capture' ? (
-                              <CapturePage
-                                notes={fleetingNotes}
-                                isLoading={fleetingNotesLoading}
-                                onCapture={createFleetingNote}
-                                onRemove={removeFleetingNote}
-                                onUpdate={updateFleetingNote}
-                                onConvert={convertFleetingNote}
-                                resources={resourceSnapshot.resources}
-                                onCaptureResource={captureResource}
-                                onOpenResource={openResourceTarget}
-                              />
-                            ) : activePage === 'stickyNote' ? (
-                              <StickyNotePage
-                                board={stickyNoteBoard}
-                                onBoardChange={persistStickyNoteBoard}
-                                onRegisterTextFlush={registerStickyNoteTextFlush}
-                              />
-                            ) : activePage === 'notes' ? (
-                              searchQuery.trim() ? (
-                                <SearchPage
-                                  results={searchResults}
-                                  query={searchQuery}
-                                  onOpen={(result, options) => {
-                                    if (result.entityType === 'resource' && result.resourceId) {
-                                      if (!options?.openInNewTab) {
+                            <DocumentWorkspaceMainContent
+                              className={
+                                activeTask
+                                  ? '!overflow-hidden'
+                                  : activePage === 'calendar'
+                                    ? 'overflow-y-auto overflow-x-hidden'
+                                    : activePage === 'schedules'
+                                      ? '!overflow-hidden'
+                                      : activePage === 'notes' &&
+                                          !searchQuery.trim() &&
+                                          noteIsOpen &&
+                                          !currentExcalidrawPath
+                                        ? '!overflow-hidden'
+                                        : undefined
+                              }
+                            >
+                              <div
+                                key={`${activeWorkspaceTabId}:${activePage}:${activeTask?.id ?? 'workspace'}`}
+                                className={`motion-workspace-content w-full ${activeTask || activePage !== 'calendar' ? 'h-full' : ''}`.trim()}
+                              >
+                                {activeTask ? (
+                                  <TaskPage
+                                    task={activeTask}
+                                    onUpdateTask={updateProjectTask}
+                                    onRegisterFlush={registerTaskFlush}
+                                    vimModeEnabled={editorVimModeEnabled}
+                                    vimKeyMappings={editorVimKeyMappings}
+                                  />
+                                ) : activePage === 'notes' ? (
+                                  searchQuery.trim() ? (
+                                    <SearchPage
+                                      results={searchResults}
+                                      query={searchQuery}
+                                      onOpen={(result, options) => {
+                                        if (result.entityType === 'resource' && result.resourceId) {
+                                          if (!options?.openInNewTab) {
+                                            setSearchQuery('')
+                                            setSearchResults([])
+                                          }
+                                          void openResourceTarget(result.resourceId, options)
+                                          return
+                                        }
+                                        void openNotebookPath(result.relPath, options)
+                                        if (options?.openInNewTab) {
+                                          return
+                                        }
                                         setSearchQuery('')
                                         setSearchResults([])
+                                      }}
+                                    />
+                                  ) : currentExcalidrawPath ? (
+                                    <ExcalidrawFileEditor
+                                      ref={currentExcalidrawEditorRef}
+                                      notePath={currentExcalidrawPath}
+                                      vaultApi={vaultApi}
+                                      pushToast={pushToast}
+                                    />
+                                  ) : noteIsOpen && currentNotePath ? (
+                                    <EditorPage
+                                      editorRef={currentNoteEditorRef}
+                                      initialContent={currentNoteEditorDraft}
+                                      initialScrollTop={activeNoteScrollTop}
+                                      notePath={currentNotePath}
+                                      tags={currentNoteTags}
+                                      notes={notes}
+                                      onDirty={handleCurrentNoteEditorDirty}
+                                      onScrollTopChange={handleWorkspaceTabNoteScrollTopChange}
+                                      onSnapshotChange={handleCurrentNoteSnapshotChange}
+                                      onDropFile={(sourcePath) => importAttachment(sourcePath)}
+                                      onPasteImage={importImageFromBlob}
+                                      onAddTag={addTagToCurrentNote}
+                                      onRemoveTag={removeTagFromCurrentNote}
+                                      onFindByTag={findByTag}
+                                      onOpenNoteLink={(target, options) => {
+                                        void openNoteMention(target, options)
+                                      }}
+                                      onRename={renameCurrentNote}
+                                      titleEditToken={
+                                        noteTitleEditTarget?.relPath === currentNotePath
+                                          ? noteTitleEditTarget.token
+                                          : 0
                                       }
-                                      void openResourceTarget(result.resourceId, options)
-                                      return
-                                    }
-                                    void openNotebookPath(result.relPath, options)
-                                    if (options?.openInNewTab) {
-                                      return
-                                    }
-                                    setSearchQuery('')
-                                    setSearchResults([])
-                                  }}
-                                />
-                              ) : currentExcalidrawPath ? (
-                                <ExcalidrawFileEditor
-                                  ref={currentExcalidrawEditorRef}
-                                  notePath={currentExcalidrawPath}
-                                  vaultApi={vaultApi}
-                                  pushToast={pushToast}
-                                />
-                              ) : noteIsOpen && currentNotePath ? (
-                                <EditorPage
-                                  editorRef={currentNoteEditorRef}
-                                  initialContent={currentNoteEditorDraft}
-                                  initialScrollTop={activeNoteScrollTop}
-                                  notePath={currentNotePath}
-                                  tags={currentNoteTags}
-                                  notes={notes}
-                                  onDirty={handleCurrentNoteEditorDirty}
-                                  onScrollTopChange={handleWorkspaceTabNoteScrollTopChange}
-                                  onSnapshotChange={handleCurrentNoteSnapshotChange}
-                                  onDropFile={(sourcePath) => importAttachment(sourcePath)}
-                                  onPasteImage={importImageFromBlob}
-                                  onAddTag={addTagToCurrentNote}
-                                  onRemoveTag={removeTagFromCurrentNote}
-                                  onFindByTag={findByTag}
-                                  onOpenNoteLink={(target, options) => {
-                                    void openNoteMention(target, options)
-                                  }}
-                                  onRename={renameCurrentNote}
-                                  titleEditToken={
-                                    noteTitleEditTarget?.relPath === currentNotePath
-                                      ? noteTitleEditTarget.token
-                                      : 0
-                                  }
-                                  vimModeEnabled={editorVimModeEnabled}
-                                  vimKeyMappings={editorVimKeyMappings}
-                                />
-                              ) : (
-                                <NotebookCardBrowser
-                                  tree={visibleNoteTree}
-                                  folderPath={browseFolderPath}
-                                  folderColors={folderColors}
-                                  selectedEntries={selectedNoteTreeEntries}
-                                  onBrowseFolder={handleNotebookBrowseFolder}
-                                  onSelectionChange={setSelectedNoteTreeEntries}
-                                  onOpenPath={(relPath, options) => {
-                                    void openNotebookPath(relPath, options)
-                                  }}
-                                  onOpenFolder={(folderPath, options) => {
-                                    void openNotebookFolder(folderPath, options)
-                                  }}
-                                  onCreateNote={(parentDir) => {
-                                    setSelectedNoteTreeEntries(
-                                      parentDir ? [{ kind: 'folder', relPath: parentDir }] : []
-                                    )
-                                    void createNoteFromTree(parentDir)
-                                  }}
-                                  onCreateExcalidraw={(parentDir) => {
-                                    setSelectedNoteTreeEntries(
-                                      parentDir ? [{ kind: 'folder', relPath: parentDir }] : []
-                                    )
-                                    void createExcalidrawFromTree(parentDir)
-                                  }}
-                                  onCreateFolder={(parentDir) => {
-                                    setSelectedNoteTreeEntries(
-                                      parentDir ? [{ kind: 'folder', relPath: parentDir }] : []
-                                    )
-                                    void createFolderFromTree(parentDir)
-                                  }}
-                                  onExportFolderPdf={(folderPath) => {
-                                    void exportFolderPdf(folderPath)
-                                  }}
-                                  onExportFolderMarkdown={(folderPath) => {
-                                    void exportFolderMarkdown(folderPath)
-                                  }}
-                                  onRenamePath={(relPath, nextName, kind) => {
-                                    void renameTreePath(relPath, nextName, kind)
-                                  }}
-                                  onDeleteEntries={(entries) => {
-                                    void deleteTreeEntries(entries)
-                                  }}
-                                  onMoveEntries={moveTreeEntries}
-                                  onFolderColorChange={(folderPath, color) => {
-                                    void updateFolderColor(folderPath, color)
-                                  }}
-                                />
-                              )
-                            ) : activePage === 'knowledge' ? (
-                              <KnowledgePage
-                                notes={notes}
-                                projects={projects}
-                                tasks={calendarTasks}
-                                resources={resourceSnapshot.resources}
-                                orphanRingRadiusPx={knowledgeOrphanRingRadiusPx}
-                                showOrphans={knowledgeShowOrphans}
-                                onOpenNote={(relPath, options) => {
-                                  if (options?.openInNewTab) {
-                                    void openNotebookPath(relPath, options)
-                                    return
-                                  }
-                                  setSearchQuery('')
-                                  setSearchResults([])
-                                  void navigateToPage('notes').then(() => openNotebookPath(relPath))
-                                }}
-                                onOpenEntity={(kind, id, options) => {
-                                  if (kind === 'task') {
-                                    void openTaskTarget(id, { source: 'calendar' }, options)
-                                  } else if (kind === 'resource') {
-                                    void openResourceTarget(id, options)
-                                  } else {
-                                    void openProjectTarget(id, options)
-                                  }
-                                }}
-                              />
-                            ) : activeWorkspaceView ? (
-                              <WorkspaceViewPage
-                                key={activeWorkspaceView.id}
-                                view={activeWorkspaceView}
-                                projects={projects}
-                                tasks={calendarTasks}
-                                onOpenTask={(taskId, options) =>
-                                  void openTaskTarget(
-                                    taskId,
-                                    {
-                                      source: 'tasks',
-                                      workspaceViewId: activeWorkspaceView.id
-                                    },
-                                    options
+                                      vimModeEnabled={editorVimModeEnabled}
+                                      vimKeyMappings={editorVimKeyMappings}
+                                    />
+                                  ) : (
+                                    <NotebookCardBrowser
+                                      tree={visibleNoteTree}
+                                      folderPath={browseFolderPath}
+                                      folderColors={folderColors}
+                                      selectedEntries={selectedNoteTreeEntries}
+                                      onBrowseFolder={handleNotebookBrowseFolder}
+                                      onSelectionChange={setSelectedNoteTreeEntries}
+                                      onOpenPath={(relPath, options) => {
+                                        void openNotebookPath(relPath, options)
+                                      }}
+                                      onOpenFolder={(folderPath, options) => {
+                                        void openNotebookFolder(folderPath, options)
+                                      }}
+                                      onCreateNote={(parentDir) => {
+                                        setSelectedNoteTreeEntries(
+                                          parentDir ? [{ kind: 'folder', relPath: parentDir }] : []
+                                        )
+                                        void createNoteFromTree(parentDir)
+                                      }}
+                                      onCreateExcalidraw={(parentDir) => {
+                                        setSelectedNoteTreeEntries(
+                                          parentDir ? [{ kind: 'folder', relPath: parentDir }] : []
+                                        )
+                                        void createExcalidrawFromTree(parentDir)
+                                      }}
+                                      onCreateFolder={(parentDir) => {
+                                        setSelectedNoteTreeEntries(
+                                          parentDir ? [{ kind: 'folder', relPath: parentDir }] : []
+                                        )
+                                        void createFolderFromTree(parentDir)
+                                      }}
+                                      onExportFolderPdf={(folderPath) => {
+                                        void exportFolderPdf(folderPath)
+                                      }}
+                                      onExportFolderMarkdown={(folderPath) => {
+                                        void exportFolderMarkdown(folderPath)
+                                      }}
+                                      onRenamePath={(relPath, nextName, kind) => {
+                                        void renameTreePath(relPath, nextName, kind)
+                                      }}
+                                      onDeleteEntries={(entries) => {
+                                        void deleteTreeEntries(entries)
+                                      }}
+                                      onMoveEntries={moveTreeEntries}
+                                      onFolderColorChange={(folderPath, color) => {
+                                        void updateFolderColor(folderPath, color)
+                                      }}
+                                    />
                                   )
-                                }
-                                onDuplicateTask={(taskId) =>
-                                  duplicateTaskInDialog(taskId, {
-                                    source: 'tasks',
-                                    workspaceViewId: activeWorkspaceView.id
-                                  })
-                                }
-                                onUpdateView={(update) => {
-                                  void updateWorkspaceView(activeWorkspaceView.id, update)
-                                }}
-                                resourcePageProps={{
-                                  projects,
-                                  noteTree,
-                                  folderColors,
-                                  resources: resourceSnapshot.resources,
-                                  relations: resourceSnapshot.relations,
-                                  addResourceRequest: resourceAddRequest,
-                                  onAddResourceRequestHandled: () => setResourceAddRequest(false),
-                                  onCreateResource: createResource,
-                                  onUpdateResource: updateProjectResource,
-                                  onSetResourceProjectLinks: setResourceProjectLinks,
-                                  onRemoveResource: removeResource,
-                                  onOpenResource: openResource,
-                                  onOpenNotebookResource: (resourceId, options) => {
-                                    void openNotebookResource(resourceId, options)
-                                  },
-                                  onLocateResource: locateResource,
-                                  onRevealResource: revealResource,
-                                  onRefreshResource: refreshResource,
-                                  onPreviewResource: previewResource
-                                }}
-                              />
-                            ) : activePage === 'resources' ? (
-                              <ResourcesPage
-                                projects={projects}
-                                noteTree={noteTree}
-                                folderColors={folderColors}
-                                resources={resourceSnapshot.resources}
-                                relations={resourceSnapshot.relations}
-                                addResourceRequest={resourceAddRequest}
-                                onAddResourceRequestHandled={() => setResourceAddRequest(false)}
-                                onCreateResource={createResource}
-                                onUpdateResource={updateProjectResource}
-                                onSetResourceProjectLinks={setResourceProjectLinks}
-                                onRemoveResource={removeResource}
-                                onOpenResource={openResourceTarget}
-                                onOpenNotebookResource={(resourceId, options) => {
-                                  void openNotebookResource(resourceId, options)
-                                }}
-                                onLocateResource={locateResource}
-                                onRevealResource={revealResource}
-                                onRefreshResource={refreshResource}
-                                onPreviewResource={previewResource}
-                              />
-                            ) : activePage === 'tasks' ? (
-                              <TasksPage
-                                projects={projects}
-                                tasks={calendarTasks}
-                                onOpenTask={(taskId, options) =>
-                                  void openTaskTarget(taskId, { source: 'tasks' }, options)
-                                }
-                                onDuplicateTask={(taskId) =>
-                                  duplicateTaskInDialog(taskId, { source: 'tasks' })
-                                }
-                              />
-                            ) : activePage === 'projects' ? (
-                              <ProjectsWorkspacePage
-                                projects={projects}
-                                tasks={calendarTasks}
-                                favoriteProjectIds={favoriteProjectIds}
-                                selectedProjectId={selectedProjectId}
-                                view={projectView}
-                                filterMode={projectFilterMode}
-                                onFilterModeChange={setProjectFilterMode}
-                                onUpdateProjectProperties={saveProjectProperties}
-                                onOpenProject={openProjectTarget}
-                                onToggleProjectFavorite={toggleProjectFavoriteById}
-                                onToggleProjectArchive={toggleProjectArchiveById}
-                                onExportProjectContext={(project) =>
-                                  void exportProjectContext(project)
-                                }
-                                onDeleteProject={(projectId) => void removeProjectById(projectId)}
-                                isProjectContextExporting={isProjectContextExporting}
-                                onOpenProjectUpdates={openProjectPulse}
-                                onCreateProjectUpdate={createProjectUpdate}
-                                onUpdateProjectUpdate={updateProjectUpdate}
-                                onDeleteProjectUpdate={deleteProjectUpdate}
-                                onCreateProjectMeeting={createProjectMeeting}
-                                onUpdateProjectMeeting={updateProjectMeeting}
-                                onDeleteProjectMeeting={deleteProjectMeeting}
-                                noteTree={noteTree}
-                                folderColors={folderColors}
-                                resources={resourceSnapshot.resources}
-                                relations={resourceSnapshot.relations}
-                                onAddResource={addProjectResource}
-                                addResourceRequestProjectId={resourceAddRequestProjectId}
-                                onAddResourceRequestHandled={handleResourceAddRequestHandled}
-                                onSetProjectNotebook={setProjectNotebookResource}
-                                onUpdateResource={updateProjectResource}
-                                onDetachResource={detachProjectResource}
-                                onOpenResource={openResource}
-                                onOpenNotebookResource={(resourceId, options) => {
-                                  void openNotebookResource(resourceId, options)
-                                }}
-                                onLocateResource={locateResource}
-                                onRevealResource={revealResource}
-                                onRefreshResource={refreshResource}
-                                onPreviewResource={previewResource}
-                                googleDriveEnabled={featureFlags.googleDriveResources}
-                                googleDriveConnected={googleDriveConnected}
-                                onListGoogleDriveFiles={listGoogleDriveFiles}
-                                onAttachGoogleDriveResources={attachGoogleDriveResources}
-                                notes={notes}
-                                vimModeEnabled={editorVimModeEnabled}
-                                vimKeyMappings={editorVimKeyMappings}
-                                onOpenNoteLink={(target, options) => {
-                                  void openNoteMention(target, options)
-                                }}
-                                onCreateTask={createProjectTask}
-                                onCreateMilestone={createProjectMilestone}
-                                onUpdateMilestone={updateProjectMilestone}
-                                onDeleteMilestone={deleteProjectMilestone}
-                                onReorderMilestones={reorderProjectMilestones}
-                                onOpenMilestoneDialog={openMilestoneDialog}
-                                onUpdateProject={(projectId, draft) =>
-                                  saveProject(projectId, {
-                                    name: draft.name,
-                                    description: draft.description,
-                                    icon: draft.icon
-                                  })
-                                }
-                                onUpdateTask={updateProjectTask}
-                                onDeleteTask={(taskId) => void removeCalendarTask(taskId)}
-                                onDuplicateTask={(taskId) =>
-                                  duplicateTaskInDialog(taskId, {
-                                    source: 'projects',
-                                    projectId: selectedProjectForHeader?.id ?? selectedProjectId
-                                  })
-                                }
-                                onOpenTask={(taskId, options) => {
-                                  void openTaskTarget(
-                                    taskId,
-                                    {
-                                      source: 'projects',
-                                      projectId: selectedProjectForHeader?.id ?? selectedProjectId
-                                    },
-                                    options
-                                  )
-                                }}
-                              />
-                            ) : activePage === 'subscriptions' ? (
-                              vaultApi ? (
-                                <SubscriptionsPage vaultApi={vaultApi} pushToast={pushToast} />
-                              ) : null
-                            ) : activePage === 'schedules' ? (
-                              <SchedulingPage
-                                activeView={schedulingView}
-                                onViewChange={setSchedulingView}
-                              />
-                            ) : activePage === 'schedulingGuide' ? (
-                              <SchedulingApiGuidePage />
-                            ) : activePage === 'calendar' ? (
-                              <div className="min-h-full">
-                                <section
-                                  id="calendar-view-panel"
-                                  role="tabpanel"
-                                  aria-labelledby={`calendar-view-tab-${calendarViewMode}`}
-                                  data-testid={`calendar-${calendarViewMode}-shell`}
-                                  className="min-h-full rounded-lg"
+                                ) : activePage === 'knowledge' ? (
+                                  <KnowledgePage
+                                    notes={notes}
+                                    projects={projects}
+                                    tasks={calendarTasks}
+                                    resources={resourceSnapshot.resources}
+                                    orphanRingRadiusPx={knowledgeOrphanRingRadiusPx}
+                                    showOrphans={knowledgeShowOrphans}
+                                    onOpenNote={(relPath, options) => {
+                                      if (options?.openInNewTab) {
+                                        void openNotebookPath(relPath, options)
+                                        return
+                                      }
+                                      setSearchQuery('')
+                                      setSearchResults([])
+                                      void navigateToPage('notes').then(() =>
+                                        openNotebookPath(relPath)
+                                      )
+                                    }}
+                                    onOpenEntity={(kind, id, options) => {
+                                      if (kind === 'task') {
+                                        void openTaskTarget(id, { source: 'calendar' }, options)
+                                      } else if (kind === 'resource') {
+                                        void openResourceTarget(id, options)
+                                      } else {
+                                        void openProjectTarget(id, options)
+                                      }
+                                    }}
+                                  />
+                                ) : activeWorkspaceView ? (
+                                  <WorkspaceViewPage
+                                    key={activeWorkspaceView.id}
+                                    view={activeWorkspaceView}
+                                    projects={projects}
+                                    tasks={calendarTasks}
+                                    onOpenTask={(taskId, options) =>
+                                      void openTaskTarget(
+                                        taskId,
+                                        {
+                                          source: 'tasks',
+                                          workspaceViewId: activeWorkspaceView.id
+                                        },
+                                        options
+                                      )
+                                    }
+                                    onDuplicateTask={(taskId) =>
+                                      duplicateTaskInDialog(taskId, {
+                                        source: 'tasks',
+                                        workspaceViewId: activeWorkspaceView.id
+                                      })
+                                    }
+                                    onUpdateView={(update) => {
+                                      void updateWorkspaceView(activeWorkspaceView.id, update)
+                                    }}
+                                    resourcePageProps={{
+                                      projects,
+                                      noteTree,
+                                      folderColors,
+                                      resources: resourceSnapshot.resources,
+                                      relations: resourceSnapshot.relations,
+                                      addResourceRequest: resourceAddRequest,
+                                      onAddResourceRequestHandled: () =>
+                                        setResourceAddRequest(false),
+                                      onCreateResource: createResource,
+                                      onUpdateResource: updateProjectResource,
+                                      onSetResourceProjectLinks: setResourceProjectLinks,
+                                      onRemoveResource: removeResource,
+                                      onOpenResource: openResource,
+                                      onOpenNotebookResource: (resourceId, options) => {
+                                        void openNotebookResource(resourceId, options)
+                                      },
+                                      onLocateResource: locateResource,
+                                      onRevealResource: revealResource,
+                                      onRefreshResource: refreshResource,
+                                      onPreviewResource: previewResource
+                                    }}
+                                  />
+                                ) : activePage === 'resources' ? (
+                                  <ResourcesPage
+                                    projects={projects}
+                                    noteTree={noteTree}
+                                    folderColors={folderColors}
+                                    resources={resourceSnapshot.resources}
+                                    relations={resourceSnapshot.relations}
+                                    addResourceRequest={resourceAddRequest}
+                                    onAddResourceRequestHandled={() => setResourceAddRequest(false)}
+                                    onCreateResource={createResource}
+                                    onUpdateResource={updateProjectResource}
+                                    onSetResourceProjectLinks={setResourceProjectLinks}
+                                    onRemoveResource={removeResource}
+                                    onOpenResource={openResourceTarget}
+                                    onOpenNotebookResource={(resourceId, options) => {
+                                      void openNotebookResource(resourceId, options)
+                                    }}
+                                    onLocateResource={locateResource}
+                                    onRevealResource={revealResource}
+                                    onRefreshResource={refreshResource}
+                                    onPreviewResource={previewResource}
+                                  />
+                                ) : activePage === 'tasks' ? (
+                                  <TasksPage
+                                    projects={projects}
+                                    tasks={calendarTasks}
+                                    onOpenTask={(taskId, options) =>
+                                      void openTaskTarget(taskId, { source: 'tasks' }, options)
+                                    }
+                                    onDuplicateTask={(taskId) =>
+                                      duplicateTaskInDialog(taskId, { source: 'tasks' })
+                                    }
+                                  />
+                                ) : activePage === 'projects' ? (
+                                  <ProjectsWorkspacePage
+                                    projects={projects}
+                                    tasks={calendarTasks}
+                                    favoriteProjectIds={favoriteProjectIds}
+                                    selectedProjectId={selectedProjectId}
+                                    view={projectView}
+                                    filterMode={projectFilterMode}
+                                    onFilterModeChange={setProjectFilterMode}
+                                    onUpdateProjectProperties={saveProjectProperties}
+                                    onOpenProject={openProjectTarget}
+                                    onToggleProjectFavorite={toggleProjectFavoriteById}
+                                    onToggleProjectArchive={toggleProjectArchiveById}
+                                    onExportProjectContext={(project) =>
+                                      void exportProjectContext(project)
+                                    }
+                                    onDeleteProject={(projectId) =>
+                                      void removeProjectById(projectId)
+                                    }
+                                    isProjectContextExporting={isProjectContextExporting}
+                                    onOpenProjectUpdates={openProjectPulse}
+                                    onCreateProjectUpdate={createProjectUpdate}
+                                    onUpdateProjectUpdate={updateProjectUpdate}
+                                    onDeleteProjectUpdate={deleteProjectUpdate}
+                                    onCreateProjectMeeting={createProjectMeeting}
+                                    onUpdateProjectMeeting={updateProjectMeeting}
+                                    onDeleteProjectMeeting={deleteProjectMeeting}
+                                    noteTree={noteTree}
+                                    folderColors={folderColors}
+                                    resources={resourceSnapshot.resources}
+                                    relations={resourceSnapshot.relations}
+                                    onAddResource={addProjectResource}
+                                    addResourceRequestProjectId={resourceAddRequestProjectId}
+                                    onAddResourceRequestHandled={handleResourceAddRequestHandled}
+                                    onSetProjectNotebook={setProjectNotebookResource}
+                                    onUpdateResource={updateProjectResource}
+                                    onDetachResource={detachProjectResource}
+                                    onOpenResource={openResource}
+                                    onOpenNotebookResource={(resourceId, options) => {
+                                      void openNotebookResource(resourceId, options)
+                                    }}
+                                    onLocateResource={locateResource}
+                                    onRevealResource={revealResource}
+                                    onRefreshResource={refreshResource}
+                                    onPreviewResource={previewResource}
+                                    googleDriveEnabled={featureFlags.googleDriveResources}
+                                    googleDriveConnected={googleDriveConnected}
+                                    onListGoogleDriveFiles={listGoogleDriveFiles}
+                                    onAttachGoogleDriveResources={attachGoogleDriveResources}
+                                    notes={notes}
+                                    vimModeEnabled={editorVimModeEnabled}
+                                    vimKeyMappings={editorVimKeyMappings}
+                                    onOpenNoteLink={(target, options) => {
+                                      void openNoteMention(target, options)
+                                    }}
+                                    onCreateTask={createProjectTask}
+                                    onCreateMilestone={createProjectMilestone}
+                                    onUpdateMilestone={updateProjectMilestone}
+                                    onDeleteMilestone={deleteProjectMilestone}
+                                    onReorderMilestones={reorderProjectMilestones}
+                                    onOpenMilestoneDialog={openMilestoneDialog}
+                                    onUpdateProject={(projectId, draft) =>
+                                      saveProject(projectId, {
+                                        name: draft.name,
+                                        description: draft.description,
+                                        icon: draft.icon
+                                      })
+                                    }
+                                    onUpdateTask={updateProjectTask}
+                                    onDeleteTask={(taskId) => void removeCalendarTask(taskId)}
+                                    onDuplicateTask={(taskId) =>
+                                      duplicateTaskInDialog(taskId, {
+                                        source: 'projects',
+                                        projectId: selectedProjectForHeader?.id ?? selectedProjectId
+                                      })
+                                    }
+                                    onOpenTask={(taskId, options) => {
+                                      void openTaskTarget(
+                                        taskId,
+                                        {
+                                          source: 'projects',
+                                          projectId:
+                                            selectedProjectForHeader?.id ?? selectedProjectId
+                                        },
+                                        options
+                                      )
+                                    }}
+                                  />
+                                ) : activePage === 'subscriptions' ? (
+                                  vaultApi ? (
+                                    <SubscriptionsPage vaultApi={vaultApi} pushToast={pushToast} />
+                                  ) : null
+                                ) : activePage === 'schedules' ? (
+                                  <SchedulingPage
+                                    activeView={schedulingView}
+                                    onViewChange={setSchedulingView}
+                                  />
+                                ) : activePage === 'schedulingGuide' ? (
+                                  <SchedulingApiGuidePage />
+                                ) : activePage === 'calendar' ? (
+                                  <div className="min-h-full">
+                                    <section
+                                      id="calendar-view-panel"
+                                      role="tabpanel"
+                                      aria-labelledby={`calendar-view-tab-${calendarViewMode}`}
+                                      data-testid={`calendar-${calendarViewMode}-shell`}
+                                      className="min-h-full rounded-lg"
+                                    >
+                                      <div>
+                                        {calendarViewMode === 'week' ? (
+                                          <CalendarWeekView
+                                            selectedDate={selectedCalendarDate}
+                                            tasks={visibleCalendarTasks}
+                                            projects={projects}
+                                            weeklyHourHeightPx={
+                                              settingsLoaded && vault?.rootPath
+                                                ? calendarWeeklyHourHeightPx
+                                                : CALENDAR_WEEKLY_HOUR_HEIGHT_DEFAULT_PX
+                                            }
+                                            onSelectDate={setSelectedCalendarDate}
+                                            onWeeklyHourHeightChange={
+                                              queueCalendarWeeklyHourHeightSave
+                                            }
+                                            onCreateTask={createTaskForWeeklyTime}
+                                            onOpenTask={(taskId, options) => {
+                                              void openTaskTarget(
+                                                taskId,
+                                                { source: 'calendar' },
+                                                options
+                                              )
+                                            }}
+                                            onDuplicateTask={(taskId) =>
+                                              duplicateTaskInDialog(taskId, { source: 'calendar' })
+                                            }
+                                            onCopyTaskToSchedule={copyTaskToSchedule}
+                                            onRescheduleTask={(taskId, newDate) => {
+                                              void rescheduleCalendarTask(taskId, newDate)
+                                            }}
+                                            onDeleteTask={(taskId) => {
+                                              void removeCalendarTask(taskId)
+                                            }}
+                                            onUpdateTask={updateProjectTask}
+                                            onUpdateTaskSchedule={(taskId, schedule) => {
+                                              void updateCalendarTaskSchedule(taskId, schedule)
+                                            }}
+                                          />
+                                        ) : calendarViewMode === 'day' ? (
+                                          <CalendarDayView
+                                            selectedDate={selectedCalendarDate}
+                                            tasks={visibleCalendarTasks.filter((task) => {
+                                              return isCalendarTaskOnDate(
+                                                task,
+                                                selectedCalendarDate
+                                              )
+                                            })}
+                                            onSelectDate={setSelectedCalendarDate}
+                                            onRescheduleTask={(taskId, newDate) => {
+                                              void rescheduleCalendarTask(taskId, newDate)
+                                            }}
+                                            onOpenTask={(taskId, options) => {
+                                              void openTaskTarget(
+                                                taskId,
+                                                { source: 'calendar' },
+                                                options
+                                              )
+                                            }}
+                                            onDuplicateTask={(taskId) =>
+                                              duplicateTaskInDialog(taskId, { source: 'calendar' })
+                                            }
+                                            onDeleteTask={(taskId) => {
+                                              void removeCalendarTask(taskId)
+                                            }}
+                                            onUpdateTask={updateProjectTask}
+                                          />
+                                        ) : (
+                                          <CalendarMonthView
+                                            selectedDate={selectedCalendarDate}
+                                            tasks={visibleCalendarTasks}
+                                            projects={projects}
+                                            onSelectDate={setSelectedCalendarDate}
+                                            onCreateTask={createTaskForDate}
+                                            onOpenTask={(taskId, options) => {
+                                              void openTaskTarget(
+                                                taskId,
+                                                { source: 'calendar' },
+                                                options
+                                              )
+                                            }}
+                                            onDuplicateTask={(taskId) =>
+                                              duplicateTaskInDialog(taskId, { source: 'calendar' })
+                                            }
+                                            onCopyTaskToSchedule={copyTaskToSchedule}
+                                            onRescheduleTask={(taskId, newDate) => {
+                                              void rescheduleCalendarTask(taskId, newDate)
+                                            }}
+                                            onResizeTaskStart={(taskId, newStartDate) => {
+                                              void resizeCalendarTaskStart(taskId, newStartDate)
+                                            }}
+                                            onResizeTaskEnd={(taskId, newEndDate) => {
+                                              void resizeCalendarTaskEnd(taskId, newEndDate)
+                                            }}
+                                            onDeleteTask={(taskId) => {
+                                              void removeCalendarTask(taskId)
+                                            }}
+                                            onUpdateTask={updateProjectTask}
+                                            onUpdateTaskPriority={(taskId, priority) => {
+                                              void updateCalendarTaskPriority(taskId, priority)
+                                            }}
+                                            onUpdateTaskType={(taskId, taskType) => {
+                                              void updateCalendarTaskType(taskId, taskType)
+                                            }}
+                                            onUpdateTaskTime={(taskId, time) => {
+                                              void updateCalendarTaskTime(taskId, time)
+                                            }}
+                                            onUpdateTaskReminders={(taskId, reminders) => {
+                                              void updateCalendarTaskReminders(taskId, reminders)
+                                            }}
+                                          />
+                                        )}
+                                      </div>
+                                    </section>
+                                  </div>
+                                ) : activePage === 'designAudit' ? (
+                                  <DesignAuditPage
+                                    themeVersion={`dark:${fontFamily}:${codeFontFamily}`}
+                                    activeTab={activeDesignAuditTab}
+                                    onTabChange={setActiveDesignAuditTab}
+                                  />
+                                ) : activePage === 'settings' ? (
+                                  <SettingsPage
+                                    initialTab={settingsTabRequest}
+                                    onTabChange={setSettingsTabRequest}
+                                    syncHealth={
+                                      platform.kind === 'desktop' && vaultApi
+                                        ? {
+                                            status: vaultSyncPageStatus,
+                                            snapshot: vaultSyncSnapshot,
+                                            actions: vaultSyncActions
+                                          }
+                                        : undefined
+                                    }
+                                    profileName={profileName}
+                                    mistralApiKeyConfigured={mistralApiKeyConfigured}
+                                    editorVimModeEnabled={editorVimModeEnabled}
+                                    editorVimKeyMappings={editorVimKeyMappings}
+                                    keyboardShortcutOverrides={keyboardShortcutOverrides}
+                                    keyboardShortcutPlatform={keyboardPlatform}
+                                    keyboardShortcutError={keyboardShortcutSettingsError}
+                                    onUpdateKeyboardShortcutOverrides={
+                                      updateKeyboardShortcutOverrides
+                                    }
+                                    vaultLocation={vault?.rootPath ?? lastVaultPath}
+                                    savedVaultCount={savedVaultCount}
+                                    onSaveProfile={(name) => {
+                                      void updateProfileName(name)
+                                    }}
+                                    fontFamily={fontFamily}
+                                    onSaveFont={(fontId) => {
+                                      void updateAppFont(fontId)
+                                    }}
+                                    codeFontFamily={codeFontFamily}
+                                    onSaveCodeFont={(fontId) => {
+                                      void updateCodeFont(fontId)
+                                    }}
+                                    onSaveMistralApiKey={(apiKey) => {
+                                      void updateMistralApiKey(apiKey)
+                                    }}
+                                    onToggleEditorVimMode={(enabled) => {
+                                      void updateEditorVimMode(enabled)
+                                    }}
+                                    onUpdateEditorVimKeyMappings={(mappings) => {
+                                      void updateEditorVimKeyMappings(mappings)
+                                    }}
+                                    onManageVaults={openVaultSwapper}
+                                    onMigrateBlockNoteNotes={() => {
+                                      void migrateBlockNoteNotes()
+                                    }}
+                                    onMigrateTaggedNoteBodyFrontmatter={() => {
+                                      void migrateTaggedNoteBodyFrontmatter()
+                                    }}
+                                    onMigrateNoteImagePaths={() => {
+                                      void migrateNoteImagePaths()
+                                    }}
+                                    onImportLegacyExcalidrawSessions={() => {
+                                      void importLegacyExcalidrawSessions()
+                                    }}
+                                    onOpenDesignAudit={() => {
+                                      void navigateToPage('designAudit')
+                                    }}
+                                    pythonCondaEnvironmentPath={pythonCondaEnvironmentPath}
+                                    pythonCondaExecutablePath={pythonCondaExecutablePath}
+                                    detectedCondaExecutablePath={detectedCondaExecutablePath}
+                                    condaEnvironments={condaEnvironments}
+                                    condaEnvironmentsLoading={condaEnvironmentsLoading}
+                                    condaEnvironmentsError={condaEnvironmentsError}
+                                    onRefreshCondaEnvironments={() => {
+                                      void loadCondaEnvironments()
+                                    }}
+                                    onSelectCondaEnvironment={(path) => {
+                                      void updatePythonCondaEnvironment(path)
+                                    }}
+                                    onChooseCondaExecutable={() => {
+                                      void choosePythonCondaExecutable()
+                                    }}
+                                    onResetCondaExecutable={() => {
+                                      void resetPythonCondaExecutable()
+                                    }}
+                                    featureFlags={featureFlags}
+                                    onUpdateFeatureFlag={(key, enabled) => {
+                                      void updateFeatureFlag(key, enabled)
+                                    }}
+                                    googleDriveConnected={googleDriveConnected}
+                                    onStartGoogleDriveAuthorization={startGoogleDriveAuthorization}
+                                    onCompleteGoogleDriveAuthorization={
+                                      completeGoogleDriveAuthorization
+                                    }
+                                    onDisconnectGoogleDrive={disconnectGoogleDrive}
+                                    onOpenExternal={openExternal}
+                                  />
+                                ) : (
+                                  <div className="p-5 text-sm text-muted-foreground">
+                                    {activePage} workspace ready. Notes remain fully functional.
+                                  </div>
+                                )}
+                              </div>
+                            </DocumentWorkspaceMainContent>
+                            {activePage === 'knowledge' ? (
+                              [
+                                <KnowledgeGraphSettingsPanel
+                                  key="knowledge-graph-settings"
+                                  orphanRingRadiusInput={knowledgeOrphanRingRadiusInput}
+                                  orphanRingRadiusPx={knowledgeOrphanRingRadiusPx}
+                                  onOrphanRingRadiusInputChange={setKnowledgeOrphanRingRadiusInput}
+                                  onResetOrphanRingRadius={() => {
+                                    setKnowledgeOrphanRingRadiusInput('')
+                                  }}
+                                />,
+                                <KnowledgeOrphanVisibilityPanel
+                                  key="knowledge-orphan-visibility"
+                                  showOrphans={knowledgeShowOrphans}
+                                  onShowOrphansChange={setKnowledgeShowOrphans}
+                                />
+                              ]
+                            ) : (
+                              <DocumentWorkspacePanel className={paletteSurfaceClass}>
+                                <div
+                                  key={`${activeWorkspaceTabId}:${activePage}`}
+                                  className="flex h-full flex-col"
                                 >
-                                  <div>
-                                    {calendarViewMode === 'week' ? (
-                                      <CalendarWeekView
-                                        selectedDate={selectedCalendarDate}
-                                        tasks={visibleCalendarTasks}
+                                  <DocumentWorkspacePanelHeader
+                                    actions={
+                                      hasVault && activePage === 'notes' ? (
+                                        <WorkspaceHeaderActions>
+                                          <WorkspaceIconButton
+                                            aria-label={
+                                              areAllNoteFoldersCollapsed
+                                                ? 'Expand all folders'
+                                                : 'Collapse all folders'
+                                            }
+                                            title={
+                                              areAllNoteFoldersCollapsed
+                                                ? 'Expand all folders'
+                                                : 'Collapse all folders'
+                                            }
+                                            icon={
+                                              areAllNoteFoldersCollapsed ? (
+                                                <ChevronDown size={18} aria-hidden="true" />
+                                              ) : (
+                                                <ChevronUp size={18} aria-hidden="true" />
+                                              )
+                                            }
+                                            onClick={() => {
+                                              setAreAllNoteFoldersCollapsed((current) => !current)
+                                              setCollapseAllNotesTreeToken((current) => current + 1)
+                                            }}
+                                          />
+                                          {useNativeMenus ? (
+                                            <WorkspaceIconButton
+                                              ref={noteActionsButtonRef}
+                                              onClick={() => {
+                                                void openNativeNoteActionsMenu()
+                                              }}
+                                              aria-label="Notebook actions"
+                                              title="Notebook actions"
+                                              icon={<Plus size={18} aria-hidden="true" />}
+                                            />
+                                          ) : (
+                                            <DropdownMenu>
+                                              <DropdownMenuTrigger asChild>
+                                                <WorkspaceIconButton
+                                                  aria-label="Notebook actions"
+                                                  title="Notebook actions"
+                                                  icon={<Plus size={18} aria-hidden="true" />}
+                                                />
+                                              </DropdownMenuTrigger>
+                                              <DropdownMenuContent align="start">
+                                                <ActionMenuItems
+                                                  variant="dropdown"
+                                                  groups={[
+                                                    {
+                                                      id: 'creation',
+                                                      items: [
+                                                        {
+                                                          id: 'new-note',
+                                                          label: 'New note',
+                                                          icon: <FileText aria-hidden="true" />,
+                                                          onSelect: () => {
+                                                            void createNoteFromTree()
+                                                          }
+                                                        },
+                                                        {
+                                                          id: 'new-drawing',
+                                                          label: 'New drawing',
+                                                          icon: (
+                                                            <ExcalidrawFileIcon aria-hidden="true" />
+                                                          ),
+                                                          onSelect: () => {
+                                                            void createExcalidrawFromTree()
+                                                          }
+                                                        },
+                                                        {
+                                                          id: 'new-folder',
+                                                          label: 'New folder',
+                                                          icon: (
+                                                            <NotebookFolderIcon
+                                                              variant="closed"
+                                                              size={16}
+                                                            />
+                                                          ),
+                                                          onSelect: () => {
+                                                            void createFolderFromTree()
+                                                          }
+                                                        }
+                                                      ]
+                                                    },
+                                                    {
+                                                      id: 'import',
+                                                      items: [
+                                                        {
+                                                          id: 'import-markdown',
+                                                          label: 'Import markdown',
+                                                          icon: <Download aria-hidden="true" />,
+                                                          onSelect: () => {
+                                                            void importNotes()
+                                                          }
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]}
+                                                />
+                                              </DropdownMenuContent>
+                                            </DropdownMenu>
+                                          )}
+                                        </WorkspaceHeaderActions>
+                                      ) : null
+                                    }
+                                  />
+
+                                  <DocumentWorkspacePanelContent
+                                    className="overflow-hidden"
+                                    data-testid="workspace-right-panel-content"
+                                  >
+                                    {!hasVault ? (
+                                      <WorkspacePanelStack>
+                                        <WorkspacePanelSection>
+                                          <EmptyState
+                                            className="m-0 border-0 bg-transparent p-3"
+                                            icon={LayoutGrid}
+                                            title="Context"
+                                            description="Select a vault to see workspace properties and secondary tools."
+                                          />
+                                        </WorkspacePanelSection>
+                                      </WorkspacePanelStack>
+                                    ) : activeTask ? (
+                                      <TaskPropertiesPanel
+                                        task={activeTask}
                                         projects={projects}
-                                        weeklyHourHeightPx={
-                                          settingsLoaded && vault?.rootPath
-                                            ? calendarWeeklyHourHeightPx
-                                            : CALENDAR_WEEKLY_HOUR_HEIGHT_DEFAULT_PX
+                                        availableTags={calendarTaskTagValues}
+                                        onUpdateTask={updateProjectTask}
+                                        onConfigureRecurrence={configureTaskRecurrence}
+                                      />
+                                    ) : activePage === 'designAudit' ? (
+                                      <DesignAuditRightPanel
+                                        activeTab={activeDesignAuditTab}
+                                        onTabChange={setActiveDesignAuditTab}
+                                      />
+                                    ) : activePage === 'notes' ? (
+                                      <WorkspacePanelStack data-testid="notes-panel-stack">
+                                        <CollapsibleWorkspacePanelSection
+                                          data-testid="note-file-tree-panel"
+                                          heading="Explorer"
+                                          className="overflow-hidden p-0"
+                                        >
+                                          <NotesTreeView
+                                            tree={visibleNoteTree}
+                                            folderColors={folderColors}
+                                            searchTerm={searchQuery}
+                                            activeNotePath={
+                                              currentNotePath ?? currentExcalidrawPath
+                                            }
+                                            selectedEntries={selectedNoteTreeEntries}
+                                            collapseAllToken={collapseAllNotesTreeToken}
+                                            shouldCollapseAllFolders={areAllNoteFoldersCollapsed}
+                                            pendingEditId={pendingNoteTreeEditId}
+                                            onPendingEditHandled={handlePendingNoteTreeEditHandled}
+                                            onSelectionChange={handleNoteTreeSelectionChange}
+                                            onOpenNote={(relPath, options) => {
+                                              if (options?.openInNewTab) {
+                                                void openNotebookPath(relPath, options)
+                                                return
+                                              }
+                                              setSearchQuery('')
+                                              setSearchResults([])
+                                              void openNotebookPath(relPath)
+                                            }}
+                                            onOpenFolder={(folderPath, options) => {
+                                              void openNotebookFolder(folderPath, options)
+                                            }}
+                                            onCreateNote={(parentDir) => {
+                                              setSelectedNoteTreeEntries(
+                                                parentDir
+                                                  ? [{ kind: 'folder', relPath: parentDir }]
+                                                  : []
+                                              )
+                                              void createNoteFromTree(parentDir)
+                                            }}
+                                            onCreateExcalidraw={(parentDir) => {
+                                              setSelectedNoteTreeEntries(
+                                                parentDir
+                                                  ? [{ kind: 'folder', relPath: parentDir }]
+                                                  : []
+                                              )
+                                              void createExcalidrawFromTree(parentDir)
+                                            }}
+                                            onCreateFolder={(parentDir) => {
+                                              setSelectedNoteTreeEntries(
+                                                parentDir
+                                                  ? [{ kind: 'folder', relPath: parentDir }]
+                                                  : []
+                                              )
+                                              void createFolderFromTree(parentDir)
+                                            }}
+                                            onExportFolderPdf={(folderPath) => {
+                                              void exportFolderPdf(folderPath)
+                                            }}
+                                            onExportFolderMarkdown={(folderPath) => {
+                                              void exportFolderMarkdown(folderPath)
+                                            }}
+                                            onRenamePath={(relPath, nextName, kind) => {
+                                              void renameTreePath(relPath, nextName, kind)
+                                            }}
+                                            onDeleteEntries={(entries) => {
+                                              void deleteTreeEntries(entries)
+                                            }}
+                                            onMoveEntries={moveTreeEntries}
+                                            onFolderColorChange={(folderPath, color) => {
+                                              void updateFolderColor(folderPath, color)
+                                            }}
+                                          />
+                                        </CollapsibleWorkspacePanelSection>
+                                        {noteIsOpen &&
+                                        !searchQuery.trim() &&
+                                        !currentExcalidrawPath ? (
+                                          <CollapsibleWorkspacePanelSection
+                                            key={currentNotePath ?? 'note-outline'}
+                                            data-testid="note-outline-panel"
+                                            heading="Outline"
+                                            className="shrink-0 overflow-hidden p-0"
+                                          >
+                                            <NoteOutlinePanel
+                                              items={currentNoteOutline}
+                                              onJumpToIndex={(index) => {
+                                                currentNoteEditorRef.current?.jumpToOutlineIndex(
+                                                  index
+                                                )
+                                              }}
+                                            />
+                                          </CollapsibleWorkspacePanelSection>
+                                        ) : null}
+                                        {noteIsOpen &&
+                                        !searchQuery.trim() &&
+                                        !currentExcalidrawPath ? (
+                                          <CollapsibleWorkspacePanelSection
+                                            key={`backlinks:${currentNotePath ?? 'note-backlinks'}`}
+                                            data-testid="note-backlinks-panel"
+                                            heading="Backlinks"
+                                            className="shrink-0 overflow-hidden p-0"
+                                          >
+                                            <NoteBacklinksPanel
+                                              backlinks={currentNoteBacklinks}
+                                              onOpenBacklink={(relPath, options) => {
+                                                void openNotebookPath(relPath, options)
+                                              }}
+                                            />
+                                          </CollapsibleWorkspacePanelSection>
+                                        ) : null}
+                                      </WorkspacePanelStack>
+                                    ) : activePage === 'projects' ? (
+                                      <ProjectsWorkspaceRightPanel
+                                        projects={projects}
+                                        tasks={calendarTasks}
+                                        favoriteProjectIds={favoriteProjectIds}
+                                        selectedProjectId={selectedProjectId}
+                                        onToggleProjectFavorite={toggleProjectFavoriteById}
+                                        onToggleProjectArchive={toggleProjectArchiveById}
+                                        onUpdateProjectProperties={saveProjectProperties}
+                                        onCreateMilestone={createProjectMilestoneFromPanel}
+                                        onOpenMilestone={openMilestoneDialog}
+                                      />
+                                    ) : activePage === 'calendar' ? (
+                                      <CalendarTaskPanel
+                                        tasks={visibleUnscheduledTasks}
+                                        dragPreview={
+                                          calendarViewMode === 'week' ? 'floating' : 'clone'
                                         }
-                                        onSelectDate={setSelectedCalendarDate}
-                                        onWeeklyHourHeightChange={queueCalendarWeeklyHourHeightSave}
-                                        onCreateTask={createTaskForWeeklyTime}
+                                        hasActiveFilter={hasActiveCalendarFilter}
+                                        projects={projects}
+                                        selectedDate={selectedCalendarDate}
+                                        newTaskValue={calendarHeaderNewTask}
+                                        onNewTaskValueChange={setCalendarHeaderNewTask}
                                         onOpenTask={(taskId, options) => {
                                           void openTaskTarget(
                                             taskId,
@@ -10168,535 +10624,65 @@ function App(): ReactElement {
                                           duplicateTaskInDialog(taskId, { source: 'calendar' })
                                         }
                                         onCopyTaskToSchedule={copyTaskToSchedule}
-                                        onRescheduleTask={(taskId, newDate) => {
-                                          void rescheduleCalendarTask(taskId, newDate)
-                                        }}
-                                        onDeleteTask={(taskId) => {
+                                        onDelete={(taskId) => {
                                           void removeCalendarTask(taskId)
                                         }}
-                                        onUpdateTask={updateProjectTask}
-                                        onUpdateTaskSchedule={(taskId, schedule) => {
-                                          void updateCalendarTaskSchedule(taskId, schedule)
-                                        }}
-                                      />
-                                    ) : calendarViewMode === 'day' ? (
-                                      <CalendarDayView
-                                        selectedDate={selectedCalendarDate}
-                                        tasks={visibleCalendarTasks.filter((task) => {
-                                          return isCalendarTaskOnDate(task, selectedCalendarDate)
-                                        })}
-                                        onSelectDate={setSelectedCalendarDate}
-                                        onRescheduleTask={(taskId, newDate) => {
-                                          void rescheduleCalendarTask(taskId, newDate)
-                                        }}
-                                        onOpenTask={(taskId, options) => {
-                                          void openTaskTarget(
-                                            taskId,
-                                            { source: 'calendar' },
-                                            options
-                                          )
-                                        }}
-                                        onDuplicateTask={(taskId) =>
-                                          duplicateTaskInDialog(taskId, { source: 'calendar' })
-                                        }
-                                        onDeleteTask={(taskId) => {
-                                          void removeCalendarTask(taskId)
-                                        }}
-                                        onUpdateTask={updateProjectTask}
-                                      />
-                                    ) : (
-                                      <CalendarMonthView
-                                        selectedDate={selectedCalendarDate}
-                                        tasks={visibleCalendarTasks}
-                                        projects={projects}
-                                        onSelectDate={setSelectedCalendarDate}
-                                        onCreateTask={createTaskForDate}
-                                        onOpenTask={(taskId, options) => {
-                                          void openTaskTarget(
-                                            taskId,
-                                            { source: 'calendar' },
-                                            options
-                                          )
-                                        }}
-                                        onDuplicateTask={(taskId) =>
-                                          duplicateTaskInDialog(taskId, { source: 'calendar' })
-                                        }
-                                        onCopyTaskToSchedule={copyTaskToSchedule}
-                                        onRescheduleTask={(taskId, newDate) => {
-                                          void rescheduleCalendarTask(taskId, newDate)
-                                        }}
-                                        onResizeTaskStart={(taskId, newStartDate) => {
-                                          void resizeCalendarTaskStart(taskId, newStartDate)
-                                        }}
-                                        onResizeTaskEnd={(taskId, newEndDate) => {
-                                          void resizeCalendarTaskEnd(taskId, newEndDate)
-                                        }}
-                                        onDeleteTask={(taskId) => {
-                                          void removeCalendarTask(taskId)
-                                        }}
-                                        onUpdateTask={updateProjectTask}
-                                        onUpdateTaskPriority={(taskId, priority) => {
+                                        onUpdatePriority={(taskId, priority) => {
                                           void updateCalendarTaskPriority(taskId, priority)
                                         }}
                                         onUpdateTaskType={(taskId, taskType) => {
                                           void updateCalendarTaskType(taskId, taskType)
                                         }}
-                                        onUpdateTaskTime={(taskId, time) => {
+                                        onUpdateTask={(taskId, patch) => {
+                                          void updateProjectTask(taskId, patch)
+                                        }}
+                                        onUpdateStatus={(taskId, status) => {
+                                          void updateProjectTask(taskId, {
+                                            status,
+                                            completed: isTaskStatusDone(status)
+                                          })
+                                        }}
+                                        onUpdateTime={(taskId, time) => {
                                           void updateCalendarTaskTime(taskId, time)
                                         }}
-                                        onUpdateTaskReminders={(taskId, reminders) => {
+                                        onUpdateReminders={(taskId, reminders) => {
                                           void updateCalendarTaskReminders(taskId, reminders)
                                         }}
+                                        onScheduleTask={(taskId, date) => {
+                                          void rescheduleCalendarTask(taskId, date)
+                                        }}
+                                        onUnscheduleTask={(taskId) => {
+                                          void rescheduleCalendarTask(taskId, undefined)
+                                        }}
+                                        onInsertTask={() => {
+                                          void addUnscheduledFromHeader()
+                                        }}
                                       />
+                                    ) : activePage === 'schedules' ? (
+                                      <SchedulingRightPanel activeView={schedulingView} />
+                                    ) : (
+                                      <WorkspacePanelStack>
+                                        <WorkspacePanelSection>
+                                          <EmptyState
+                                            className="m-0 border-0 bg-transparent p-3"
+                                            icon={LayoutGrid}
+                                            title="Context"
+                                            description="Properties, activity, and secondary tools for this workspace will appear here."
+                                          />
+                                        </WorkspacePanelSection>
+                                      </WorkspacePanelStack>
                                     )}
-                                  </div>
-                                </section>
-                              </div>
-                            ) : activePage === 'designAudit' ? (
-                              <DesignAuditPage
-                                themeVersion={`dark:${fontFamily}:${codeFontFamily}`}
-                                activeTab={activeDesignAuditTab}
-                                onTabChange={setActiveDesignAuditTab}
-                              />
-                            ) : activePage === 'settings' ? (
-                              <SettingsPage
-                                initialTab={settingsTabRequest}
-                                syncHealth={
-                                  platform.kind === 'desktop' && vaultApi
-                                    ? {
-                                        status: vaultSyncPageStatus,
-                                        snapshot: vaultSyncSnapshot,
-                                        actions: vaultSyncActions
-                                      }
-                                    : undefined
-                                }
-                                profileName={profileName}
-                                mistralApiKeyConfigured={mistralApiKeyConfigured}
-                                editorVimModeEnabled={editorVimModeEnabled}
-                                editorVimKeyMappings={editorVimKeyMappings}
-                                vaultLocation={vault?.rootPath ?? lastVaultPath}
-                                savedVaultCount={savedVaultCount}
-                                onSaveProfile={(name) => {
-                                  void updateProfileName(name)
-                                }}
-                                fontFamily={fontFamily}
-                                onSaveFont={(fontId) => {
-                                  void updateAppFont(fontId)
-                                }}
-                                codeFontFamily={codeFontFamily}
-                                onSaveCodeFont={(fontId) => {
-                                  void updateCodeFont(fontId)
-                                }}
-                                onSaveMistralApiKey={(apiKey) => {
-                                  void updateMistralApiKey(apiKey)
-                                }}
-                                onToggleEditorVimMode={(enabled) => {
-                                  void updateEditorVimMode(enabled)
-                                }}
-                                onUpdateEditorVimKeyMappings={(mappings) => {
-                                  void updateEditorVimKeyMappings(mappings)
-                                }}
-                                onManageVaults={openVaultSwapper}
-                                onMigrateBlockNoteNotes={() => {
-                                  void migrateBlockNoteNotes()
-                                }}
-                                onMigrateTaggedNoteBodyFrontmatter={() => {
-                                  void migrateTaggedNoteBodyFrontmatter()
-                                }}
-                                onMigrateNoteImagePaths={() => {
-                                  void migrateNoteImagePaths()
-                                }}
-                                onImportLegacyExcalidrawSessions={() => {
-                                  void importLegacyExcalidrawSessions()
-                                }}
-                                onOpenDesignAudit={() => {
-                                  void navigateToPage('designAudit')
-                                }}
-                                pythonCondaEnvironmentPath={pythonCondaEnvironmentPath}
-                                pythonCondaExecutablePath={pythonCondaExecutablePath}
-                                detectedCondaExecutablePath={detectedCondaExecutablePath}
-                                condaEnvironments={condaEnvironments}
-                                condaEnvironmentsLoading={condaEnvironmentsLoading}
-                                condaEnvironmentsError={condaEnvironmentsError}
-                                onRefreshCondaEnvironments={() => {
-                                  void loadCondaEnvironments()
-                                }}
-                                onSelectCondaEnvironment={(path) => {
-                                  void updatePythonCondaEnvironment(path)
-                                }}
-                                onChooseCondaExecutable={() => {
-                                  void choosePythonCondaExecutable()
-                                }}
-                                onResetCondaExecutable={() => {
-                                  void resetPythonCondaExecutable()
-                                }}
-                                featureFlags={featureFlags}
-                                onUpdateFeatureFlag={(key, enabled) => {
-                                  void updateFeatureFlag(key, enabled)
-                                }}
-                                googleDriveConnected={googleDriveConnected}
-                                onStartGoogleDriveAuthorization={startGoogleDriveAuthorization}
-                                onCompleteGoogleDriveAuthorization={
-                                  completeGoogleDriveAuthorization
-                                }
-                                onDisconnectGoogleDrive={disconnectGoogleDrive}
-                                onOpenExternal={openExternal}
-                              />
-                            ) : (
-                              <div className="p-5 text-sm text-muted-foreground">
-                                {activePage} workspace ready. Notes remain fully functional.
-                              </div>
+                                  </DocumentWorkspacePanelContent>
+                                </div>
+                              </DocumentWorkspacePanel>
                             )}
-                          </div>
-                        </DocumentWorkspaceMainContent>
-                        {activePage === 'knowledge' ? (
-                          [
-                            <KnowledgeGraphSettingsPanel
-                              key="knowledge-graph-settings"
-                              orphanRingRadiusInput={knowledgeOrphanRingRadiusInput}
-                              orphanRingRadiusPx={knowledgeOrphanRingRadiusPx}
-                              onOrphanRingRadiusInputChange={setKnowledgeOrphanRingRadiusInput}
-                              onResetOrphanRingRadius={() => {
-                                setKnowledgeOrphanRingRadiusInput('')
-                              }}
-                            />,
-                            <KnowledgeOrphanVisibilityPanel
-                              key="knowledge-orphan-visibility"
-                              showOrphans={knowledgeShowOrphans}
-                              onShowOrphansChange={setKnowledgeShowOrphans}
-                            />
-                          ]
-                        ) : (
-                          <DocumentWorkspacePanel className={paletteSurfaceClass}>
-                            <div
-                              key={`${activeWorkspaceTabId}:${activePage}`}
-                              className="flex h-full flex-col"
-                            >
-                              <DocumentWorkspacePanelHeader
-                                actions={
-                                  hasVault && activePage === 'notes' ? (
-                                    <WorkspaceHeaderActions>
-                                      <WorkspaceIconButton
-                                        aria-label={
-                                          areAllNoteFoldersCollapsed
-                                            ? 'Expand all folders'
-                                            : 'Collapse all folders'
-                                        }
-                                        title={
-                                          areAllNoteFoldersCollapsed
-                                            ? 'Expand all folders'
-                                            : 'Collapse all folders'
-                                        }
-                                        icon={
-                                          areAllNoteFoldersCollapsed ? (
-                                            <ChevronDown size={18} aria-hidden="true" />
-                                          ) : (
-                                            <ChevronUp size={18} aria-hidden="true" />
-                                          )
-                                        }
-                                        onClick={() => {
-                                          setAreAllNoteFoldersCollapsed((current) => !current)
-                                          setCollapseAllNotesTreeToken((current) => current + 1)
-                                        }}
-                                      />
-                                      {useNativeMenus ? (
-                                        <WorkspaceIconButton
-                                          ref={noteActionsButtonRef}
-                                          onClick={() => {
-                                            void openNativeNoteActionsMenu()
-                                          }}
-                                          aria-label="Notebook actions"
-                                          title="Notebook actions"
-                                          icon={<Plus size={18} aria-hidden="true" />}
-                                        />
-                                      ) : (
-                                        <DropdownMenu>
-                                          <DropdownMenuTrigger asChild>
-                                            <WorkspaceIconButton
-                                              aria-label="Notebook actions"
-                                              title="Notebook actions"
-                                              icon={<Plus size={18} aria-hidden="true" />}
-                                            />
-                                          </DropdownMenuTrigger>
-                                          <DropdownMenuContent align="start">
-                                            <ActionMenuItems
-                                              variant="dropdown"
-                                              groups={[
-                                                {
-                                                  id: 'creation',
-                                                  items: [
-                                                    {
-                                                      id: 'new-note',
-                                                      label: 'New note',
-                                                      icon: <FileText aria-hidden="true" />,
-                                                      onSelect: () => {
-                                                        void createNoteFromTree()
-                                                      }
-                                                    },
-                                                    {
-                                                      id: 'new-drawing',
-                                                      label: 'New drawing',
-                                                      icon: (
-                                                        <ExcalidrawFileIcon aria-hidden="true" />
-                                                      ),
-                                                      onSelect: () => {
-                                                        void createExcalidrawFromTree()
-                                                      }
-                                                    },
-                                                    {
-                                                      id: 'new-folder',
-                                                      label: 'New folder',
-                                                      icon: (
-                                                        <NotebookFolderIcon
-                                                          variant="closed"
-                                                          size={16}
-                                                        />
-                                                      ),
-                                                      onSelect: () => {
-                                                        void createFolderFromTree()
-                                                      }
-                                                    }
-                                                  ]
-                                                },
-                                                {
-                                                  id: 'import',
-                                                  items: [
-                                                    {
-                                                      id: 'import-markdown',
-                                                      label: 'Import markdown',
-                                                      icon: <Download aria-hidden="true" />,
-                                                      onSelect: () => {
-                                                        void importNotes()
-                                                      }
-                                                    }
-                                                  ]
-                                                }
-                                              ]}
-                                            />
-                                          </DropdownMenuContent>
-                                        </DropdownMenu>
-                                      )}
-                                    </WorkspaceHeaderActions>
-                                  ) : null
-                                }
-                              />
-
-                              <DocumentWorkspacePanelContent
-                                className="overflow-hidden"
-                                data-testid="workspace-right-panel-content"
-                              >
-                                {!hasVault ? (
-                                  <WorkspacePanelStack>
-                                    <WorkspacePanelSection>
-                                      <EmptyState
-                                        className="m-0 border-0 bg-transparent p-3"
-                                        icon={LayoutGrid}
-                                        title="Context"
-                                        description="Select a vault to see workspace properties and secondary tools."
-                                      />
-                                    </WorkspacePanelSection>
-                                  </WorkspacePanelStack>
-                                ) : activeTask ? (
-                                  <TaskPropertiesPanel
-                                    task={activeTask}
-                                    projects={projects}
-                                    availableTags={calendarTaskTagValues}
-                                    onUpdateTask={updateProjectTask}
-                                    onConfigureRecurrence={configureTaskRecurrence}
-                                  />
-                                ) : activePage === 'designAudit' ? (
-                                  <DesignAuditRightPanel
-                                    activeTab={activeDesignAuditTab}
-                                    onTabChange={setActiveDesignAuditTab}
-                                  />
-                                ) : activePage === 'notes' ? (
-                                  <WorkspacePanelStack data-testid="notes-panel-stack">
-                                    <CollapsibleWorkspacePanelSection
-                                      data-testid="note-file-tree-panel"
-                                      heading="Explorer"
-                                      className="overflow-hidden p-0"
-                                    >
-                                      <NotesTreeView
-                                        tree={visibleNoteTree}
-                                        folderColors={folderColors}
-                                        searchTerm={searchQuery}
-                                        activeNotePath={currentNotePath ?? currentExcalidrawPath}
-                                        selectedEntries={selectedNoteTreeEntries}
-                                        collapseAllToken={collapseAllNotesTreeToken}
-                                        shouldCollapseAllFolders={areAllNoteFoldersCollapsed}
-                                        pendingEditId={pendingNoteTreeEditId}
-                                        onPendingEditHandled={handlePendingNoteTreeEditHandled}
-                                        onSelectionChange={handleNoteTreeSelectionChange}
-                                        onOpenNote={(relPath, options) => {
-                                          if (options?.openInNewTab) {
-                                            void openNotebookPath(relPath, options)
-                                            return
-                                          }
-                                          setSearchQuery('')
-                                          setSearchResults([])
-                                          void openNotebookPath(relPath)
-                                        }}
-                                        onOpenFolder={(folderPath, options) => {
-                                          void openNotebookFolder(folderPath, options)
-                                        }}
-                                        onCreateNote={(parentDir) => {
-                                          setSelectedNoteTreeEntries(
-                                            parentDir
-                                              ? [{ kind: 'folder', relPath: parentDir }]
-                                              : []
-                                          )
-                                          void createNoteFromTree(parentDir)
-                                        }}
-                                        onCreateExcalidraw={(parentDir) => {
-                                          setSelectedNoteTreeEntries(
-                                            parentDir
-                                              ? [{ kind: 'folder', relPath: parentDir }]
-                                              : []
-                                          )
-                                          void createExcalidrawFromTree(parentDir)
-                                        }}
-                                        onCreateFolder={(parentDir) => {
-                                          setSelectedNoteTreeEntries(
-                                            parentDir
-                                              ? [{ kind: 'folder', relPath: parentDir }]
-                                              : []
-                                          )
-                                          void createFolderFromTree(parentDir)
-                                        }}
-                                        onExportFolderPdf={(folderPath) => {
-                                          void exportFolderPdf(folderPath)
-                                        }}
-                                        onExportFolderMarkdown={(folderPath) => {
-                                          void exportFolderMarkdown(folderPath)
-                                        }}
-                                        onRenamePath={(relPath, nextName, kind) => {
-                                          void renameTreePath(relPath, nextName, kind)
-                                        }}
-                                        onDeleteEntries={(entries) => {
-                                          void deleteTreeEntries(entries)
-                                        }}
-                                        onMoveEntries={moveTreeEntries}
-                                        onFolderColorChange={(folderPath, color) => {
-                                          void updateFolderColor(folderPath, color)
-                                        }}
-                                      />
-                                    </CollapsibleWorkspacePanelSection>
-                                    {noteIsOpen && !searchQuery.trim() && !currentExcalidrawPath ? (
-                                      <CollapsibleWorkspacePanelSection
-                                        key={currentNotePath ?? 'note-outline'}
-                                        data-testid="note-outline-panel"
-                                        heading="Outline"
-                                        className="shrink-0 overflow-hidden p-0"
-                                      >
-                                        <NoteOutlinePanel
-                                          items={currentNoteOutline}
-                                          onJumpToIndex={(index) => {
-                                            currentNoteEditorRef.current?.jumpToOutlineIndex(index)
-                                          }}
-                                        />
-                                      </CollapsibleWorkspacePanelSection>
-                                    ) : null}
-                                    {noteIsOpen && !searchQuery.trim() && !currentExcalidrawPath ? (
-                                      <CollapsibleWorkspacePanelSection
-                                        key={`backlinks:${currentNotePath ?? 'note-backlinks'}`}
-                                        data-testid="note-backlinks-panel"
-                                        heading="Backlinks"
-                                        className="shrink-0 overflow-hidden p-0"
-                                      >
-                                        <NoteBacklinksPanel
-                                          backlinks={currentNoteBacklinks}
-                                          onOpenBacklink={(relPath, options) => {
-                                            void openNotebookPath(relPath, options)
-                                          }}
-                                        />
-                                      </CollapsibleWorkspacePanelSection>
-                                    ) : null}
-                                  </WorkspacePanelStack>
-                                ) : activePage === 'projects' ? (
-                                  <ProjectsWorkspaceRightPanel
-                                    projects={projects}
-                                    tasks={calendarTasks}
-                                    favoriteProjectIds={favoriteProjectIds}
-                                    selectedProjectId={selectedProjectId}
-                                    onToggleProjectFavorite={toggleProjectFavoriteById}
-                                    onToggleProjectArchive={toggleProjectArchiveById}
-                                    onUpdateProjectProperties={saveProjectProperties}
-                                    onCreateMilestone={createProjectMilestoneFromPanel}
-                                    onOpenMilestone={openMilestoneDialog}
-                                  />
-                                ) : activePage === 'calendar' ? (
-                                  <CalendarTaskPanel
-                                    tasks={visibleUnscheduledTasks}
-                                    dragPreview={calendarViewMode === 'week' ? 'floating' : 'clone'}
-                                    hasActiveFilter={hasActiveCalendarFilter}
-                                    projects={projects}
-                                    selectedDate={selectedCalendarDate}
-                                    newTaskValue={calendarHeaderNewTask}
-                                    onNewTaskValueChange={setCalendarHeaderNewTask}
-                                    onOpenTask={(taskId, options) => {
-                                      void openTaskTarget(taskId, { source: 'calendar' }, options)
-                                    }}
-                                    onDuplicateTask={(taskId) =>
-                                      duplicateTaskInDialog(taskId, { source: 'calendar' })
-                                    }
-                                    onCopyTaskToSchedule={copyTaskToSchedule}
-                                    onDelete={(taskId) => {
-                                      void removeCalendarTask(taskId)
-                                    }}
-                                    onUpdatePriority={(taskId, priority) => {
-                                      void updateCalendarTaskPriority(taskId, priority)
-                                    }}
-                                    onUpdateTaskType={(taskId, taskType) => {
-                                      void updateCalendarTaskType(taskId, taskType)
-                                    }}
-                                    onUpdateTask={(taskId, patch) => {
-                                      void updateProjectTask(taskId, patch)
-                                    }}
-                                    onUpdateStatus={(taskId, status) => {
-                                      void updateProjectTask(taskId, {
-                                        status,
-                                        completed: isTaskStatusDone(status)
-                                      })
-                                    }}
-                                    onUpdateTime={(taskId, time) => {
-                                      void updateCalendarTaskTime(taskId, time)
-                                    }}
-                                    onUpdateReminders={(taskId, reminders) => {
-                                      void updateCalendarTaskReminders(taskId, reminders)
-                                    }}
-                                    onScheduleTask={(taskId, date) => {
-                                      void rescheduleCalendarTask(taskId, date)
-                                    }}
-                                    onUnscheduleTask={(taskId) => {
-                                      void rescheduleCalendarTask(taskId, undefined)
-                                    }}
-                                    onInsertTask={() => {
-                                      void addUnscheduledFromHeader()
-                                    }}
-                                  />
-                                ) : activePage === 'schedules' ? (
-                                  <SchedulingRightPanel activeView={schedulingView} />
-                                ) : (
-                                  <WorkspacePanelStack>
-                                    <WorkspacePanelSection>
-                                      <EmptyState
-                                        className="m-0 border-0 bg-transparent p-3"
-                                        icon={LayoutGrid}
-                                        title="Context"
-                                        description="Properties, activity, and secondary tools for this workspace will appear here."
-                                      />
-                                    </WorkspacePanelSection>
-                                  </WorkspacePanelStack>
-                                )}
-                              </DocumentWorkspacePanelContent>
-                            </div>
-                          </DocumentWorkspacePanel>
-                        )}
-                      </WorkspaceResizableLayout>
-                    </DocumentWorkspaceMain>
-                  </SchedulingWorkspaceProvider>
-                </DocumentWorkspace>
-                <WorkspaceFooter />
+                          </WorkspaceResizableLayout>
+                        </DocumentWorkspaceMain>
+                      </SchedulingWorkspaceProvider>
+                    </DocumentWorkspace>
+                    <WorkspaceFooter />
+                  </div>
+                )}
               </WorkspaceContextProvider>
             </div>
           </SidebarInset>
@@ -10999,12 +10985,17 @@ function App(): ReactElement {
         open={hasVault && commandPaletteOpen}
         initialQuery={commandPaletteInitialQuery}
         notes={notes}
-        noteSearchIndex={commandPaletteNoteSearchIndex}
+        searchNotes={commandPaletteSearchService.searchNotes}
         folderColors={folderColors}
         searchResults={commandPaletteResults}
         searchLoading={commandPaletteLoading}
         aiLoading={commandPaletteAiLoading}
         activeNotePath={currentNotePath}
+        shortcutOverrides={keyboardShortcutOverrides}
+        shortcutPlatform={keyboardPlatform}
+        availablePages={availablePages}
+        workspaceTabs={presentedWorkspaceTabs.map(({ id, label }) => ({ id, label }))}
+        activeWorkspaceTabId={activeWorkspaceTabId}
         onClose={() => setCommandPaletteOpen(false)}
         onCreate={() => {
           void createNote()
@@ -11019,12 +11010,25 @@ function App(): ReactElement {
           setSearchQuery('')
           setSearchResults([])
           void navigateToPage('notes')
-          void openNote(relPath)
+          if (isExcalidrawPath(relPath)) {
+            void openNotebookPath(relPath)
+          } else {
+            void openNote(relPath)
+          }
         }}
         onOpenProject={(projectId, options) => {
           void openProjectTarget(projectId, options)
         }}
+        onOpenResource={(resourceId, options) => {
+          void openResourceTarget(resourceId, options)
+        }}
         onOpenPage={(page, options) => handleSidebarPageChange(page, options)}
+        onSetCalendarViewMode={(view) => {
+          setCalendarViewMode(view)
+          void navigateToPage('calendar')
+        }}
+        onSelectWorkspaceTab={handleSelectWorkspaceTab}
+        onOpenKeyboardShortcuts={() => openSettingsTab('keyboard')}
         onOpenSyncHealth={
           platform.kind === 'desktop' && vaultApi ? () => openSettingsTab('sync') : undefined
         }
@@ -11120,30 +11124,22 @@ function formatCalendarTabPeriodTitle(dateIso: string, viewMode: CalendarViewMod
   })
 }
 
-function parseCommandPaletteSearchInput(input: string): {
-  mode: CommandPaletteSearchMode
-  query: string
-} {
-  const trimmedInput = input.trim()
-  if (trimmedInput.startsWith('@')) {
-    return {
-      mode: 'body',
-      query: trimmedInput.slice(1).trim()
-    }
-  }
-
-  return {
-    mode: 'name',
-    query: trimmedInput
-  }
-}
-
 function isNestedPath(candidate: string | null, parentPath: string): boolean {
   if (!candidate) {
     return false
   }
 
   return candidate === parentPath || candidate.startsWith(`${parentPath}/`)
+}
+
+function collectCommandPaletteDrawings(nodes: readonly NoteTreeNode[]): NoteTreeExcalidrawFile[] {
+  return nodes.flatMap((node) => {
+    if (node.kind === 'folder') {
+      return collectCommandPaletteDrawings(node.children)
+    }
+
+    return node.kind === 'excalidraw' ? [node] : []
+  })
 }
 
 function treeContainsPath(tree: NoteTreeNode[], relPath: string): boolean {
@@ -11185,13 +11181,10 @@ function isEditableWorkspaceUndoTarget(target: EventTarget | null): boolean {
     return false
   }
 
-  return (
-    target.isContentEditable ||
-    target.tagName === 'INPUT' ||
-    target.tagName === 'TEXTAREA' ||
-    target.tagName === 'SELECT' ||
-    target.getAttribute('role') === 'textbox' ||
-    Boolean(target.closest('[data-testid="note-block-editor"]'))
+  return Boolean(
+    target.closest(
+      'input, textarea, select, [role="textbox"], [contenteditable="true"], [data-testid="note-block-editor"]'
+    )
   )
 }
 

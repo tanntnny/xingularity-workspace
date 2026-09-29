@@ -342,7 +342,7 @@ test.describe('right workspace panel resizing', () => {
     }
   })
 
-  test('toggles the right panel with Cmd+B across panel-bearing pages', async () => {
+  test('toggles the right panel across panel-bearing pages', async () => {
     const vaultRoot = await createFixtureVault()
     const { electronApp, page } = await launchWithFixture(vaultRoot)
 
@@ -356,9 +356,9 @@ test.describe('right workspace panel resizing', () => {
         await expect(
           page.locator('[data-panel-state="open"][data-panel-resizable="true"]').first()
         ).toHaveCSS('transition-property', /transform/)
-        await page.keyboard.press('Meta+B')
+        await page.getByTestId('workspace-right-panel-toggle').click()
         await expectRightPanelToggle(page, false)
-        await page.keyboard.press('Meta+B')
+        await page.getByTestId('workspace-right-panel-toggle').click()
         await expectRightPanelToggle(page, true)
       }
 
@@ -367,9 +367,9 @@ test.describe('right workspace panel resizing', () => {
       await page.getByTestId('scheduling-add-automation').click()
       await expect(page.getByTestId('scheduling-panel-stack')).toBeVisible()
       await expectRightPanelToggle(page, true)
-      await page.keyboard.press('Meta+B')
+      await page.getByTestId('workspace-right-panel-toggle').click()
       await expectRightPanelToggle(page, false)
-      await page.keyboard.press('Meta+B')
+      await page.getByTestId('workspace-right-panel-toggle').click()
       await expectRightPanelToggle(page, true)
 
       await page.getByTestId('sidebar-page:settings').click()
@@ -393,41 +393,18 @@ test.describe('right workspace panel resizing', () => {
       await page.keyboard.press('Escape')
       await expect(page.getByTestId('workspace-right-panel-toggle')).toHaveCount(0)
 
-      await page.getByTestId('sidebar-page:capture').click()
-      await expect(page.getByTestId('workspace-right-panel-toggle')).toHaveCount(0)
-      await page.keyboard.press('Meta+B')
-      await expect(page.getByTestId('workspace-right-panel-toggle')).toHaveCount(0)
-
       await page.getByTestId('sidebar-page:settings').click()
       await page.getByRole('tab', { name: 'Developer', exact: true }).click()
       await page.getByTestId('settings-open-design-audit').click()
       await expect(page.getByRole('heading', { name: 'Design Audit' })).toBeVisible()
       await expect(page.getByTestId('design-audit-panel')).toBeVisible()
       await expectRightPanelToggle(page, true)
-      await page.keyboard.press('Meta+B')
+      await page.getByTestId('workspace-right-panel-toggle').click()
       await expectRightPanelToggle(page, false)
-      await page.keyboard.press('Meta+B')
+      await page.getByTestId('workspace-right-panel-toggle').click()
       await expectRightPanelToggle(page, true)
 
       await page.keyboard.press('Meta+F')
-      await expect(page.locator('[data-focus-mode="true"]')).toHaveCount(1)
-      await expectRightPanelToggle(page, false)
-      const desktopSidebar = page.locator('[data-side="left"] > div').nth(1)
-      await expect(desktopSidebar).toHaveClass(/motion-sidebar/)
-      await expect
-        .poll(
-          async () =>
-            desktopSidebar.evaluate((element) => getComputedStyle(element).transitionProperty),
-          { timeout: 1_000 }
-        )
-        .toMatch(/transform/)
-      await expect
-        .poll(
-          async () => desktopSidebar.evaluate((element) => element.getBoundingClientRect().left),
-          { timeout: 1_000 }
-        )
-        .toBeLessThan(0)
-      await page.getByTestId('workspace-right-panel-toggle').click()
       await expect(page.locator('[data-focus-mode="false"]')).toHaveCount(1)
       await expectRightPanelToggle(page, true)
 
@@ -483,22 +460,6 @@ test.describe('right workspace panel resizing', () => {
         .toMatch(/matrix\(1, 0, 0, 1, 0, 0\)/)
 
       await page.keyboard.press('Meta+F')
-      await expect(page.locator('[data-focus-mode="true"]')).toHaveCount(1)
-      const sidebar = page.locator('[data-side="left"] > div').nth(1)
-      await expect(sidebar).toHaveClass(/motion-sidebar/)
-      await expect
-        .poll(
-          async () => sidebar.evaluate((element) => getComputedStyle(element).transitionProperty),
-          { timeout: 1_000 }
-        )
-        .toMatch(/transform/)
-      await expect
-        .poll(async () => sidebar.evaluate((element) => element.getBoundingClientRect().left), {
-          timeout: 1_000
-        })
-        .toBeLessThan(0)
-
-      await page.getByTestId('workspace-right-panel-toggle').click()
       await expect(page.locator('[data-focus-mode="false"]')).toHaveCount(1)
       await page.emulateMedia({ reducedMotion: 'reduce' })
       await page.getByRole('button', { name: 'Close right sidebar' }).click()

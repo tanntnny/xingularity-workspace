@@ -31,6 +31,33 @@ describe('VaultChangeCoordinator', () => {
     ])
   })
 
+  it('can establish an initial baseline without emitting existing files as changes', async () => {
+    const root = await makeRoot()
+    const notePath = path.join(root, 'notebooks', 'existing.md')
+    await fs.mkdir(path.dirname(notePath), { recursive: true })
+    await fs.writeFile(notePath, '# Existing\n', 'utf8')
+    const events: string[] = []
+    const coordinator = new VaultChangeCoordinator({
+      rootPath: root,
+      vaultId: 'vault-baseline',
+      onEvent: (event) => events.push(event.path)
+    })
+
+    const baseline = await coordinator.reconcile({ baseline: true })
+    expect(baseline.changes).toEqual([])
+    expect(events).toEqual([])
+    expect(coordinator.getKnownFileSnapshots()).toMatchObject([
+      { path: 'notebooks/existing.md', domain: 'notes', contentHash: expect.any(String) }
+    ])
+
+    await fs.writeFile(notePath, '# Changed after activation\n', 'utf8')
+    const nextScan = await coordinator.reconcile()
+    expect(nextScan.changes).toMatchObject([
+      { path: 'notebooks/existing.md', kind: 'change', source: 'reconcile' }
+    ])
+    expect(events).toEqual(['notebooks/existing.md'])
+  })
+
   it('keeps external event history and reports issue counts', () => {
     const events: string[] = []
     const coordinator = new VaultChangeCoordinator({

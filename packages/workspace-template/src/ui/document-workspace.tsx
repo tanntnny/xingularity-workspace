@@ -24,6 +24,8 @@ interface WorkspaceTabManagerProps extends React.HTMLAttributes<HTMLElement> {
   onSelectTab: (tabId: string) => void
   onCloseTab: (tabId: string) => void
   onAddTab: () => void
+  addShortcutLabel?: string
+  addShortcutAria?: string
   addDisabled?: boolean
 }
 
@@ -36,6 +38,8 @@ const WorkspaceTabManager = React.forwardRef<HTMLElement, WorkspaceTabManagerPro
       onSelectTab,
       onCloseTab,
       onAddTab,
+      addShortcutLabel,
+      addShortcutAria,
       addDisabled = false,
       ...props
     },
@@ -133,7 +137,8 @@ const WorkspaceTabManager = React.forwardRef<HTMLElement, WorkspaceTabManagerPro
             variant="outline"
             size="icon"
             aria-label="New tab"
-            title="New tab (Cmd+T)"
+            aria-keyshortcuts={addShortcutAria}
+            title={addShortcutLabel ? `New tab (${addShortcutLabel})` : 'New tab'}
             data-testid="workspace-tab-add"
             disabled={addDisabled}
             className="rounded-[var(--radius-button-pill)]"

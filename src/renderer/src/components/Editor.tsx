@@ -6,8 +6,10 @@ import {
   useMemo,
   useRef,
   useState,
-  type ReactElement
+  type ReactElement,
+  type RefObject
 } from 'react'
+import { createPortal } from 'react-dom'
 import { autocompletion, type Completion, type CompletionContext } from '@codemirror/autocomplete'
 import {
   defaultKeymap,
@@ -18,7 +20,16 @@ import {
   indentWithTab
 } from '@codemirror/commands'
 import { bracketMatching, indentOnInput, syntaxHighlighting } from '@codemirror/language'
-import { highlightSelectionMatches, searchKeymap } from '@codemirror/search'
+import {
+  findNext,
+  findPrevious,
+  getSearchQuery,
+  highlightSelectionMatches,
+  search,
+  SearchQuery,
+  searchKeymap,
+  setSearchQuery
+} from '@codemirror/search'
 import { Compartment, EditorSelection, EditorState, Prec, type Extension } from '@codemirror/state'
 import {
   crosshairCursor,
@@ -32,6 +43,10 @@ import {
 } from '@codemirror/view'
 import { getCM, vim, Vim } from '@replit/codemirror-vim'
 import { getNoteDisplayName, stripNoteExtension } from '../../../shared/noteDocument'
+import {
+  getCodeMirrorKeybinding,
+  LOCAL_KEYBOARD_SHORTCUTS
+} from '../../../shared/keyboardShortcuts'
 import type { NoteListItem, NoteVimKeyMapping } from '../../../shared/types'
 import {
   createNoteMentionResolver,
@@ -67,6 +82,9 @@ import {
 import { noteLivePreview } from '../lib/noteLivePreview'
 import { NOTE_SLASH_COMMANDS, type NoteSlashCommandId } from '../lib/noteSlashMenu'
 import { cn } from '../lib/utils'
+import { Input } from './ui/input'
+import { WorkspaceIconButton } from './ui/document-workspace'
+import { ChevronDown, ChevronUp, Search, X } from './ui/icons'
 
 export type NoteEditorMode = 'live' | 'source'
 export type NoteVimMode = 'insert' | 'normal' | 'visual' | 'visualLine'
@@ -79,6 +97,9 @@ interface EditorProps {
   density?: 'default' | 'compact'
   background?: 'transparent' | 'inherit'
   className?: string
+  ariaLabel?: string
+  findToolbarContainerRef?: RefObject<HTMLDivElement | null>
+  findScrollContainerRef?: RefObject<HTMLDivElement | null>
   mode?: NoteEditorMode
   readOnly?: boolean
   onDirty: () => void
@@ -99,6 +120,7 @@ export interface NoteEditorHandle {
   flushPendingChanges: () => Promise<NoteEditorSnapshot>
   migrateIndentationToTabs: () => MarkdownIndentationMigrationResult
   focus: () => void
+  openFind: () => boolean
   hasFocusIntent: () => boolean
   blur: () => void
   jumpToOutlineIndex: (index: number) => void
@@ -108,6 +130,33 @@ export interface NoteEditorHandle {
     notePath?: string
     preserveFocus?: boolean
   }) => void
+}
+
+interface NoteFindMatchState {
+  current: number
+  total: number
+}
+
+function getNoteFindMatchState(view: EditorView): NoteFindMatchState {
+  const query = getSearchQuery(view.state)
+  if (!query.valid || !query.search) {
+    return { current: 0, total: 0 }
+  }
+
+  const selection = view.state.selection.main
+  let current = 0
+  let total = 0
+  const matches = query.getCursor(view.state)
+  while (true) {
+    const match = matches.next()
+    if (match.done) break
+    total += 1
+    if (selection.from === match.value.from && selection.to === match.value.to) {
+      current = total
+    }
+  }
+
+  return { current, total }
 }
 
 const VIM_ACTION_KEYS: Record<NoteVimKeyMapping['action'], string> = {
@@ -411,6 +460,11 @@ const editorTheme = EditorView.theme({
     backgroundColor: 'var(--note-editor-cursor) !important',
     color: 'var(--note-editor-cursor-foreground) !important'
   },
+  '.cm-searchMatch, .cm-searchMatch-selected': {
+    backgroundColor: 'var(--search-match-highlight)',
+    color: 'var(--search-match-highlight-foreground)',
+    fontWeight: '500'
+  },
   '&:not(.cm-focused) .cm-fat-cursor': {
     backgroundColor: 'transparent !important',
     color: 'transparent !important',
@@ -445,6 +499,9 @@ export const Editor = forwardRef<NoteEditorHandle, EditorProps>(function Editor(
     density = 'default',
     background = 'transparent',
     className,
+    ariaLabel,
+    findToolbarContainerRef,
+    findScrollContainerRef,
     mode = 'live',
     readOnly = false,
     onDirty,
@@ -475,7 +532,7 @@ export const Editor = forwardRef<NoteEditorHandle, EditorProps>(function Editor(
   const onPasteImageRef = useRef(onPasteImage)
   const onDropFileRef = useRef(onDropFile)
   const onOpenNoteLinkRef = useRef(onOpenNoteLink)
-  const vimEnabledRef = useRef(vimModeEnabled)
+  const vimEnabledRef = useRef(vimModeEnabled && !readOnly)
   const vimMappingsRef = useRef(vimKeyMappings)
   const readOnlyRef = useRef(readOnly)
   const modeRef = useRef(mode)
@@ -485,8 +542,51 @@ export const Editor = forwardRef<NoteEditorHandle, EditorProps>(function Editor(
   const modeCompartmentRef = useRef(new Compartment())
   const vimCompartmentRef = useRef(new Compartment())
   const readOnlyCompartmentRef = useRef(new Compartment())
+  const editableCompartmentRef = useRef(new Compartment())
   const [ready, setReady] = useState(false)
-  const [vimMode, setVimMode] = useState<NoteVimMode>(vimModeEnabled ? 'normal' : 'insert')
+  const [findOpen, setFindOpen] = useState(false)
+  const [findQuery, setFindQuery] = useState('')
+  const [findMatchState, setFindMatchState] = useState<NoteFindMatchState>({ current: 0, total: 0 })
+  const [vimMode, setVimMode] = useState<NoteVimMode>(
+    vimModeEnabled && !readOnly ? 'normal' : 'insert'
+  )
+  const findInputRef = useRef<HTMLInputElement | null>(null)
+  const findToolbarRef = useRef<HTMLDivElement | null>(null)
+  const findToolbarContainer = findToolbarContainerRef?.current
+
+  const revealFindSelection = useCallback(
+    (view: EditorView): void => {
+      const scrollContainer = findScrollContainerRef?.current
+      if (!scrollContainer) return
+
+      window.requestAnimationFrame(() => {
+        if (viewRef.current !== view) return
+
+        const selection = view.state.selection.main
+        if (selection.empty) return
+
+        const selectionStart = view.coordsAtPos(selection.from, 1)
+        const selectionEnd = view.coordsAtPos(selection.to, -1)
+        if (!selectionStart || !selectionEnd) return
+
+        const containerRect = scrollContainer.getBoundingClientRect()
+        const selectionTop = Math.min(selectionStart.top, selectionEnd.top)
+        const selectionBottom = Math.max(selectionStart.bottom, selectionEnd.bottom)
+        const visibleTop = Math.max(
+          containerRect.top + 8,
+          findToolbarRef.current?.getBoundingClientRect().bottom ?? containerRect.top + 8
+        )
+        const visibleBottom = containerRect.bottom - 8
+
+        if (selectionTop < visibleTop) {
+          scrollContainer.scrollTop += selectionTop - visibleTop
+        } else if (selectionBottom > visibleBottom) {
+          scrollContainer.scrollTop += selectionBottom - visibleBottom
+        }
+      })
+    },
+    [findScrollContainerRef]
+  )
 
   const noteResolver = useMemo(() => createNoteMentionResolver(notes), [notes])
   const notesRef = useRef(notes)
@@ -606,6 +706,7 @@ export const Editor = forwardRef<NoteEditorHandle, EditorProps>(function Editor(
       rectangularSelection(),
       crosshairCursor(),
       highlightActiveLine(),
+      search(),
       highlightSelectionMatches(),
       indentOnInput(),
       bracketMatching(),
@@ -623,7 +724,10 @@ export const Editor = forwardRef<NoteEditorHandle, EditorProps>(function Editor(
         { key: 'ArrowLeft', run: (view) => enterAdjacentMarkdownCodeBlock(view, 'left') },
         { key: 'ArrowRight', run: (view) => enterAdjacentMarkdownCodeBlock(view, 'right') },
         { key: 'Enter', run: insertMarkdownCodeFenceOnEnter },
-        { key: 'Shift-Enter', run: insertHardBreak },
+        {
+          key: getCodeMirrorKeybinding(LOCAL_KEYBOARD_SHORTCUTS.editorHardBreak),
+          run: insertHardBreak
+        },
         { key: 'Backspace', run: (view) => deleteMarkdownCodeBlock(view, 'backward') },
         { key: 'Delete', run: (view) => deleteMarkdownCodeBlock(view, 'forward') },
         indentWithTab,
@@ -631,8 +735,10 @@ export const Editor = forwardRef<NoteEditorHandle, EditorProps>(function Editor(
         ...historyKeymap,
         ...searchKeymap
       ]),
+      EditorView.contentAttributes.of(ariaLabel ? { 'aria-label': ariaLabel } : {}),
       modeCompartmentRef.current.of(getLivePreviewExtensions()),
       readOnlyCompartmentRef.current.of(EditorState.readOnly.of(readOnlyRef.current)),
+      editableCompartmentRef.current.of(EditorView.editable.of(!readOnlyRef.current)),
       editorTheme,
       EditorView.updateListener.of((update) => {
         if (update.docChanged) {
@@ -647,6 +753,15 @@ export const Editor = forwardRef<NoteEditorHandle, EditorProps>(function Editor(
               if (viewRef.current === update.view) insertTypedMarkdownCodeFencePair(update.view)
             })
           }
+        }
+        const nextSearchQuery = getSearchQuery(update.state)
+        const previousSearchQuery = getSearchQuery(update.startState)
+        if (
+          update.docChanged ||
+          update.selectionSet ||
+          !nextSearchQuery.eq(previousSearchQuery)
+        ) {
+          setFindMatchState(getNoteFindMatchState(update.view))
         }
         reportVimMode(update.view)
       }),
@@ -687,7 +802,7 @@ export const Editor = forwardRef<NoteEditorHandle, EditorProps>(function Editor(
         }
       })
     ]
-  }, [completionSource, getLivePreviewExtensions, reportVimMode])
+  }, [ariaLabel, completionSource, getLivePreviewExtensions, reportVimMode])
 
   const replaceDocument = useCallback(
     (content: string, preserveFocus = false): void => {
@@ -696,7 +811,7 @@ export const Editor = forwardRef<NoteEditorHandle, EditorProps>(function Editor(
         contentRef.current = content
         return
       }
-      const focused = preserveFocus && view.hasFocus
+      const focused = !readOnlyRef.current && preserveFocus && view.hasFocus
       suppressDirtyRef.current = true
       view.setState(EditorState.create({ doc: content, extensions: buildExtensions() }))
       contentRef.current = content
@@ -749,24 +864,30 @@ export const Editor = forwardRef<NoteEditorHandle, EditorProps>(function Editor(
 
   useEffect(() => {
     const view = viewRef.current
-    vimEnabledRef.current = vimModeEnabled
+    const vimEnabled = vimModeEnabled && !readOnly
+    vimEnabledRef.current = vimEnabled
     if (!view) return
     view.dispatch({
       effects: [
-        vimCompartmentRef.current.reconfigure(vimModeEnabled ? vim({ status: false }) : []),
+        vimCompartmentRef.current.reconfigure(vimEnabled ? vim({ status: false }) : []),
         modeCompartmentRef.current.reconfigure(getLivePreviewExtensions())
       ]
     })
     reportVimMode(view)
-  }, [getLivePreviewExtensions, reportVimMode, vimModeEnabled])
+  }, [getLivePreviewExtensions, readOnly, reportVimMode, vimModeEnabled])
 
   useEffect(() => {
     const view = viewRef.current
     readOnlyRef.current = readOnly
     if (!view) return
+    if (readOnly) {
+      hasFocusIntentRef.current = false
+      if (view.hasFocus) view.contentDOM.blur()
+    }
     view.dispatch({
       effects: [
         readOnlyCompartmentRef.current.reconfigure(EditorState.readOnly.of(readOnly)),
+        editableCompartmentRef.current.reconfigure(EditorView.editable.of(!readOnly)),
         modeCompartmentRef.current.reconfigure(getLivePreviewExtensions())
       ]
     })
@@ -838,9 +959,51 @@ export const Editor = forwardRef<NoteEditorHandle, EditorProps>(function Editor(
   }, [])
 
   const focus = useCallback((): void => {
+    if (readOnlyRef.current) return
     hasFocusIntentRef.current = true
     viewRef.current?.focus()
   }, [])
+
+  const openFind = useCallback((): boolean => {
+    if (!viewRef.current) return false
+    setFindOpen(true)
+    window.requestAnimationFrame(() => findInputRef.current?.focus())
+    return true
+  }, [])
+
+  const updateFindQuery = useCallback((value: string): void => {
+    setFindQuery(value)
+    const view = viewRef.current
+    if (!view) return
+    view.dispatch({
+      effects: setSearchQuery.of(
+        new SearchQuery({ search: value, caseSensitive: false, literal: true })
+      )
+    })
+    if (value && findNext(view)) revealFindSelection(view)
+    setFindMatchState(getNoteFindMatchState(view))
+  }, [revealFindSelection])
+
+  const closeFind = useCallback((): void => {
+    setFindOpen(false)
+    setFindQuery('')
+    setFindMatchState({ current: 0, total: 0 })
+    const view = viewRef.current
+    if (!view) return
+    view.dispatch({
+      effects: setSearchQuery.of(
+        new SearchQuery({ search: '', caseSensitive: false, literal: true })
+      )
+    })
+    view.focus()
+  }, [])
+
+  const navigateFind = useCallback((direction: 'next' | 'previous'): void => {
+    const view = viewRef.current
+    if (!view) return
+    const navigated = direction === 'next' ? findNext(view) : findPrevious(view)
+    if (navigated) revealFindSelection(view)
+  }, [revealFindSelection])
 
   const blur = useCallback((): void => {
     hasFocusIntentRef.current = false
@@ -852,7 +1015,7 @@ export const Editor = forwardRef<NoteEditorHandle, EditorProps>(function Editor(
 
   const jumpToOutlineIndex = useCallback((index: number): void => {
     const view = viewRef.current
-    if (!view) return
+    if (!view || view.state.readOnly) return
     const headings: number[] = []
     for (let lineNumber = 1; lineNumber <= view.state.doc.lines; lineNumber += 1) {
       const line = view.state.doc.line(lineNumber)
@@ -901,6 +1064,7 @@ export const Editor = forwardRef<NoteEditorHandle, EditorProps>(function Editor(
       flushPendingChanges,
       migrateIndentationToTabs,
       focus,
+      openFind,
       hasFocusIntent,
       blur,
       jumpToOutlineIndex,
@@ -912,6 +1076,7 @@ export const Editor = forwardRef<NoteEditorHandle, EditorProps>(function Editor(
       captureSnapshot,
       flushPendingChanges,
       focus,
+      openFind,
       hasFocusIntent,
       insertNoteLink,
       jumpToOutlineIndex,
@@ -920,10 +1085,71 @@ export const Editor = forwardRef<NoteEditorHandle, EditorProps>(function Editor(
     ]
   )
 
+  const findToolbar = findOpen ? (
+    <div
+      ref={findToolbarRef}
+      data-testid="note-find-bar"
+      className="pointer-events-auto absolute right-3 top-0 z-30 flex h-8 w-80 max-w-full items-center gap-1 rounded-md border border-border bg-panel px-1.5 shadow-sm"
+    >
+      <Search size={14} aria-hidden="true" className="ml-1 shrink-0 text-muted-foreground" />
+      <Input
+        ref={findInputRef}
+        value={findQuery}
+        onChange={(event) => updateFindQuery(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault()
+            navigateFind(event.shiftKey ? 'previous' : 'next')
+          } else if (event.key === 'Escape') {
+            event.preventDefault()
+            closeFind()
+          }
+        }}
+        variant="plain"
+        radius="control"
+        placeholder="Find in note"
+        aria-label="Find in note"
+        data-testid="note-find-input"
+        className="h-7 min-w-0 flex-1 px-1 text-xs focus-visible:bg-transparent focus-visible:outline-none focus-visible:ring-0"
+      />
+      <span
+        data-testid="note-find-count"
+        aria-label={`${findMatchState.current} of ${findMatchState.total} matches`}
+        aria-live="polite"
+        className="shrink-0 whitespace-nowrap px-1 text-[11px] tabular-nums text-muted-foreground"
+      >
+        {findMatchState.current} / {findMatchState.total}
+      </span>
+      <WorkspaceIconButton
+        aria-label="Find previous"
+        icon={<ChevronUp size={14} aria-hidden="true" />}
+        borderless
+        className="h-7 w-7"
+        disabled={findMatchState.total === 0}
+        onClick={() => navigateFind('previous')}
+      />
+      <WorkspaceIconButton
+        aria-label="Find next"
+        icon={<ChevronDown size={14} aria-hidden="true" />}
+        borderless
+        className="h-7 w-7"
+        disabled={findMatchState.total === 0}
+        onClick={() => navigateFind('next')}
+      />
+      <WorkspaceIconButton
+        aria-label="Close find"
+        icon={<X size={14} aria-hidden="true" />}
+        borderless
+        className="h-7 w-7"
+        onClick={closeFind}
+      />
+    </div>
+  ) : null
+
   return (
     <div
       data-testid="note-block-editor"
-      data-vim-mode={vimModeEnabled ? vimMode : undefined}
+      data-vim-mode={vimModeEnabled && !readOnly ? vimMode : undefined}
       data-editor-mode={mode}
       data-editor-read-only={readOnly ? 'true' : undefined}
       data-editor-ready={ready ? 'true' : 'false'}
@@ -934,13 +1160,15 @@ export const Editor = forwardRef<NoteEditorHandle, EditorProps>(function Editor(
         className
       )}
       onFocusCapture={() => {
-        hasFocusIntentRef.current = true
+        if (!readOnlyRef.current) hasFocusIntentRef.current = true
       }}
       onPointerDownCapture={() => {
-        hasFocusIntentRef.current = true
+        if (!readOnlyRef.current) hasFocusIntentRef.current = true
       }}
       onBlurCapture={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) hasFocusIntentRef.current = false
+        if (readOnlyRef.current || !event.currentTarget.contains(event.relatedTarget)) {
+          hasFocusIntentRef.current = false
+        }
       }}
     >
       <div
@@ -950,6 +1178,15 @@ export const Editor = forwardRef<NoteEditorHandle, EditorProps>(function Editor(
         data-mode={mode}
         className="h-full min-h-[10vh]"
       />
+      {findToolbar
+        ? findToolbarContainer
+          ? createPortal(findToolbar, findToolbarContainer)
+          : (
+              <div className="pointer-events-none sticky top-3 z-30 h-0">
+                {findToolbar}
+              </div>
+            )
+        : null}
     </div>
   )
 })

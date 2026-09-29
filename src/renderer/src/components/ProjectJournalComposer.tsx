@@ -3,7 +3,7 @@ import type { NoteListItem, NoteVimKeyMapping } from '../../../shared/types'
 import { Editor, type NoteEditorHandle } from './Editor'
 import { Button } from './ui/button'
 import type { NoteEditorSnapshot } from '../lib/noteEditorSession'
-import { COMMAND_ENTER_ARIA_KEYSHORTCUT, handleCommandEnterAction } from '../lib/formShortcuts'
+import { getCommandEnterAriaKeyshortcuts, handleCommandEnterAction } from '../lib/formShortcuts'
 
 export interface ProjectJournalEntry {
   id: string
@@ -121,7 +121,7 @@ export function ProjectJournalComposer({
           shape="pill"
           className="h-7"
           onClick={() => void handleSubmit()}
-          aria-keyshortcuts={COMMAND_ENTER_ARIA_KEYSHORTCUT}
+          aria-keyshortcuts={getCommandEnterAriaKeyshortcuts()}
           disabled={isSaving || !markdown.trim()}
           data-testid={submitTestId}
         >

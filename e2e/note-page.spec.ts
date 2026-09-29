@@ -319,6 +319,51 @@ async function getNoteScrollTop(page: Page): Promise<number> {
   })
 }
 
+async function getFindTargetMetrics(
+  page: Page,
+  lineText: string
+): Promise<{
+  activeLineText: string
+  isVisible: boolean
+  scrollTop: number
+}> {
+  return page.evaluate((expectedLineText) => {
+    const scrollContainer = document.querySelector<HTMLElement>(
+      '[data-testid="note-editor-scroll"]'
+    )
+    const editor = document.querySelector<HTMLElement>('[data-testid="note-block-editor"]')
+    const targetLine = Array.from(editor?.querySelectorAll<HTMLElement>('.cm-line') ?? []).find(
+      (line) => line.textContent?.includes(expectedLineText)
+    )
+    if (!scrollContainer || !targetLine) {
+      return {
+        activeLineText: '',
+        isVisible: false,
+        scrollTop: scrollContainer?.scrollTop ?? 0
+      }
+    }
+
+    const scrollRect = scrollContainer.getBoundingClientRect()
+    const lineRect = targetLine.getBoundingClientRect()
+
+    return {
+      activeLineText: targetLine.textContent ?? '',
+      isVisible: lineRect.top >= scrollRect.top && lineRect.bottom <= scrollRect.bottom,
+      scrollTop: scrollContainer.scrollTop
+    }
+  }, lineText)
+}
+
+async function expectActiveFindMatch(page: Page, counter: string, lineText: string): Promise<void> {
+  await expect(page.getByTestId('note-find-count')).toHaveText(counter)
+  await expect
+    .poll(async () => {
+      const metrics = await getFindTargetMetrics(page, lineText)
+      return metrics.activeLineText.includes(lineText) && metrics.isVisible
+    })
+    .toBe(true)
+}
+
 async function setNoteScrollTop(page: Page, scrollTop: number): Promise<void> {
   await page.evaluate((nextScrollTop) => {
     const scrollContainer = document.querySelector<HTMLElement>(
@@ -575,6 +620,61 @@ async function sampleEditorInstanceCounts(
 }
 
 test.describe('note page block editor switching', () => {
+  test('keeps find navigation visible in both editor modes and wraps through matches', async () => {
+    const paragraphs = Array.from({ length: 110 }, (_, index) => {
+      if (index === 32) return 'First needle result'
+      if (index === 64) return 'Second needle result'
+      if (index === 96) return 'Third needle result'
+      return `Filler paragraph ${index + 1}`
+    })
+    const vaultRoot = await createFixtureVault(`# Alpha\n\n${paragraphs.join('\n\n')}`)
+    const { electronApp, page } = await launchWithFixture(vaultRoot)
+
+    try {
+      await openNote(page, 'alpha.md')
+      const editor = page.getByTestId('note-block-editor')
+      const findInput = page.getByTestId('note-find-input')
+      const startOfDocumentShortcut =
+        process.platform === 'darwin' ? 'Meta+ArrowUp' : 'Control+Home'
+
+      for (const mode of ['live', 'source'] as const) {
+        await page.getByTestId(`note-editor-mode-tab:${mode}`).click()
+        await expect(editor).toHaveAttribute('data-editor-mode', mode)
+        await setNoteScrollTop(page, 0)
+        await expect.poll(() => getNoteScrollTop(page)).toBe(0)
+        await editor.locator('.cm-line').first().click()
+        await page.keyboard.press(startOfDocumentShortcut)
+
+        await pressAppShortcut(page, 'f')
+        await expect(findInput).toBeFocused()
+        await findInput.fill('needle')
+        await expectActiveFindMatch(page, '1 / 3', 'First needle result')
+        await expect.poll(() => getNoteScrollTop(page)).toBeGreaterThan(0)
+
+        await page.getByRole('button', { name: 'Find next' }).click()
+        await expectActiveFindMatch(page, '2 / 3', 'Second needle result')
+
+        await findInput.press('Enter')
+        await expectActiveFindMatch(page, '3 / 3', 'Third needle result')
+
+        await findInput.press('Enter')
+        await expectActiveFindMatch(page, '1 / 3', 'First needle result')
+
+        await findInput.press('Shift+Enter')
+        await expectActiveFindMatch(page, '3 / 3', 'Third needle result')
+
+        await page.getByRole('button', { name: 'Find previous' }).click()
+        await expectActiveFindMatch(page, '2 / 3', 'Second needle result')
+
+        await findInput.press('Escape')
+        await expect(page.getByTestId('note-find-bar')).toBeHidden()
+      }
+    } finally {
+      await electronApp.close()
+      await fs.rm(vaultRoot, { recursive: true, force: true })
+    }
+  })
+
   test('keeps the caret on a clicked heading character while revealing its source prefix', async () => {
     const vaultRoot = await createFixtureVault('# Alpha heading\n\nPlain paragraph')
     const { electronApp, page } = await launchWithFixture(vaultRoot)
@@ -887,6 +987,28 @@ test.describe('note page block editor switching', () => {
         return match ? Number(match[1]) : 1
       })
       expect(selectedCellAlpha).toBeLessThanOrEqual(0.3)
+
+      await firstCell.click()
+      await page.keyboard.press('Shift+l')
+      await expect(table.locator('[data-selected="true"]')).toHaveCount(2)
+      await expect
+        .poll(() =>
+          page.evaluate(
+            () => (document.activeElement as HTMLElement | null)?.dataset.tableColumn ?? null
+          )
+        )
+        .toBe('1')
+
+      await firstCell.click()
+      await page.keyboard.press(`${process.platform === 'darwin' ? 'Meta' : 'Control'}+ArrowRight`)
+      await expect(table.locator('[data-selected="true"]')).toHaveCount(1)
+      await expect
+        .poll(() =>
+          page.evaluate(
+            () => (document.activeElement as HTMLElement | null)?.dataset.tableColumn ?? null
+          )
+        )
+        .toBe('0')
 
       await page.keyboard.press('ControlOrMeta+c')
       await page.keyboard.press('Delete')
@@ -1493,7 +1615,17 @@ test.describe('note page block editor switching', () => {
       const alphaMenu = page.getByTestId('notebook-card-context-menu:alpha.md')
       await expect(alphaMenu).toBeVisible()
       await expect(alphaMenu.getByRole('menuitem', { name: 'New note', exact: true })).toBeVisible()
-      await expect(alphaMenu.getByRole('menuitem', { name: 'Rename', exact: true })).toBeVisible()
+      const renameItem = alphaMenu.getByRole('menuitem', { name: 'Rename', exact: true })
+      await expect(renameItem).toBeVisible()
+      const primaryColor = await page.evaluate(() => {
+        const probe = document.createElement('span')
+        probe.className = 'text-primary'
+        document.body.append(probe)
+        const color = getComputedStyle(probe).color
+        probe.remove()
+        return color
+      })
+      await expect(renameItem.locator('svg')).toHaveCSS('color', primaryColor)
       await expect(alphaCard.getByRole('button', { name: 'Open alpha' })).toHaveAttribute(
         'aria-pressed',
         'true'

@@ -104,6 +104,8 @@ export const IPC_CHANNELS = {
   importAttachmentFromBuffer: 'attachments:import-from-buffer',
   settingsGet: 'settings:get',
   settingsUpdate: 'settings:update',
+  keyboardShortcutsGet: 'keyboard-shortcuts:get',
+  keyboardShortcutsUpdate: 'keyboard-shortcuts:update',
   credentialStatus: 'credentials:status',
   credentialSet: 'credentials:set',
   credentialDelete: 'credentials:delete',

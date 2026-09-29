@@ -1,4 +1,11 @@
-import type { NoteListItem, Project, ProjectIconStyle } from '../../../shared/types'
+import type {
+  NoteListItem,
+  NoteTreeExcalidrawFile,
+  Project,
+  ProjectIconStyle,
+  ResourceRef
+} from '../../../shared/types'
+import { stripNotebookFileExtension } from '../../../shared/excalidrawFile'
 import { stripNoteExtension } from '../../../shared/noteDocument'
 import {
   createSearchTextIndex,
@@ -11,6 +18,13 @@ import {
 import { getCommandPaletteFolderBreadcrumbs } from './commandPaletteNoteRows'
 
 export type CommandPaletteSearchMode = 'name' | 'body'
+export type CommandPaletteSearchKind = 'note' | 'drawing' | 'project' | 'resource'
+
+export interface ParsedCommandPaletteSearchInput {
+  mode: CommandPaletteSearchMode
+  query: string
+  preferredKind?: CommandPaletteSearchKind
+}
 
 export type CommandPaletteMatchRange = SearchMatchRange
 
@@ -23,7 +37,7 @@ export interface CommandPaletteSearchHighlights {
 
 export interface CommandPaletteSearchResult {
   id: string
-  kind: 'note' | 'project'
+  kind: CommandPaletteSearchKind
   title: string
   subtitle: string
   value: string
@@ -95,15 +109,329 @@ export interface CommandPaletteProjectSearchIndex {
   entries: readonly IndexedProject[]
 }
 
+interface IndexedDrawing {
+  drawing: NoteTreeExcalidrawFile
+  title: IndexedText
+  fileName: IndexedText
+  description: IndexedText
+  tags: IndexedText
+  path: IndexedText
+  pathSegments: IndexedText
+  pathSegmentKeywords: readonly string[]
+}
+
+interface IndexedResource {
+  resource: ResourceRef
+  title: IndexedText
+  canonicalUri: IndexedText
+  details: IndexedText
+  labels: IndexedText
+  labelValues: readonly string[]
+}
+
+export interface CommandPaletteSearchIndex {
+  notes: CommandPaletteNoteSearchIndex
+  projects: CommandPaletteProjectSearchIndex
+  drawings: readonly IndexedDrawing[]
+  resources: readonly IndexedResource[]
+}
+
+interface RankedPaletteResult {
+  result: CommandPaletteSearchResult
+  score: number
+  updatedAt: string
+}
+
 type SearchFuzzyProfile = 'command' | 'document'
 
 const SEARCH_TOKEN_SEPARATOR = /[\s/_.-]+/
+
+const TYPE_CUE_ALIASES: Readonly<Record<string, CommandPaletteSearchKind>> = {
+  note: 'note',
+  notes: 'note',
+  project: 'project',
+  projects: 'project',
+  proj: 'project',
+  drawing: 'drawing',
+  drawings: 'drawing',
+  draw: 'drawing',
+  sketch: 'drawing',
+  resource: 'resource',
+  resources: 'resource',
+  res: 'resource',
+  ref: 'resource',
+  reference: 'resource',
+  references: 'resource'
+}
 
 export function tokenizeCommandPaletteQuery(query: string): string[] {
   return normalizeSearchText(query)
     .split(SEARCH_TOKEN_SEPARATOR)
     .map((term) => term.trim())
     .filter(Boolean)
+}
+
+export function parseCommandPaletteSearchInput(input: string): ParsedCommandPaletteSearchInput {
+  const trimmedInput = input.trim()
+  if (!trimmedInput) {
+    return { mode: 'name', query: '' }
+  }
+
+  const firstWhitespaceIndex = trimmedInput.search(/\s/)
+  const firstToken =
+    firstWhitespaceIndex < 0 ? trimmedInput : trimmedInput.slice(0, firstWhitespaceIndex)
+  const preferredKind = TYPE_CUE_ALIASES[normalizeSearchText(firstToken)]
+  const remainingInput = preferredKind
+    ? firstWhitespaceIndex < 0
+      ? ''
+      : trimmedInput.slice(firstWhitespaceIndex).trim()
+    : trimmedInput
+  const isBodySearch = remainingInput.startsWith('@')
+
+  return {
+    mode: isBodySearch ? 'body' : 'name',
+    query: isBodySearch ? remainingInput.slice(1).trim() : remainingInput,
+    ...(preferredKind ? { preferredKind } : {})
+  }
+}
+
+export function createCommandPaletteSearchIndex(
+  input: {
+    notes: readonly NoteListItem[]
+    projects: readonly Project[]
+    drawings: readonly NoteTreeExcalidrawFile[]
+    resources: readonly ResourceRef[]
+  },
+  noteIndex?: CommandPaletteNoteSearchIndex
+): CommandPaletteSearchIndex {
+  return {
+    notes: noteIndex ?? createCommandPaletteNoteSearchIndex(input.notes),
+    projects: createCommandPaletteProjectSearchIndex(input.projects),
+    drawings: input.drawings.map((drawing) => {
+      const title = drawing.metadata?.title || stripNotebookFileExtension(drawing.name)
+      const pathSegmentKeywords = getSearchPathSegments(drawing.relPath)
+      return {
+        drawing,
+        title: indexText(title),
+        fileName: indexText(drawing.name),
+        description: indexText(drawing.metadata?.description ?? ''),
+        tags: indexText((drawing.metadata?.tags ?? []).join(' ')),
+        path: indexText(drawing.relPath),
+        pathSegments: indexText(pathSegmentKeywords.join(' ')),
+        pathSegmentKeywords
+      }
+    }),
+    resources: input.resources.map((resource) => {
+      const labelValues = (resource.labels ?? []).map(({ value }) => value)
+      return {
+        resource,
+        title: indexText(resource.title),
+        canonicalUri: indexText(resource.canonicalUri),
+        details: indexText(`${resource.kind} ${resource.provider}`),
+        labels: indexText(labelValues.join(' ')),
+        labelValues
+      }
+    })
+  }
+}
+
+export function searchCommandPalette(
+  index: CommandPaletteSearchIndex,
+  input: string,
+  limit = 20
+): CommandPaletteSearchResult[] {
+  const parsedInput = parseCommandPaletteSearchInput(input)
+  const terms = tokenizeCommandPaletteQuery(parsedInput.query)
+  if (limit <= 0 || (terms.length === 0 && !parsedInput.preferredKind)) {
+    return []
+  }
+
+  const rankedResults: RankedPaletteResult[] = []
+  const addResult = (
+    kind: CommandPaletteSearchKind,
+    updatedAt: string,
+    fields: readonly WeightedIndexedText[],
+    result: CommandPaletteSearchResult
+  ): void => {
+    const score = terms.length === 0 ? 0 : scoreSearchDocument(terms, fields, 'document')
+    if (terms.length > 0 && score === 0) {
+      return
+    }
+    rankedResults.push({
+      result,
+      score: score * (parsedInput.preferredKind === kind ? 1.35 : 1),
+      updatedAt
+    })
+  }
+
+  for (const entry of index.notes.entries) {
+    const title = entry.title.text
+    const fields =
+      parsedInput.mode === 'body'
+        ? [{ field: entry.body, weight: 7 }]
+        : [
+            { field: entry.title, weight: 7 },
+            { field: entry.fileName, weight: 6 },
+            { field: entry.aliases, weight: 5 },
+            { field: entry.pathSegments, weight: 4 },
+            { field: entry.relPath, weight: 3 }
+          ]
+    const snippet =
+      parsedInput.mode === 'body'
+        ? createCommandPaletteBodyExcerpt(entry.body.text, parsedInput.query)
+        : null
+    addResult('note', entry.note.updatedAt, fields, {
+      id: `note:${entry.note.relPath}`,
+      kind: 'note',
+      title,
+      subtitle: entry.note.relPath,
+      value: `note:${entry.note.relPath}`,
+      keywords: [
+        title,
+        entry.fileName.text,
+        entry.note.relPath,
+        ...(entry.note.mentionTargets ?? []),
+        ...entry.pathSegmentKeywords,
+        ...(parsedInput.mode === 'body' && entry.body.text ? [entry.body.text] : [])
+      ],
+      tags: entry.note.tags,
+      updatedAt: entry.note.updatedAt,
+      searchMode: parsedInput.mode,
+      snippet: snippet?.text,
+      highlights: createHighlights({
+        title: collectMatchRanges(entry.title, terms),
+        folders: entry.folderFields.map((field) => collectMatchRanges(field, terms)),
+        excerpt: snippet?.highlights
+      })
+    })
+  }
+
+  if (parsedInput.mode === 'name') {
+    for (const entry of index.projects.entries) {
+      const project = entry.project
+      addResult(
+        'project',
+        project.updatedAt,
+        [
+          { field: entry.name, weight: 7 },
+          { field: entry.folderPath, weight: 4 },
+          { field: entry.pathSegments, weight: 4 },
+          { field: entry.summary, weight: 3 }
+        ].filter(({ field }) => field.searchable.length > 0),
+        {
+          id: `project:${project.id}`,
+          kind: 'project',
+          title: entry.name.text,
+          subtitle: project.summary || 'Project',
+          value: `project:${project.id}`,
+          icon: project.icon,
+          keywords: [
+            entry.name.text,
+            entry.summary.text,
+            entry.folderPath.text,
+            ...entry.pathSegmentKeywords
+          ],
+          updatedAt: project.updatedAt,
+          searchMode: 'name',
+          highlights: createHighlights({
+            title: collectMatchRanges(entry.name, terms),
+            subtitle: collectMatchRanges(entry.summary, terms)
+          })
+        }
+      )
+    }
+
+    for (const entry of index.drawings) {
+      const drawing = entry.drawing
+      const tags = drawing.metadata?.tags ?? []
+      addResult(
+        'drawing',
+        drawing.updatedAt,
+        [
+          { field: entry.title, weight: 7 },
+          { field: entry.fileName, weight: 6 },
+          { field: entry.tags, weight: 5 },
+          { field: entry.description, weight: 4 },
+          { field: entry.pathSegments, weight: 4 },
+          { field: entry.path, weight: 3 }
+        ],
+        {
+          id: `drawing:${drawing.relPath}`,
+          kind: 'drawing',
+          title: entry.title.text,
+          subtitle: drawing.relPath,
+          value: `drawing:${drawing.relPath}`,
+          keywords: [
+            entry.title.text,
+            entry.fileName.text,
+            drawing.relPath,
+            entry.description.text,
+            ...tags,
+            ...entry.pathSegmentKeywords
+          ],
+          tags,
+          updatedAt: drawing.updatedAt,
+          searchMode: 'name',
+          highlights: createHighlights({
+            title: collectMatchRanges(entry.title, terms),
+            subtitle: collectMatchRanges(entry.path, terms)
+          })
+        }
+      )
+    }
+
+    for (const entry of index.resources) {
+      const resource = entry.resource
+      addResult(
+        'resource',
+        resource.updatedAt,
+        [
+          { field: entry.title, weight: 7 },
+          { field: entry.canonicalUri, weight: 6 },
+          { field: entry.labels, weight: 5 },
+          { field: entry.details, weight: 4 }
+        ],
+        {
+          id: `resource:${resource.id}`,
+          kind: 'resource',
+          title: resource.title,
+          subtitle: resource.canonicalUri,
+          value: `resource:${resource.id}`,
+          keywords: [
+            resource.title,
+            resource.canonicalUri,
+            resource.kind,
+            resource.provider,
+            ...entry.labelValues
+          ],
+          tags: [...entry.labelValues],
+          updatedAt: resource.updatedAt,
+          searchMode: 'name',
+          highlights: createHighlights({
+            title: collectMatchRanges(entry.title, terms),
+            subtitle: collectMatchRanges(entry.canonicalUri, terms)
+          })
+        }
+      )
+    }
+  }
+
+  rankedResults.sort((left, right) => {
+    if (right.score !== left.score) {
+      return right.score - left.score
+    }
+    const updatedOrder = right.updatedAt.localeCompare(left.updatedAt)
+    return updatedOrder || left.result.title.localeCompare(right.result.title)
+  })
+
+  const resultLimit = terms.length === 0 && parsedInput.preferredKind ? Math.min(limit, 10) : limit
+  return rankedResults
+    .filter(
+      ({ result }) =>
+        !parsedInput.preferredKind || result.kind === parsedInput.preferredKind || terms.length > 0
+    )
+    .slice(0, resultLimit)
+    .map(({ result }) => result)
 }
 
 export function createCommandPaletteCommandSearchIndex<T extends CommandPaletteCommandSearchItem>(

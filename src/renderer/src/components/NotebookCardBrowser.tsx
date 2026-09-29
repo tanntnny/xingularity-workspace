@@ -457,6 +457,7 @@ function NotebookCard({
               id: 'rename',
               label: 'Rename',
               icon: <Pencil aria-hidden="true" />,
+              accentIcon: true,
               onSelect: startRename
             }
           ]

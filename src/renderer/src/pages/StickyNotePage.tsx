@@ -17,6 +17,7 @@ import {
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import { Maximize, Palette, Plus, RefreshCw, Trash2 } from '../components/ui/icons'
+import { Editor, type NoteEditorHandle } from '../components/Editor'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,8 +27,6 @@ import {
 } from '../components/ui'
 import {
   STICKY_NOTE_COLORS,
-  STICKY_NOTE_FONT_SIZE,
-  STICKY_NOTE_FONT_WEIGHT,
   STICKY_NOTE_MAX_SIZE,
   STICKY_NOTE_MIN_HEIGHT,
   STICKY_NOTE_MIN_WIDTH
@@ -61,12 +60,12 @@ const STICKY_NOTE_SURFACES: Record<
   StickyNoteColor,
   { background: string; border: string; foreground: string }
 > = {
-  yellow: { background: '#fef3c7', border: '#f59e0b', foreground: '#713f12' },
-  pink: { background: '#fce7f3', border: '#ec4899', foreground: '#831843' },
-  blue: { background: '#dbeafe', border: '#3b82f6', foreground: '#1e3a8a' },
-  green: { background: '#dcfce7', border: '#22c55e', foreground: '#14532d' },
-  orange: { background: '#ffedd5', border: '#f97316', foreground: '#7c2d12' },
-  purple: { background: '#f3e8ff', border: '#a855f7', foreground: '#581c87' }
+  yellow: { background: '#ffdf64', border: '#f59e0b', foreground: '#111111' },
+  pink: { background: '#f58fbd', border: '#ec4899', foreground: '#111111' },
+  blue: { background: '#91c4f3', border: '#3b82f6', foreground: '#111111' },
+  green: { background: '#9ee5a7', border: '#22c55e', foreground: '#111111' },
+  orange: { background: '#ffb96f', border: '#f97316', foreground: '#111111' },
+  purple: { background: '#d09ae9', border: '#a855f7', foreground: '#111111' }
 }
 
 const STICKY_NOTE_COLOR_LABELS: Record<StickyNoteColor, string> = {
@@ -84,6 +83,15 @@ function createStickyNoteId(): string {
   }
 
   return `sticky-note:${Date.now()}-${Math.random().toString(36).slice(2)}`
+}
+
+function getStickyNoteRotation(noteId: string): number {
+  let hash = 0
+  for (const character of noteId) {
+    hash = (hash * 31 + character.charCodeAt(0)) | 0
+  }
+
+  return ((hash >>> 0) % 51) / 10 - 2.5
 }
 
 function toViewport(viewport: Viewport): StickyNoteBoardState['viewport'] {
@@ -114,19 +122,20 @@ const StickyNoteCard = memo(function StickyNoteCard(
 })
 
 function StickyNoteCardContent({ data, selected }: NodeProps<StickyNoteNode>): ReactElement {
-  const textareaRef = useRef<HTMLTextAreaElement | null>(null)
-  const [draftText, setDraftText] = useState(data.note.text)
+  const editorRef = useRef<NoteEditorHandle | null>(null)
   const draftTextRef = useRef(data.note.text)
   const lastSyncedTextRef = useRef(data.note.text)
   const noteId = data.note.id
+  const rotation = getStickyNoteRotation(noteId)
+  const onTextDraftChange = data.onTextDraftChange
   const onTextDraftFlush = data.onTextDraftFlush
   const surface = STICKY_NOTE_SURFACES[data.note.color]
 
   useEffect(() => {
-    if (selected && !draftText && textareaRef.current) {
-      textareaRef.current.focus()
-    }
-  }, [draftText, selected])
+    if (!selected || data.note.text) return
+    const frame = window.requestAnimationFrame(() => editorRef.current?.focus())
+    return () => window.cancelAnimationFrame(frame)
+  }, [data.note.text, selected])
 
   useEffect(() => {
     const externalText = data.note.text
@@ -143,22 +152,14 @@ function StickyNoteCardContent({ data, selected }: NodeProps<StickyNoteNode>): R
 
     draftTextRef.current = externalText
     lastSyncedTextRef.current = externalText
-    // Mirror external board changes without remounting the focused editor.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setDraftText(externalText)
   }, [data.note.text])
 
   useEffect(() => {
     return () => {
+      void editorRef.current?.flushPendingChanges()
       onTextDraftFlush(noteId, draftTextRef.current)
     }
   }, [noteId, onTextDraftFlush])
-
-  const handleTextChange = (text: string): void => {
-    draftTextRef.current = text
-    setDraftText(text)
-    data.onTextDraftChange(noteId, text)
-  }
 
   return (
     <>
@@ -170,43 +171,62 @@ function StickyNoteCardContent({ data, selected }: NodeProps<StickyNoteNode>): R
         maxHeight={STICKY_NOTE_MAX_SIZE}
         color={surface.border}
         handleStyle={{ width: 10, height: 10 }}
+        lineClassName="sticky-note-resize-edge"
         lineStyle={{ borderWidth: 1 }}
         onResizeEnd={(_event, params) => data.onResizeEnd(data.note.id, params)}
       />
       <div
         data-testid={`sticky-note:${data.note.id}`}
         data-color={data.note.color}
-        className={`sticky-note-card relative flex h-full w-full cursor-grab flex-col overflow-hidden rounded-none border-0 shadow-sm transition-shadow active:cursor-grabbing ${selected ? 'shadow-[0_0_0_2px_var(--ring)]' : ''}`}
+        className={`sticky-note-card relative flex h-full w-full cursor-grab flex-col overflow-hidden rounded-xl border-0 text-black shadow-sm transition-shadow active:cursor-grabbing ${selected ? 'shadow-[0_0_0_2px_var(--ring)]' : ''}`}
         style={{
           backgroundColor: surface.background,
-          color: surface.foreground
+          color: surface.foreground,
+          transform: `rotate(${rotation}deg)`
         }}
         onClick={() => data.onSelect(data.note.id)}
       >
         <div
-          data-testid={`sticky-note-drag-handle:${data.note.id}`}
-          aria-label="Move sticky note"
-          className="sticky-note-drag-handle h-6 shrink-0 cursor-grab"
-        />
-        <textarea
-          ref={textareaRef}
-          value={draftText}
-          aria-label="Sticky note text"
-          placeholder="Type a note…"
-          className="block min-h-0 flex-1 cursor-text resize-none border-0 bg-transparent px-5 pb-4 pt-1 outline-none placeholder:opacity-60"
-          style={{
-            fontSize: STICKY_NOTE_FONT_SIZE,
-            fontWeight: STICKY_NOTE_FONT_WEIGHT,
-            lineHeight: 1.22
-          }}
-          onChange={(event) => handleTextChange(event.target.value)}
-          onBlur={() => onTextDraftFlush(noteId, draftTextRef.current)}
-          onClick={(event) => {
-            event.stopPropagation()
-            data.onSelect(data.note.id)
-          }}
+          className="h-full min-h-0 flex-1"
           onKeyDown={(event) => event.stopPropagation()}
-        />
+          onBlurCapture={(event) => {
+            if (
+              event.relatedTarget instanceof Node &&
+              event.currentTarget.contains(event.relatedTarget)
+            ) {
+              return
+            }
+
+            const editor = editorRef.current
+            if (!editor) {
+              onTextDraftFlush(noteId, draftTextRef.current)
+              return
+            }
+
+            void editor.flushPendingChanges().then(({ content }) => {
+              draftTextRef.current = content
+              onTextDraftFlush(noteId, content)
+            })
+          }}
+        >
+          <Editor
+            ref={editorRef}
+            ariaLabel="Sticky note text"
+            className="sticky-note-markdown-editor"
+            initialContent={data.note.text}
+            density="compact"
+            onDirty={() => undefined}
+            onSnapshotChange={({ content }) => {
+              draftTextRef.current = content
+              onTextDraftChange(noteId, content)
+            }}
+            onDropFile={async () => null}
+            onPasteImage={async () => null}
+            notes={[]}
+            vimModeEnabled={false}
+            vimKeyMappings={[]}
+          />
+        </div>
       </div>
     </>
   )
@@ -596,11 +616,11 @@ function StickyNoteCanvas({
   )
 
   return (
-    <main data-testid="sticky-note-page" className="h-full min-h-0 w-full p-2">
+    <div data-testid="sticky-note-page" className="h-full min-h-0 w-full">
       <div
         ref={surfaceRef}
         data-testid="sticky-note-board"
-        className="sticky-note-board relative h-full min-h-0 w-full overflow-hidden rounded-[var(--radius-surface)] border border-border bg-workspace"
+        className="sticky-note-board relative h-full min-h-0 w-full overflow-hidden bg-workspace"
       >
         <div
           className="absolute left-4 top-4 z-20 flex items-center gap-1 rounded-[var(--radius-button-pill)] border border-border bg-card/95 p-1 shadow-sm"
@@ -709,6 +729,6 @@ function StickyNoteCanvas({
           </div>
         ) : null}
       </div>
-    </main>
+    </div>
   )
 }

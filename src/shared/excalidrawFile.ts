@@ -151,6 +151,35 @@ export function parseStoredExcalidrawFileDocument(raw: string): StoredExcalidraw
   }
 }
 
+export function parseStoredExcalidrawMetadata(
+  raw: string
+): Pick<ExcalidrawMetadata, 'title' | 'description' | 'tags'> | undefined {
+  if (!raw.trim()) {
+    return undefined
+  }
+
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw) as unknown
+  } catch {
+    return undefined
+  }
+  if (!isRecord(parsed) || !isRecord(parsed.metadata)) {
+    return undefined
+  }
+
+  const metadata = normalizeExcalidrawMetadata(parsed.metadata as ExcalidrawMetadata)
+  if (!metadata.title && !metadata.description && !metadata.tags?.length) {
+    return undefined
+  }
+
+  return {
+    ...(metadata.title ? { title: metadata.title } : {}),
+    ...(metadata.description ? { description: metadata.description } : {}),
+    ...(metadata.tags?.length ? { tags: metadata.tags } : {})
+  }
+}
+
 export function serializeStoredExcalidrawFileDocument(
   document: StoredExcalidrawFileDocument
 ): string {

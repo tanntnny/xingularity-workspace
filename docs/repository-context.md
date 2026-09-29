@@ -129,6 +129,9 @@ repository.
   note draft loss audit, lifecycle barriers, recovery, and regression coverage
 - [performance-review.md](performance-review.md): performance findings,
   historical renderer measurements, and the current remediation policy
+- [notebook-memory-profile.md](notebook-memory-profile.md): renderer OOM root
+  cause, before/after heap measurements, callback/index ownership, and the
+  focused Playwright memory regression
 - [performance-audit-log.md](performance-audit-log.md): append-only measured
   runs from the Electron performance audit harness
 - [more-feature-backlog/README.md](more-feature-backlog/README.md): tracked

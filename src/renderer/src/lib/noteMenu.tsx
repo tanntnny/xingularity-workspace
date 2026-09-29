@@ -23,6 +23,7 @@ export function getNoteMenuGroups(
       id: 'rename',
       label: 'Rename',
       icon: <Pencil aria-hidden="true" />,
+      accentIcon: true,
       onSelect: actions.onRename
     })
   }

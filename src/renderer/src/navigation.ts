@@ -1,5 +1,4 @@
 export type AppPage =
-  | 'capture'
   | 'stickyNote'
   | 'knowledge'
   | 'notes'
@@ -14,7 +13,6 @@ export type AppPage =
   | 'settings'
 
 export const ALL_APP_PAGES: AppPage[] = [
-  'capture',
   'stickyNote',
   'knowledge',
   'notes',

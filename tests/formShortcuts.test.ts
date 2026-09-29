@@ -2,9 +2,14 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   handleCommandEnterAction,
   handleCommandEnterSubmit,
+  getCommandEnterAriaKeyshortcuts,
   isCommandEnterShortcut,
   type CommandEnterKeyState
 } from '../src/renderer/src/lib/formShortcuts'
+import { getKeyboardPlatform, isMacKeyboardPlatform } from '../src/shared/keyboardShortcuts'
+
+const runtimePlatform = getKeyboardPlatform()
+const runtimeUsesMeta = isMacKeyboardPlatform(runtimePlatform)
 
 const keyState = (overrides: Partial<CommandEnterKeyState> = {}): CommandEnterKeyState => ({
   key: 'Enter',
@@ -24,20 +29,40 @@ const keyboardEvent = (overrides: Partial<CommandEnterKeyState> = {}): Record<st
 })
 
 describe('form keyboard shortcuts', () => {
-  it('recognizes Command and Control Enter without consuming modified variants', () => {
-    expect(isCommandEnterShortcut(keyState({ metaKey: true }))).toBe(true)
-    expect(isCommandEnterShortcut(keyState({ ctrlKey: true }))).toBe(true)
+  it('recognizes only the platform primary modifier and Enter without consuming modified variants', () => {
+    expect(isCommandEnterShortcut(keyState({ metaKey: true, platform: 'darwin' }))).toBe(true)
+    expect(isCommandEnterShortcut(keyState({ ctrlKey: true, platform: 'win32' }))).toBe(true)
+    expect(isCommandEnterShortcut(keyState({ ctrlKey: true, platform: 'darwin' }))).toBe(false)
+    expect(isCommandEnterShortcut(keyState({ metaKey: true, platform: 'win32' }))).toBe(false)
     expect(isCommandEnterShortcut(keyState())).toBe(false)
-    expect(isCommandEnterShortcut(keyState({ metaKey: true, shiftKey: true }))).toBe(false)
-    expect(isCommandEnterShortcut(keyState({ ctrlKey: true, altKey: true }))).toBe(false)
-    expect(isCommandEnterShortcut(keyState({ metaKey: true, isComposing: true }))).toBe(false)
+    expect(
+      isCommandEnterShortcut(keyState({ key: 'Escape', ctrlKey: true, platform: 'win32' }))
+    ).toBe(false)
+    expect(
+      isCommandEnterShortcut(keyState({ metaKey: true, shiftKey: true, platform: 'darwin' }))
+    ).toBe(false)
+    expect(
+      isCommandEnterShortcut(keyState({ ctrlKey: true, altKey: true, platform: 'win32' }))
+    ).toBe(false)
+    expect(
+      isCommandEnterShortcut(keyState({ metaKey: true, isComposing: true, platform: 'darwin' }))
+    ).toBe(false)
+  })
+
+  it('announces the platform-specific submit shortcut', () => {
+    expect(getCommandEnterAriaKeyshortcuts('darwin')).toBe('Meta+Enter')
+    expect(getCommandEnterAriaKeyshortcuts('win32')).toBe('Control+Enter')
   })
 
   it('submits a form through its enabled submitter', () => {
     const submitter = { disabled: false }
     const requestSubmit = vi.fn()
     const event = {
-      ...keyboardEvent({ metaKey: true }),
+      ...keyboardEvent({
+        metaKey: runtimeUsesMeta,
+        ctrlKey: !runtimeUsesMeta,
+        platform: runtimePlatform
+      }),
       currentTarget: {
         querySelectorAll: () => [submitter],
         querySelector: () => submitter,
@@ -56,7 +81,11 @@ describe('form keyboard shortcuts', () => {
     const submitter = { disabled: true }
     const requestSubmit = vi.fn()
     const event = {
-      ...keyboardEvent({ ctrlKey: true }),
+      ...keyboardEvent({
+        metaKey: runtimeUsesMeta,
+        ctrlKey: !runtimeUsesMeta,
+        platform: runtimePlatform
+      }),
       currentTarget: {
         querySelectorAll: () => [submitter],
         querySelector: () => submitter,
@@ -73,7 +102,11 @@ describe('form keyboard shortcuts', () => {
 
   it('runs an action for a non-form editor surface', () => {
     const action = vi.fn()
-    const event = keyboardEvent({ metaKey: true }) as unknown as React.KeyboardEvent<HTMLElement>
+    const event = keyboardEvent({
+      metaKey: runtimeUsesMeta,
+      ctrlKey: !runtimeUsesMeta,
+      platform: runtimePlatform
+    }) as unknown as React.KeyboardEvent<HTMLElement>
 
     handleCommandEnterAction(event, action)
 

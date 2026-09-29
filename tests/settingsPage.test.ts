@@ -45,6 +45,11 @@ const settingsProps = {
   mistralApiKeyConfigured: false,
   editorVimModeEnabled: false,
   editorVimKeyMappings: [],
+  keyboardShortcutOverrides: {},
+  keyboardShortcutPlatform: 'darwin',
+  keyboardShortcutError: null,
+  onUpdateKeyboardShortcutOverrides: async () => undefined,
+  onTabChange: () => undefined,
   vaultLocation: '/Users/demo/Vault',
   savedVaultCount: 1,
   onSaveProfile: () => undefined,
@@ -182,5 +187,23 @@ describe('settings page structure', () => {
     expect(developerMarkup).toContain('settings-python-runtime-heading')
     expect(developerMarkup).toContain('settings-conda-executable-status')
     expect(developerMarkup).toContain('settings-open-design-audit')
+  })
+
+  it('provides a searchable keyboard shortcut catalog and remapping controls', () => {
+    const markup = renderToStaticMarkup(
+      createElement(SettingsPage, {
+        ...settingsProps,
+        initialTab: 'keyboard'
+      })
+    )
+
+    expect(markup).toContain('id="settings-tab-panel-keyboard"')
+    expect(markup).toContain('data-testid="keyboard-shortcuts-search"')
+    expect(markup).toContain('data-testid="keyboard-shortcut-record-quickSwitcher"')
+    expect(markup).toContain('Editor and widget shortcuts')
+    expect(markup).toContain('data-testid="keyboard-local-shortcut-editor-indent"')
+    expect(markup).toContain('data-testid="keyboard-local-shortcut-table-next"')
+    expect(markup).toContain('data-testid="keyboard-local-shortcut-submit"')
+    expect(markup).toContain('Changes apply across all vaults')
   })
 })

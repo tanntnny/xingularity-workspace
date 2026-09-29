@@ -21,7 +21,6 @@ interface TopBarProps {
 }
 
 const PAGE_LABELS: Record<AppPage, string> = {
-  capture: 'Capture',
   stickyNote: 'Sticky Note',
   knowledge: 'Knowledge',
   notes: 'Notebooks',

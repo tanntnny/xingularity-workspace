@@ -46,6 +46,7 @@ import {
   type MarkdownTableModel,
   type MarkdownTableRange
 } from '../lib/noteMarkdownTable'
+import { LOCAL_KEYBOARD_SHORTCUTS } from '../../../shared/keyboardShortcuts'
 
 export interface MarkdownTableViewProps {
   table: MarkdownTableModel
@@ -307,28 +308,38 @@ export function MarkdownTableView({
     (event: KeyboardEvent<CellElement>, position: MarkdownTableCellPosition): void => {
       const isEditing = editingCellRef.current && samePosition(editingCellRef.current, position)
       if (isEditing) {
-        if (event.key === 'Escape') {
+        if (event.key === LOCAL_KEYBOARD_SHORTCUTS.tableExitCell.code) {
           event.preventDefault()
           finishEditing(true)
-        } else if (event.key === 'Enter' && !event.shiftKey) {
+        } else if (
+          event.key === LOCAL_KEYBOARD_SHORTCUTS.tableEditCell.code &&
+          !event.shiftKey &&
+          !event.metaKey &&
+          !event.ctrlKey &&
+          !event.altKey
+        ) {
           event.preventDefault()
           finishEditing(true)
         }
         return
       }
 
-      const movement: Record<string, [number, number]> = {
-        ArrowLeft: [0, -1],
-        ArrowRight: [0, 1],
-        ArrowUp: [-1, 0],
-        ArrowDown: [1, 0],
-        h: [0, -1],
-        j: [1, 0],
-        k: [-1, 0],
-        l: [0, 1]
+      if (event.metaKey || event.ctrlKey || event.altKey) {
+        return
       }
 
-      if (event.key === 'Tab') {
+      const movement: Record<string, [number, number]> = {
+        [LOCAL_KEYBOARD_SHORTCUTS.tableMoveLeft.code]: [0, -1],
+        [LOCAL_KEYBOARD_SHORTCUTS.tableMoveRight.code]: [0, 1],
+        [LOCAL_KEYBOARD_SHORTCUTS.tableMoveUp.code]: [-1, 0],
+        [LOCAL_KEYBOARD_SHORTCUTS.tableMoveDown.code]: [1, 0],
+        [LOCAL_KEYBOARD_SHORTCUTS.tableMoveLeftVim.code.slice(3).toLowerCase()]: [0, -1],
+        [LOCAL_KEYBOARD_SHORTCUTS.tableMoveDownVim.code.slice(3).toLowerCase()]: [1, 0],
+        [LOCAL_KEYBOARD_SHORTCUTS.tableMoveUpVim.code.slice(3).toLowerCase()]: [-1, 0],
+        [LOCAL_KEYBOARD_SHORTCUTS.tableMoveRightVim.code.slice(3).toLowerCase()]: [0, 1]
+      }
+
+      if (event.key === LOCAL_KEYBOARD_SHORTCUTS.tableNextCell.code) {
         event.preventDefault()
         const direction = event.shiftKey ? -1 : 1
         const columnCount = Math.max(1, table.alignments.length, table.rows[0]?.length ?? 0)
@@ -341,7 +352,9 @@ export function MarkdownTableView({
         return
       }
 
-      const delta = movement[event.key]
+      const movementKey =
+        event.shiftKey && event.key.length === 1 ? event.key.toLowerCase() : event.key
+      const delta = movement[movementKey]
       if (delta) {
         event.preventDefault()
         const next = movePosition(table, position, delta[0], delta[1])
@@ -349,13 +362,20 @@ export function MarkdownTableView({
         return
       }
 
-      if (event.key === 'Delete' || event.key === 'Backspace') {
+      if (
+        event.key === LOCAL_KEYBOARD_SHORTCUTS.deleteSelectionDelete.code ||
+        event.key === LOCAL_KEYBOARD_SHORTCUTS.deleteSelectionBackspace.code
+      ) {
         event.preventDefault()
         changeWithSelection(clearMarkdownTableRange)
         return
       }
 
-      if (event.key === 'Enter' || event.key === 'i') {
+      if (
+        event.key === LOCAL_KEYBOARD_SHORTCUTS.tableEditCell.code ||
+        event.key.toLowerCase() ===
+          LOCAL_KEYBOARD_SHORTCUTS.tableEditCellVim.code.slice(3).toLowerCase()
+      ) {
         event.preventDefault()
         startTextEditing(position)
       }

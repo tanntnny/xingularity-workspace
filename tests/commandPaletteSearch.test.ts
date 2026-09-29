@@ -3,12 +3,20 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
 import { CommandPaletteMatchText } from '../src/renderer/src/components/CommandPaletteMatchText'
-import type { NoteListItem, Project } from '../src/shared/types'
+import type {
+  NoteListItem,
+  NoteTreeExcalidrawFile,
+  Project,
+  ResourceRef
+} from '../src/shared/types'
 import {
   createCommandPaletteCommandSearchIndex,
   createCommandPaletteBodyExcerpt,
+  createCommandPaletteSearchIndex,
   createCommandPaletteNoteSearchIndex,
   createCommandPaletteProjectSearchIndex,
+  parseCommandPaletteSearchInput,
+  searchCommandPalette,
   searchCommandPaletteCommands,
   searchCommandPaletteNotes,
   searchCommandPaletteProjects
@@ -38,7 +46,120 @@ const PROJECT: Project = {
   }
 }
 
+const DRAWING: NoteTreeExcalidrawFile = {
+  id: 'excalidraw:Design/System Map.excalidraw',
+  kind: 'excalidraw',
+  relPath: 'Design/System Map.excalidraw',
+  name: 'System Map.excalidraw',
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-04T00:00:00.000Z',
+  metadata: {
+    title: 'Component map',
+    description: 'Storyboard for the workspace navigation',
+    tags: ['architecture', 'visual spec']
+  }
+}
+
+const RESOURCE: ResourceRef = {
+  id: 'resource-reference-1',
+  type: 'external',
+  provider: 'web',
+  kind: 'url',
+  title: 'Navigation reference',
+  canonicalUri: 'https://example.com/workspace-navigation',
+  sourceOfTruth: 'external',
+  access: 'read-only',
+  state: 'available',
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-05T00:00:00.000Z',
+  labels: [{ key: 'topic', value: 'visual spec' }]
+}
+
 describe('command palette search metadata', () => {
+  it('recognizes only a leading type cue and preserves the remaining query', () => {
+    expect(parseCommandPaletteSearchInput('note test note')).toEqual({
+      mode: 'name',
+      query: 'test note',
+      preferredKind: 'note'
+    })
+    expect(parseCommandPaletteSearchInput('proj isesc')).toEqual({
+      mode: 'name',
+      query: 'isesc',
+      preferredKind: 'project'
+    })
+    expect(parseCommandPaletteSearchInput('notes project')).toEqual({
+      mode: 'name',
+      query: 'project',
+      preferredKind: 'note'
+    })
+    expect(parseCommandPaletteSearchInput('@note contents')).toEqual({
+      mode: 'body',
+      query: 'note contents'
+    })
+  })
+
+  it('interleaves all entity kinds and boosts a cue without filtering other matches', () => {
+    const index = createCommandPaletteSearchIndex({
+      notes: [{ ...NOTE, name: 'Atlas Plan.md', relPath: 'Atlas Plan.md', dir: '' }],
+      projects: [{ ...PROJECT, name: 'Atlas Plan', summary: '' }],
+      drawings: [{ ...DRAWING, name: 'Atlas Plan.excalidraw', relPath: 'Atlas Plan.excalidraw' }],
+      resources: [{ ...RESOURCE, title: 'Atlas Plan', canonicalUri: 'https://example.com/atlas' }]
+    })
+
+    const results = searchCommandPalette(index, 'project atlas plan')
+
+    expect(results.map((result) => result.kind)).toContain('note')
+    expect(results.map((result) => result.kind)).toContain('drawing')
+    expect(results.map((result) => result.kind)).toContain('project')
+    expect(results.map((result) => result.kind)).toContain('resource')
+    expect(results[0]?.kind).toBe('project')
+    expect(results.map((result) => result.kind)).toEqual(
+      expect.arrayContaining(['note', 'drawing', 'project', 'resource'])
+    )
+  })
+
+  it('searches drawing metadata and resource labels and URIs', () => {
+    const index = createCommandPaletteSearchIndex({
+      notes: [],
+      projects: [],
+      drawings: [DRAWING],
+      resources: [RESOURCE]
+    })
+
+    expect(searchCommandPalette(index, 'storyboard navigation')[0]).toMatchObject({
+      kind: 'drawing',
+      title: 'Component map',
+      tags: ['architecture', 'visual spec']
+    })
+    expect(searchCommandPalette(index, 'workspace navigation')[0]).toMatchObject({
+      kind: 'resource',
+      title: 'Navigation reference',
+      value: 'resource:resource-reference-1'
+    })
+  })
+
+  it('shows the ten most recently updated items for a cue-only query', () => {
+    const projects = Array.from({ length: 12 }, (_, index) => ({
+      ...PROJECT,
+      id: `project-${index}`,
+      name: `Project ${index}`,
+      updatedAt: `2026-01-${String(index + 1).padStart(2, '0')}T00:00:00.000Z`
+    }))
+    const index = createCommandPaletteSearchIndex({
+      notes: [NOTE],
+      projects,
+      drawings: [],
+      resources: []
+    })
+
+    const results = searchCommandPalette(index, 'proj')
+
+    expect(results).toHaveLength(10)
+    expect(results.every((result) => result.kind === 'project')).toBe(true)
+    expect(results[0]?.title).toBe('Project 11')
+    expect(results[9]?.title).toBe('Project 2')
+  })
+
   it('highlights visible command labels while preserving fuzzy ranking', () => {
     const index = createCommandPaletteCommandSearchIndex([
       {
@@ -133,10 +254,7 @@ describe('command palette search metadata', () => {
     expect(markup).toContain('&lt;script&gt;')
     expect(markup).toContain('<mark')
     expect(markup).toContain('>launch</mark>')
-    expect(markup).toContain('rounded-none')
-    expect(markup).toContain('bg-yellow-700')
-    expect(markup).toContain('text-white')
-    expect(markup).not.toContain('rounded-sm')
+    expect(markup).toContain('class="search-match-highlight"')
     expect(markup).not.toContain('<script>')
   })
 })

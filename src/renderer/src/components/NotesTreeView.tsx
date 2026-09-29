@@ -74,6 +74,7 @@ import {
   subscribeNoteTreeDropTarget
 } from '../lib/noteTreeDropTargetStore'
 import { cn } from '../lib/utils'
+import { isDeleteShortcut } from '../lib/isDeleteShortcut'
 import {
   buildFolderColorNativeMenuItems,
   createFolderColorMenuItem,
@@ -1026,6 +1027,7 @@ function TreeNode({
               id: 'rename',
               label: 'Rename',
               icon: <Pencil aria-hidden="true" />,
+              accentIcon: true,
               testId: `note-tree-rename:${nodeData.relPath}`,
               onSelect: () => handleMenuAction('rename')
             }
@@ -1092,11 +1094,7 @@ function TreeNode({
   }
 
   const handleRowAuxClick = (event: MouseEvent<HTMLDivElement>): void => {
-    if (
-      isEditing ||
-      isTreeRowControl(event.target) ||
-      !isMiddleMouseButton(event)
-    ) {
+    if (isEditing || isTreeRowControl(event.target) || !isMiddleMouseButton(event)) {
       return
     }
 
@@ -1424,10 +1422,6 @@ function isEditingTextInput(target: EventTarget): boolean {
     target instanceof HTMLElement &&
     Boolean(target.closest('input,textarea,[contenteditable="true"]'))
   )
-}
-
-function isDeleteShortcut(event: { metaKey: boolean; key: string }): boolean {
-  return event.metaKey && (event.key === 'Backspace' || event.key === 'Delete')
 }
 
 function TreeNodeInput({

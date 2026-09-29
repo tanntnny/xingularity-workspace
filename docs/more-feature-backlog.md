@@ -402,7 +402,7 @@ The implication remains that external calendars belong on the calendar-domain co
 
 - **Priority:** P2.
 
-- **Evidence:** CapturePage and FleetingNoteService support quick text capture, grouped review, convert-to-note, convert-to-task, and remove. Captured items have minimal metadata and are not a first-class searchable/triage queue.
+- **Evidence:** At the audit baseline, CapturePage and FleetingNoteService supported quick text capture, grouped review, convert-to-note, convert-to-task, and remove. The renderer page has since been removed; service-backed capture records remain stored and searchable.
 
 - **Recommendation:** Add capture timestamps, source, priority, tags, due date, project, and triage state. Allow conversion to a task with project/date/type/reminder fields, conversion to a note with destination folder/tags, batch triage, duplicate detection, and safe archive. Add global shortcut/clipboard capture where platform permissions permit.
 

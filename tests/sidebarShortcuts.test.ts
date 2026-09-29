@@ -83,8 +83,9 @@ describe('sidebar shortcuts', () => {
       /<button[^>]*data-testid="sidebar-command-palette"[^>]*>[\s\S]*?<\/button>/
     )?.[0]
     expect(commandPaletteButton).toContain('workspace-text-fade')
-    expect(commandPaletteButton).toContain('>Command palette</span>')
-    expect(commandPaletteButton).not.toContain('Command palette...')
+    expect(commandPaletteButton).toContain('>Search workspace</span>')
+    expect(commandPaletteButton).not.toContain('Search workspace...')
+    expect(commandPaletteButton).toContain('aria-label="Search workspace"')
     expect(markup).toContain('text-muted-foreground')
     expect(markup).toContain('hover:text-sidebar-accent-foreground')
     expect(markup).toContain('data-active="true"')
@@ -95,7 +96,6 @@ describe('sidebar shortcuts', () => {
     expect(markup.match(/tabler-icon-chart-dots-3/g)).toHaveLength(1)
     expect(markup.match(/tabler-icon-brand-mastercard/g)).toHaveLength(1)
     expect(markup.match(/tabler-icon-bolt/g)).toHaveLength(1)
-    expect(markup.match(/tabler-icon-mail/g)).toHaveLength(1)
     expect(markup.match(/tabler-icon-search/g)).toHaveLength(1)
     expect(markup).not.toContain('>Board</span>')
     const inboxIndex = markup.indexOf('>Inbox</span>')
@@ -104,8 +104,7 @@ describe('sidebar shortcuts', () => {
     const viewIndex = markup.indexOf('data-sidebar="group-label"', workspaceIndex + 1)
     expect(viewIndex).toBeGreaterThanOrEqual(0)
     expect(inboxIndex).toBeGreaterThanOrEqual(0)
-    expect(markup.indexOf('>Capture</span>')).toBeGreaterThan(inboxIndex)
-    expect(markup.indexOf('>Sticky Note</span>')).toBeGreaterThan(markup.indexOf('>Capture</span>'))
+    expect(markup.indexOf('>Sticky Note</span>')).toBeGreaterThan(inboxIndex)
     expect(inboxIndex).toBeLessThan(workspaceIndex)
     expect(markup.indexOf('>Notebooks</span>')).toBeGreaterThan(workspaceIndex)
     expect(markup.indexOf('>Projects</span>')).toBeGreaterThan(markup.indexOf('>Notebooks</span>'))
@@ -387,7 +386,9 @@ describe('sidebar shortcuts', () => {
         activeTabId: 'projects',
         onSelectTab: () => undefined,
         onCloseTab: () => undefined,
-        onAddTab: () => undefined
+        onAddTab: () => undefined,
+        addShortcutLabel: 'Ctrl+T',
+        addShortcutAria: 'Control+T'
       })
     )
 
@@ -422,8 +423,10 @@ describe('sidebar shortcuts', () => {
     expect(markup).toContain('rounded-[var(--radius-button-pill)]')
     expect(markup).toContain('data-toggle-group-indicator="true"')
     expect(markup).toContain('transition-none')
-    expect(markup).toContain('aria-label="Command"')
+    expect(markup).toContain('aria-label="Control"')
     expect(markup).toContain('aria-label="1"')
+    expect(markup).toContain('title="New tab (Ctrl+T)"')
+    expect(markup).toContain('aria-keyshortcuts="Control+T"')
     expect(markup).toContain('data-active="true"')
   })
 
@@ -435,6 +438,8 @@ describe('sidebar shortcuts', () => {
         onSelectTab: () => undefined,
         onCloseTab: () => undefined,
         onAddTab: () => undefined,
+        addShortcutLabel: 'Ctrl+T',
+        addShortcutAria: 'Control+T',
         macosTrafficLightInset: true
       })
     )

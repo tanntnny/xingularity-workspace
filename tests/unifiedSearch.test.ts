@@ -154,6 +154,18 @@ describe('unified workspace search', () => {
     expect(result?.matchedFields).toContain('title')
   })
 
+  it('indexes sticky note text as searchable workspace content', () => {
+    const stickyNote = createSearchDocumentFromEntity('sticky-note', {
+      id: 'sticky-1',
+      text: 'Renew the studio parking permit',
+      color: 'blue'
+    })
+    const index = new UnifiedSearchIndex({ documents: [stickyNote] })
+
+    expect(index.search('parking permit').map((result) => result.id)).toEqual(['sticky-1'])
+    expect(index.search('parking permit')[0]?.target.page).toBe('stickyNote')
+  })
+
   it('deduplicates recent searches while preserving filter context and recency', () => {
     const store = new RecentSearchStore([], {
       limit: 2,

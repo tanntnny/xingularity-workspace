@@ -795,9 +795,7 @@ test.describe('projects workspace', () => {
       await expect(
         projectViewTabs.getByRole('tab', { name: 'Activity', exact: true })
       ).toBeVisible()
-      await expect(
-        projectViewTabs.getByRole('tab', { name: 'Meeting', exact: true })
-      ).toBeVisible()
+      await expect(projectViewTabs.getByRole('tab', { name: 'Meeting', exact: true })).toBeVisible()
       await expect(
         projectViewTabs.getByRole('tab', { name: 'Resources', exact: true })
       ).toBeVisible()
@@ -970,7 +968,9 @@ test.describe('projects workspace', () => {
       await page.getByRole('option', { name: /^Planning/ }).click()
       await meetingComposer.getByTestId('project-meeting-outcome-select').click()
       await page.getByRole('option', { name: /^Follow-up needed/ }).click()
-      await meetingComposer.locator('.ProseMirror').fill('## Decisions\n\nPrepare the launch brief.')
+      await meetingComposer
+        .locator('.ProseMirror')
+        .fill('## Decisions\n\nPrepare the launch brief.')
       await meetingComposer.getByRole('button', { name: 'Post meeting', exact: true }).click()
 
       await expect
@@ -1003,7 +1003,9 @@ test.describe('projects workspace', () => {
 
       await meetingItem.getByTestId(/project-meeting-menu:/).click()
       await page.getByRole('menuitem', { name: 'Edit', exact: true }).click()
-      await expect(meetingComposer.getByRole('button', { name: 'Meeting type: Planning' })).toBeVisible()
+      await expect(
+        meetingComposer.getByRole('button', { name: 'Meeting type: Planning' })
+      ).toBeVisible()
       await meetingComposer.getByTestId('project-meeting-type-select').click()
       await page.getByRole('option', { name: /^Review/ }).click()
       await meetingComposer.getByTestId('project-meeting-outcome-select').click()
@@ -2383,6 +2385,133 @@ test.describe('projects workspace', () => {
     }
   })
 
+  test('auto-advances through single-choice properties in the task dialog', async () => {
+    const project = {
+      ...createFixtureProject('project-1', 'Alpha Project'),
+      milestones: [
+        {
+          id: 'milestone-1',
+          title: 'Launch milestone',
+          createdAt: '2026-08-20T00:00:00.000Z',
+          updatedAt: '2026-08-20T00:00:00.000Z'
+        }
+      ]
+    }
+    const task = createFixtureTask('task-property-flow', 'Property flow task', 'project-1')
+    const vaultRoot = await createFixtureVault([project], [task])
+    const { electronApp, page } = await launchWithFixture(vaultRoot)
+
+    try {
+      await openProjectHome(page)
+      await page.getByRole('button', { name: 'Open task: Property flow task', exact: true }).click()
+
+      const taskDialog = page.getByTestId('task-center-dialog')
+      const statusOptions = page.getByRole('dialog', {
+        name: 'Task status for Property flow task options',
+        exact: true
+      })
+      await expect(statusOptions).toBeVisible()
+      await statusOptions.getByRole('option', { name: 'In progress' }).click()
+
+      const taskTypeOptions = page.getByRole('dialog', {
+        name: 'Task type for Property flow task options',
+        exact: true
+      })
+      await expect(taskTypeOptions).toBeVisible()
+      await taskTypeOptions.getByRole('option', { name: 'Meeting' }).click()
+
+      const priorityOptions = page.getByRole('dialog', {
+        name: 'Task priority for Property flow task options',
+        exact: true
+      })
+      await expect(priorityOptions).toBeVisible()
+      await priorityOptions.getByRole('option', { name: 'High' }).click()
+
+      const projectOptions = page.getByRole('dialog', {
+        name: 'Task project for Property flow task options',
+        exact: true
+      })
+      await expect(projectOptions).toBeVisible()
+      await projectOptions.getByRole('option', { name: 'Alpha Project' }).click()
+
+      const milestoneOptions = page.getByRole('dialog', {
+        name: 'Task milestone for Property flow task options',
+        exact: true
+      })
+      await expect(milestoneOptions).toBeVisible()
+      await milestoneOptions.getByRole('option', { name: 'Launch milestone' }).click()
+      await expect(milestoneOptions).toHaveCount(0)
+
+      await taskDialog.getByRole('button', { name: 'Save changes', exact: true }).click()
+      await expect(taskDialog).toHaveCount(0)
+    } finally {
+      await electronApp.close()
+      await fs.rm(vaultRoot, { recursive: true, force: true })
+    }
+  })
+
+  test('starts the property flow for a new task and skips a disabled milestone', async () => {
+    const vaultRoot = await createFixtureVault([createFixtureProject('project-1', 'Alpha Project')])
+    const { electronApp, page } = await launchWithFixture(vaultRoot)
+
+    try {
+      await openProjectHome(page)
+      await page.getByRole('button', { name: 'Add new task', exact: true }).click()
+
+      const taskDialog = page.getByTestId('task-center-dialog')
+      const statusOptions = page.getByRole('dialog', {
+        name: 'Task status for New task options',
+        exact: true
+      })
+      await expect(statusOptions).toBeVisible()
+      await statusOptions.locator('input').press('Escape')
+      await expect(statusOptions).toHaveCount(0)
+      await expect(
+        page.getByRole('dialog', { name: 'Task type for New task options', exact: true })
+      ).toHaveCount(0)
+
+      await taskDialog.getByTestId('task-dialog-status-chip').click()
+      const reopenedStatusOptions = page.getByRole('dialog', {
+        name: 'Task status for New task options',
+        exact: true
+      })
+      await expect(reopenedStatusOptions).toBeVisible()
+      await reopenedStatusOptions.getByRole('option', { name: 'In progress' }).click()
+
+      const taskTypeOptions = page.getByRole('dialog', {
+        name: 'Task type for New task options',
+        exact: true
+      })
+      await expect(taskTypeOptions).toBeVisible()
+      await taskTypeOptions.getByRole('option', { name: 'Assignment' }).click()
+
+      const priorityOptions = page.getByRole('dialog', {
+        name: 'Task priority for New task options',
+        exact: true
+      })
+      await expect(priorityOptions).toBeVisible()
+      await priorityOptions.getByRole('option', { name: 'Medium' }).click()
+
+      const projectOptions = page.getByRole('dialog', {
+        name: 'Task project for New task options',
+        exact: true
+      })
+      await expect(projectOptions).toBeVisible()
+      await projectOptions.getByRole('option', { name: 'No project' }).click()
+      await expect(projectOptions).toHaveCount(0)
+      await expect(
+        page.getByRole('dialog', { name: 'Task milestone for New task options', exact: true })
+      ).toHaveCount(0)
+      await expect(taskDialog.getByTestId('task-dialog-milestone-chip')).toBeDisabled()
+
+      await taskDialog.getByRole('button', { name: 'Close task editor', exact: true }).click()
+      await expect(taskDialog).toHaveCount(0)
+    } finally {
+      await electronApp.close()
+      await fs.rm(vaultRoot, { recursive: true, force: true })
+    }
+  })
+
   test('edits the task title and saves Markdown from the task dialog', async () => {
     const project = createFixtureProject(
       'project-1',
@@ -2390,6 +2519,8 @@ test.describe('projects workspace', () => {
     )
     const task = {
       ...createFixtureTask('task-dialog-1', 'Prepare release', 'project-1'),
+      date: '2026-02-10',
+      endDate: '2026-02-18',
       description: '# Initial description'
     }
     const vaultRoot = await createFixtureVault([project], [task])
@@ -2478,10 +2609,10 @@ test.describe('projects workspace', () => {
         taskProperties.getByRole('button', { name: 'Task start time', exact: true })
       ).toContainText('Start time')
       await expect(
-        taskProperties.getByRole('button', { name: 'Task due date', exact: true })
+        taskProperties.getByRole('button', { name: 'Task end date', exact: true })
       ).toContainText('End date')
       await expect(
-        taskProperties.getByRole('button', { name: 'Task due time', exact: true })
+        taskProperties.getByRole('button', { name: 'Task end time', exact: true })
       ).toContainText('End time')
       await expect(
         taskProperties
@@ -2490,7 +2621,7 @@ test.describe('projects workspace', () => {
       ).toHaveCount(1)
       await expect(
         taskProperties
-          .getByRole('button', { name: 'Task due time', exact: true })
+          .getByRole('button', { name: 'Task end time', exact: true })
           .locator('svg.icon-tabler-clock-off')
       ).toHaveCount(1)
 
@@ -2515,7 +2646,43 @@ test.describe('projects workspace', () => {
         exact: true
       })
       await startDateTrigger.click()
+      const startDateEditor = page.getByRole('dialog', {
+        name: 'Task start date editor',
+        exact: true
+      })
+      await expect(startDateEditor.locator('.task-date-range-start')).toHaveCount(1)
+      await expect(startDateEditor.locator('.task-date-range-middle')).toHaveCount(7)
+      await expect(startDateEditor.locator('.task-date-range-end')).toHaveCount(1)
+      await startDateEditor
+        .locator('.task-date-range-middle button')
+        .filter({ hasText: /^12$/ })
+        .click()
+      await expect(startDateTrigger).toContainText('Feb 12, 2026')
+      await expect(
+        taskProperties.getByRole('button', { name: 'Task end date', exact: true })
+      ).toContainText('Feb 18, 2026')
+
+      const endDateTrigger = taskProperties.getByRole('button', {
+        name: 'Task end date',
+        exact: true
+      })
+      await endDateTrigger.click()
+      const endDateEditor = page.getByRole('dialog', {
+        name: 'Task end date editor',
+        exact: true
+      })
+      await expect(endDateEditor.locator('.task-date-range-start')).toHaveCount(1)
+      await expect(endDateEditor.locator('.task-date-range-middle')).toHaveCount(7)
+      await expect(endDateEditor.locator('.task-date-range-end')).toHaveCount(1)
+      await endDateEditor
+        .locator('.task-date-range-middle button')
+        .filter({ hasText: /^20$/ })
+        .click()
+      await expect(startDateTrigger).toContainText('Feb 12, 2026')
+      await expect(endDateTrigger).toContainText('Feb 20, 2026')
+
       const startDateInput = page.getByLabel('Task start date input', { exact: true })
+      await startDateTrigger.click()
       await expect(startDateInput).toBeFocused()
       await startDateInput.fill('14 Feb')
       await startDateInput.press('Enter')
@@ -2614,9 +2781,9 @@ test.describe('projects workspace', () => {
         .poll(async () => {
           const settings = await page.evaluate(() => window.vaultApi.settings.get())
           const savedTask = settings.calendarTasks.find((item) => item.id === task.id)
-          return { date: savedTask?.date, time: savedTask?.time }
+          return { date: savedTask?.date, endDate: savedTask?.endDate, time: savedTask?.time }
         })
-        .toEqual({ date: '2026-02-14', time: '11:00' })
+        .toEqual({ date: '2026-02-14', endDate: '2026-02-20', time: '11:00' })
     } finally {
       await electronApp.close()
       await fs.rm(vaultRoot, { recursive: true, force: true })

@@ -48,7 +48,6 @@ import {
   GitBranchOutline,
   HardDriveOutline,
   Hexagon,
-  Inbox,
   Loader2,
   ListTodo,
   MessageSquare,
@@ -432,27 +431,6 @@ export const PROJECT_MEETING_OUTCOME_CHIP_OPTIONS: readonly StatusChipOption[] =
   { value: 'informational', ...PROJECT_MEETING_OUTCOME_CHIP_ITEMS.informational },
   { value: 'blocked', ...PROJECT_MEETING_OUTCOME_CHIP_ITEMS.blocked }
 ]
-
-type FleetingNoteTriageState = 'inbox' | 'in-progress' | 'converted' | 'archived'
-
-export const FLEETING_NOTE_TRIAGE_CHIP_ITEMS: Record<FleetingNoteTriageState, StatusChipItem> = {
-  inbox: { label: 'Inbox', icon: icon(Inbox), iconColorToken: token('capture-triage', 'inbox') },
-  'in-progress': {
-    label: 'In progress',
-    icon: icon(Loader2),
-    iconColorToken: token('capture-triage', 'in-progress')
-  },
-  converted: {
-    label: 'Converted',
-    icon: icon(CheckCircle2),
-    iconColorToken: token('capture-triage', 'converted')
-  },
-  archived: {
-    label: 'Archived',
-    icon: icon(Archive),
-    iconColorToken: token('capture-triage', 'archived')
-  }
-}
 
 export const SUBSCRIPTION_STATUS_CHIP_ITEMS: Record<SubscriptionStatus, StatusChipItem> = {
   active: {

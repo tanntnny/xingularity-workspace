@@ -22,6 +22,7 @@ export interface CalendarDateEditPopoverProps extends Omit<
   label: string
   value?: string
   onValueChange: (value: string | undefined) => void
+  range?: { start?: string; end?: string }
   placeholder?: string
   displayValue?: React.ReactNode
   showIcon?: boolean
@@ -37,6 +38,7 @@ export const CalendarDateEditPopover = React.forwardRef<
       label,
       value,
       onValueChange,
+      range,
       placeholder = 'Set date',
       displayValue,
       showIcon = true,
@@ -60,6 +62,29 @@ export const CalendarDateEditPopover = React.forwardRef<
       const result = parseCalendarDateInput(draft)
       return result.status === 'valid' ? parseISO(result.value) : undefined
     }, [draft])
+
+    const rangeDates = range ? parseCalendarDateRange(range) : undefined
+    const rangeStart = rangeDates?.start
+    const rangeEnd = rangeDates?.end
+    const rangeModifiers = rangeStart
+      ? {
+          taskRangeStart: rangeStart,
+          taskRangeEnd: rangeEnd,
+          taskRangeMiddle: rangeEnd
+            ? (date: Date) => date > rangeStart && date < rangeEnd
+            : undefined
+        }
+      : undefined
+    const rangeModifierClassNames = rangeStart
+      ? {
+          taskRangeStart: rangeEnd
+            ? 'task-date-range-start !rounded-l-md !rounded-r-none bg-card-hover text-foreground'
+            : 'task-date-range-start !rounded-md bg-card-hover text-foreground',
+          taskRangeMiddle: 'task-date-range-middle !rounded-none bg-card-hover text-foreground',
+          taskRangeEnd:
+            'task-date-range-end !rounded-l-none !rounded-r-md bg-card-hover text-foreground'
+        }
+      : undefined
 
     const handleOpenChange = (nextOpen: boolean): void => {
       setOpen(nextOpen)
@@ -186,6 +211,8 @@ export const CalendarDateEditPopover = React.forwardRef<
             mode="single"
             selected={selectedDate}
             defaultMonth={selectedDate}
+            modifiers={rangeModifiers}
+            modifiersClassNames={rangeModifierClassNames}
             onSelect={handleDateSelect}
           />
         </PopoverContent>
@@ -194,3 +221,30 @@ export const CalendarDateEditPopover = React.forwardRef<
   }
 )
 CalendarDateEditPopover.displayName = 'CalendarDateEditPopover'
+
+function parseCalendarDateRange(range: { start?: string; end?: string }): {
+  start?: Date
+  end?: Date
+} {
+  const start = parseCalendarRangeDate(range.start)
+  const end = parseCalendarRangeDate(range.end)
+
+  if (!start || !end) {
+    return { start: start ?? end }
+  }
+
+  if (start <= end) {
+    return { start, end: start.getTime() === end.getTime() ? undefined : end }
+  }
+
+  return { start: end, end: start }
+}
+
+function parseCalendarRangeDate(value: string | undefined): Date | undefined {
+  if (!value) {
+    return undefined
+  }
+
+  const date = parseISO(value)
+  return Number.isNaN(date.getTime()) ? undefined : date
+}

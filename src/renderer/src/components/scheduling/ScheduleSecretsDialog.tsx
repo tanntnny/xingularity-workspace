@@ -24,7 +24,7 @@ import {
   Trash2,
   WorkspaceTextFade
 } from '../ui'
-import { COMMAND_ENTER_ARIA_KEYSHORTCUT, handleCommandEnterSubmit } from '../../lib/formShortcuts'
+import { getCommandEnterAriaKeyshortcuts, handleCommandEnterSubmit } from '../../lib/formShortcuts'
 
 const SECRET_NAME_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/
 
@@ -258,7 +258,7 @@ export function ScheduleSecretsDialog({
                     type="submit"
                     className="self-end rounded-[var(--radius-button-pill)]"
                     disabled={isSaving}
-                    aria-keyshortcuts={COMMAND_ENTER_ARIA_KEYSHORTCUT}
+                    aria-keyshortcuts={getCommandEnterAriaKeyshortcuts()}
                     data-testid="scheduling-save-secret"
                   >
                     {isSaving ? 'Saving…' : 'Save secret'}

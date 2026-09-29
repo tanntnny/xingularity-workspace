@@ -43,6 +43,7 @@ export function ResourceSearchInput({ value, onChange }: ResourceSearchInputProp
         placeholder="Search resources"
         aria-label="Search resources"
         data-testid="resource-search-input"
+        data-workspace-page-search="resources"
         radius="pill"
         className="h-[var(--compact-control-height)] pl-8 pr-3 text-xs focus-visible:bg-transparent focus-visible:outline-none focus-visible:ring-0"
       />

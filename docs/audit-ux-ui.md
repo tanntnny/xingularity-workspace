@@ -565,18 +565,6 @@ Static findings are explicitly marked as such. A runtime check must be added bef
 
 - **Verification:** Synthetic long-content fixtures and text-scaling/zoom review.
 
-**UXUI-038 — P2 · responsive · page**
-
-- **Finding:** Capture’s four-column review board is optimized for a wide desktop and needs a compact review strategy.
-
-- **Evidence:** [`CapturePage.tsx`](../src/renderer/src/pages/CapturePage.tsx) renders a `min-w-[64rem]` four-column board with independent column scroll areas.
-
-- **Recommendation:** Preserve the board for wide windows, then use a horizontal board with clear scroll affordance or a single-column grouped review mode below the compact threshold. Keep conversion and removal actions reachable.
-
-- **Acceptance:** Capture review remains understandable and actionable without requiring the user to discover an invisible wide canvas.
-
-- **Verification:** Capture e2e at all responsive anchors with seeded notes and long content.
-
 **UXUI-039 — P2 · responsive · page**
 
 - **Finding:** Calendar views combine fixed time grids, drag handles, filters, and task cards, making narrow-window behavior a high-risk area.
@@ -658,7 +646,6 @@ The matrix is the minimum coverage contract. Each route should have findings lin
 | Surface          | Primary user task                                                        | Audit focus                                                                                                      | Existing evidence to extend                                                                                                                           |
 | ---------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Global shell     | Navigate, switch workspaces, open commands, manage vault/panels          | hierarchy, tabs, shortcuts, focus, overflow, panel collapse, toasts                                              | `App.tsx`, `AppSidebar.tsx`, `TopBar.tsx`, `right-panel-resize.spec.ts`, `sidebar-resize.spec.ts`                                                     |
-| Capture          | Quickly record and process fleeting notes                                | input speed, keyboard save, four-column compact behavior, conversion/removal feedback, empty/loading states      | `CapturePage.tsx`, `capture-page.spec.ts`                                                                                                             |
 | Knowledge        | Explore graph relationships and inspect orphan notes                     | graph loading/empty/error, zoom/pan discoverability, right-panel responsive behavior, color independence         | `KnowledgePage.tsx`, `e2e/knowledge-page.spec.ts`                                                                                                     |
 | Notes/browser    | Find, create, rename, organize, export, and delete notes                 | tree/card parity, context menus, drag/drop alternatives, long paths, empty/recent states                         | `NotebookCardBrowser.tsx`, `NotesTreeView.tsx`, `note-tree.spec.ts`, `note-tree-export-submenu.spec.ts`                                               |
 | Note editor      | Read and edit notes efficiently                                          | autosave status, editor startup, Vim/code/LaTeX/image states, outline/focus, global shortcut precedence          | `Editor.tsx`, `note-page.spec.ts`, `note-outline-rail.spec.ts`, `code-block-style.spec.ts`                                                            |
@@ -678,16 +665,6 @@ The matrix is the minimum coverage contract. Each route should have findings lin
 ### Route-specific backlog
 
 These findings are deliberately page-level. If a shared foundation fix resolves several of them, close the route findings as consumers of that shared change rather than reimplementing them.
-
-**UXUI-045 — P2 · workflow · capture**
-
-- Make quick capture’s keyboard save, current group, validation, and conversion result visible without interrupting rapid entry.
-
-- Add a compact review mode for the four-column board and keep action menus discoverable on touch-sized/narrow targets.
-
-- Animate capture/conversion only when the destination is clear and the motion can be interrupted.
-
-- Verify empty, loading, long-content, conversion failure, and duplicate-submit states.
 
 **UXUI-046 — P2 · workflow · notes**
 
@@ -805,7 +782,7 @@ These findings are deliberately page-level. If a shared foundation fix resolves 
 
 ### Wave 5 — Motion and expressive polish
 
-- Apply motion taxonomy and continuity patterns to capture/conversion, task completion, saves, panels, tabs, lists, and calendar changes.
+- Apply motion taxonomy and continuity patterns to task completion, saves, panels, tabs, lists, and calendar changes.
 
 - Complete reduced-motion and performance work before adding ambient or celebratory motion.
 

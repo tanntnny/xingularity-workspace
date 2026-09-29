@@ -42,7 +42,7 @@ export function SearchMatchText({
       <mark
         key={`search-match-${index}`}
         data-testid={testId}
-        className="rounded-none bg-yellow-700 font-medium text-white"
+        className="search-match-highlight"
       >
         {text.slice(range.start, range.end)}
       </mark>

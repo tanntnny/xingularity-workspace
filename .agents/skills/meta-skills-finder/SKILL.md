@@ -1,3 +1,8 @@
+---
+name: meta-skills-finder
+description: Find and copy relevant skill bundles from the metadata catalog into a project's .agents/skills directory.
+---
+
 # Meta Skills Finder
 
 ## Overview

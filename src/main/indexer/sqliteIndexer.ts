@@ -4,6 +4,7 @@ import path from 'node:path'
 import { createDirectoryAncestors, getDirectoryTraversal } from '../directoryTraversal'
 import { sha256 } from '../../shared/hash'
 import { isNotePath } from '../../shared/noteDocument'
+import { joinSafe } from '../../shared/pathSafety'
 import { tokenizeSearchQuery } from '../../shared/searchText'
 import { FileMap, SearchResult } from '../../shared/types'
 import { ParsedNote, parseNoteContent } from './noteParser'
@@ -23,6 +24,16 @@ interface SqliteRow {
   tags_text: string
   updated_at: string
   body_text: string
+}
+
+interface NoteFileRevision {
+  relPath: string
+  contentHash: string
+}
+
+interface IndexedNoteRow {
+  id: string
+  rel_path: string
 }
 
 export class SqliteIndexer {
@@ -50,20 +61,156 @@ export class SqliteIndexer {
   async rebuild(notesRoot: string): Promise<void> {
     await this.resetIndexTables()
 
-    this.fileMap = {}
-
     const files = await listNoteFiles(notesRoot)
+    const nextFileMap: FileMap = {}
+    const indexedNotes: Array<{
+      id: string
+      relPath: string
+      parsed: ParsedNote
+      updatedAt: string
+    }> = []
+
     for (const absolutePath of files) {
       const relPath = path.relative(notesRoot, absolutePath).replace(/\\/g, '/')
       const content = await fs.readFile(absolutePath, 'utf-8')
-      await this.upsertFromRaw({
-        id: cryptoId(),
+      const id = cryptoId()
+      const updatedAt = new Date().toISOString()
+      indexedNotes.push({
+        id,
         relPath,
-        content,
-        updatedAt: new Date().toISOString()
+        parsed: parseNoteContent(content, relPath),
+        updatedAt
       })
+      nextFileMap[relPath] = {
+        id,
+        hash: sha256(content),
+        lastIndexedAt: updatedAt
+      }
     }
+
+    const indexBatch = this.db.transaction(() => {
+      for (const note of indexedNotes) {
+        this.upsertParsed(note)
+      }
+    })
+    indexBatch()
+    this.fileMap = nextFileMap
     await this.saveFileMap()
+  }
+
+  async synchronizeFromSnapshot(
+    notesRoot: string,
+    revisions: readonly NoteFileRevision[]
+  ): Promise<void> {
+    const currentRevisions = new Map<string, NoteFileRevision>()
+    for (const revision of revisions) {
+      const relPath = revision.relPath.replace(/\\/g, '/')
+      if (isNotePath(relPath)) {
+        currentRevisions.set(relPath, { ...revision, relPath })
+      }
+    }
+
+    let indexedRows: IndexedNoteRow[]
+    try {
+      indexedRows = this.db.prepare('SELECT id, rel_path FROM notes').all() as IndexedNoteRow[]
+    } catch (error) {
+      if (!isCorruptionError(error)) {
+        throw error
+      }
+      await this.recoverFromCorruption()
+      indexedRows = []
+    }
+
+    const indexedByPath = new Map(indexedRows.map((row) => [row.rel_path, row]))
+    const indexedIds = new Set(indexedRows.map((row) => row.id))
+    const usedIds = new Set(indexedIds)
+    const notesToIndex: Array<{
+      id: string
+      relPath: string
+      parsed: ParsedNote
+      updatedAt: string
+    }> = []
+    const nextFileMap: FileMap = {}
+
+    for (const [relPath, revision] of currentRevisions) {
+      const fileMapEntry = this.fileMap[relPath]
+      const indexedRow = indexedByPath.get(relPath)
+      if (
+        fileMapEntry &&
+        indexedRow &&
+        fileMapEntry.id === indexedRow.id &&
+        fileMapEntry.hash === revision.contentHash
+      ) {
+        nextFileMap[relPath] = fileMapEntry
+        continue
+      }
+
+      let content: string
+      try {
+        content = await fs.readFile(joinSafe(notesRoot, relPath), 'utf-8')
+      } catch (error) {
+        if (isMissingFileError(error)) {
+          currentRevisions.delete(relPath)
+          continue
+        }
+        throw error
+      }
+      const contentHash = sha256(content)
+      let id: string | undefined = indexedRow?.id ?? fileMapEntry?.id
+      if (!indexedRow && id && usedIds.has(id)) {
+        id = undefined
+      }
+      id ??= cryptoId()
+      usedIds.add(id)
+
+      const updatedAt = new Date().toISOString()
+      notesToIndex.push({
+        id,
+        relPath,
+        parsed: parseNoteContent(content, relPath),
+        updatedAt
+      })
+      nextFileMap[relPath] = {
+        id,
+        hash: contentHash,
+        lastIndexedAt: updatedAt
+      }
+    }
+
+    const rowsToDelete = indexedRows.filter((row) => !currentRevisions.has(row.rel_path))
+    const mapChanged =
+      Object.keys(this.fileMap).length !== Object.keys(nextFileMap).length ||
+      Object.entries(nextFileMap).some(([relPath, entry]) => {
+        const previous = this.fileMap[relPath]
+        return !previous || previous.id !== entry.id || previous.hash !== entry.hash
+      })
+
+    if (notesToIndex.length > 0 || rowsToDelete.length > 0) {
+      const applyBatch = this.db.transaction(() => {
+        const deleteNote = this.db.prepare('DELETE FROM notes WHERE id = ?')
+        for (const row of rowsToDelete) {
+          deleteNote.run(row.id)
+        }
+        for (const note of notesToIndex) {
+          this.upsertParsed(note)
+        }
+      })
+      try {
+        applyBatch()
+      } catch (error) {
+        if (!isCorruptionError(error)) {
+          throw error
+        }
+        await this.recoverFromCorruption()
+        await this.synchronizeFromSnapshot(notesRoot, revisions)
+        return
+      }
+    }
+
+    this.fileMap = nextFileMap
+    if (mapChanged || notesToIndex.length > 0 || rowsToDelete.length > 0) {
+      await this.saveFileMap()
+    }
   }
 
   async upsertFromRaw(note: IndexableNote): Promise<void> {
@@ -233,7 +380,17 @@ export class SqliteIndexer {
   private async loadFileMap(): Promise<void> {
     try {
       const raw = await fs.readFile(this.fileMapPath, 'utf-8')
-      this.fileMap = JSON.parse(raw) as FileMap
+      const parsed: unknown = JSON.parse(raw)
+      if (!isRecord(parsed)) {
+        this.fileMap = {}
+        return
+      }
+
+      this.fileMap = Object.fromEntries(
+        Object.entries(parsed).filter(
+          ([relPath, entry]) => isNotePath(relPath) && isFileMapEntry(entry)
+        )
+      ) as FileMap
     } catch {
       this.fileMap = {}
     }
@@ -335,6 +492,28 @@ async function listNoteFiles(root: string, ancestors?: ReadonlySet<string>): Pro
     }
   }
   return files
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isFileMapEntry(value: unknown): value is FileMap[string] {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.hash === 'string' &&
+    typeof value.lastIndexedAt === 'string'
+  )
+}
+
+function isMissingFileError(error: unknown): boolean {
+  return Boolean(
+    error &&
+    typeof error === 'object' &&
+    'code' in error &&
+    (error as NodeJS.ErrnoException).code === 'ENOENT'
+  )
 }
 
 function cryptoId(): string {

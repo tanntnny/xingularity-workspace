@@ -882,9 +882,9 @@ function DesignAuditKeyboard(): React.ReactElement {
           >
             Open command palette
           </Button>
-          <Shortcut keys={['cmd', 'k']} aria-label="Command K" />
+          <Shortcut keys={['cmd', 'shift', 'p']} aria-label="Command Shift P" />
           <p id="design-audit-keyboard-action-help" className="sr-only">
-            Press Command K to open the command palette.
+            Press Command Shift P to open command mode.
           </p>
         </div>
       </SpecimenSection>

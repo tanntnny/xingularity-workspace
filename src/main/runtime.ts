@@ -83,6 +83,11 @@ import { buildFolderPdfHtml, buildNotePdfHtmlFromMarkdown } from './notePdfExpor
 import { normalizeProjectIcon } from '../shared/projectIcons'
 import { searchTextIncludes } from '../shared/searchText'
 import {
+  matchesSearchResultFilters,
+  normalizeSearchFilters,
+  type SearchRequest
+} from '../shared/searchDomain'
+import {
   normalizeFolderPath,
   remapFolderColors,
   removeFolderColors,
@@ -116,6 +121,7 @@ import {
   AppSettingsUpdate,
   AppSettingsUpdateOptions,
   CalendarTask,
+  KeyboardShortcutOverrides,
   ConfigureTaskRecurrenceInput,
   ReminderClickTarget,
   CreateProjectInput,
@@ -562,12 +568,13 @@ export class VaultRuntime {
   async reconcileVault(): Promise<VaultReconcileResult> {
     return this.enqueueNotebookMutation(async () => {
       this.assertReady()
-      const result = await this.changeCoordinator!.reconcile()
-      const hasNotebookChanges = result.changes.some(
-        (change) => change.domain === 'notes' || change.domain === 'drawings'
-      )
-      if (hasNotebookChanges) {
-        await this.indexer?.rebuild(this.currentPaths!.notebooksPath)
+      const coordinator = this.changeCoordinator!
+      const result = await coordinator.reconcile()
+      if (result.errors.length === 0) {
+        await this.indexer?.synchronizeFromSnapshot(
+          this.currentPaths!.notebooksPath,
+          getNoteIndexRevisions(coordinator)
+        )
       }
       if (result.changes.length > 0) {
         this.notifyTreeChange()
@@ -773,6 +780,7 @@ export class VaultRuntime {
       this.assertReady()
       await this.fileService!.writeExcalidrawFileDocument(relPath, document)
       await this.recordVaultFileChange(relPath, 'change', 'app')
+      this.notifyTreeChange()
     })
   }
 
@@ -1902,17 +1910,27 @@ export class VaultRuntime {
     )
   }
 
-  search(query: string): SearchResult[] {
+  search(input: string | SearchRequest): SearchResult[] {
     this.assertReady()
-    const localResults = this.indexer!.query(query)
-    if (!query.trim()) return localResults
-    const resourceResults = this.resourceSearchCache.filter((result) =>
-      searchTextIncludes(
-        `${result.title} ${result.snippet} ${result.provider ?? ''} ${result.state ?? ''}`,
-        query
-      )
+    const request = typeof input === 'string' ? { query: input } : input
+    const query = request.query
+    if (!query.trim()) return []
+    const filters = normalizeSearchFilters(request.filters)
+    const includesEntity = (entityType: SearchResult['entityType']): boolean =>
+      !filters.entityTypes || filters.entityTypes.includes(entityType)
+    const localResults = includesEntity('note') ? this.indexer!.query(query) : []
+    const resourceResults = includesEntity('resource')
+      ? this.resourceSearchCache.filter((result) =>
+          searchTextIncludes(
+            `${result.title} ${result.snippet} ${result.provider ?? ''} ${result.state ?? ''}`,
+            query
+          )
+        )
+      : []
+    const results = [...localResults, ...resourceResults].filter((result) =>
+      matchesSearchResultFilters(result, request.filters)
     )
-    return [...localResults, ...resourceResults].slice(0, 100)
+    return results.slice(0, request.limit ?? 100)
   }
 
   private async refreshResourceSearchCache(): Promise<void> {
@@ -1947,6 +1965,7 @@ export class VaultRuntime {
             relPath: resource.canonicalUri
           },
           resourceId: resource.id,
+          resourceKind: resource.kind,
           provider: resource.provider,
           freshness: resource.freshness,
           access: resource.access,
@@ -2365,6 +2384,16 @@ export class VaultRuntime {
       this.reminderService.updateTasks(settings.calendarTasks)
       return settings
     })
+  }
+
+  async getKeyboardShortcutOverrides(): Promise<KeyboardShortcutOverrides> {
+    return this.settings.readKeyboardShortcutOverrides()
+  }
+
+  async updateKeyboardShortcutOverrides(
+    overrides: KeyboardShortcutOverrides
+  ): Promise<KeyboardShortcutOverrides> {
+    return this.settings.updateKeyboardShortcutOverrides(overrides)
   }
 
   private async getDefaultSettings(): Promise<AppSettings> {
@@ -3238,7 +3267,7 @@ export class VaultRuntime {
       eventType === 'add' ? 'add' : 'change',
       'external'
     )
-    if (eventType === 'add') {
+    if (eventType === 'add' || isExcalidrawPath(safeRelPath)) {
       this.notifyTreeChange()
     }
   }
@@ -3841,22 +3870,21 @@ export class VaultRuntime {
     this.reminderService.updateTasks(vaultSettings.calendarTasks)
     this.reminderService.start()
 
-    this.indexer = await initializeIndexerWithRetry(
+    const indexer = await initializeIndexerWithRetry(
       this.currentPaths.indexPath,
-      this.currentPaths.fileMapPath,
-      this.currentPaths.notebooksPath
+      this.currentPaths.fileMapPath
     )
+    this.indexer = indexer
     this.watcher.start()
     this.structuredWatcher.start()
     this.canonicalWatcher.start()
     await this.structuredWatcher.rescan(undefined, { emitChanges: false })
-    const initialReconciliation = await this.changeCoordinator.reconcile()
-    if (
-      initialReconciliation.changes.some(
-        (change) => change.domain === 'notes' || change.domain === 'drawings'
+    const initialReconciliation = await this.changeCoordinator.reconcile({ baseline: true })
+    if (initialReconciliation.errors.length === 0) {
+      await indexer.synchronizeFromSnapshot(
+        this.currentPaths.notebooksPath,
+        getNoteIndexRevisions(this.changeCoordinator)
       )
-    ) {
-      await this.indexer.rebuild(this.currentPaths.notebooksPath)
     }
 
     console.log('[VaultRuntime] persist global last vault', this.currentPaths.rootPath)
@@ -4577,15 +4605,11 @@ async function resetIndexArtifacts(indexPath: string, fileMapPath: string): Prom
 
 async function initializeIndexerWithRetry(
   indexPath: string,
-  fileMapPath: string,
-  notebooksPath: string
+  fileMapPath: string
 ): Promise<SqliteIndexer> {
-  await resetIndexArtifacts(indexPath, fileMapPath)
-
   try {
     const indexer = new SqliteIndexer(indexPath, fileMapPath)
     await indexer.init()
-    await indexer.rebuild(notebooksPath)
     return indexer
   } catch (error) {
     if (!isSqliteCorruptionError(error)) {
@@ -4595,9 +4619,21 @@ async function initializeIndexerWithRetry(
     await resetIndexArtifacts(indexPath, fileMapPath)
     const indexer = new SqliteIndexer(indexPath, fileMapPath)
     await indexer.init()
-    await indexer.rebuild(notebooksPath)
     return indexer
   }
+}
+
+function getNoteIndexRevisions(coordinator: VaultChangeCoordinator): Array<{
+  relPath: string
+  contentHash: string
+}> {
+  return coordinator
+    .getKnownFileSnapshots()
+    .filter((file) => file.domain === 'notes' && file.path.startsWith('notebooks/'))
+    .map((file) => ({
+      relPath: file.path.slice('notebooks/'.length),
+      contentHash: file.contentHash
+    }))
 }
 
 function isSqliteCorruptionError(error: unknown): boolean {

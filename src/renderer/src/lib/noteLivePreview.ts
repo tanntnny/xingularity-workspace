@@ -1,6 +1,19 @@
-import { StateField, type EditorState, type Extension, type Range } from '@codemirror/state'
+import {
+  StateEffect,
+  StateField,
+  type EditorState,
+  type Extension,
+  type Range
+} from '@codemirror/state'
 import katex from 'katex'
-import { Decoration, EditorView, WidgetType, type DecorationSet } from '@codemirror/view'
+import {
+  Decoration,
+  EditorView,
+  ViewPlugin,
+  WidgetType,
+  type DecorationSet,
+  type ViewUpdate
+} from '@codemirror/view'
 import { createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import {
@@ -569,8 +582,12 @@ function addActiveCodeBlockDecorations(
   )
 }
 
-export function getActivePreviewLines(state: EditorState): ReadonlySet<number> {
+export function getActivePreviewLines(
+  state: EditorState,
+  focused = true
+): ReadonlySet<number> {
   const activeLines = new Set<number>()
+  if (!focused) return activeLines
 
   for (const range of state.selection.ranges) {
     const firstLine = state.doc.lineAt(range.from).number
@@ -587,8 +604,10 @@ export function getActivePreviewLines(state: EditorState): ReadonlySet<number> {
 export function isPreviewSelectionTouchingRange(
   state: EditorState,
   from: number,
-  to: number
+  to: number,
+  focused = true
 ): boolean {
+  if (!focused) return false
   return state.selection.ranges.some((range) => range.from <= to && range.to >= from)
 }
 
@@ -603,9 +622,10 @@ function addListMarkerDecorations(
   decorations: Range<Decoration>[],
   marker: ListMarker,
   renderedText: string,
-  kind: 'bullet' | 'ordered'
+  kind: 'bullet' | 'ordered',
+  focused: boolean
 ): void {
-  if (isPreviewSelectionTouchingRange(state, marker.markerFrom, marker.markerTo)) {
+  if (isPreviewSelectionTouchingRange(state, marker.markerFrom, marker.markerTo, focused)) {
     decorations.push(
       Decoration.mark({
         class: 'note-live-list-marker note-live-list-marker-source',
@@ -622,9 +642,9 @@ function addListMarkerDecorations(
   )
 }
 
-function buildDecorations(state: EditorState): DecorationSet {
+function buildDecorations(state: EditorState, focused: boolean): DecorationSet {
   const decorations: Range<Decoration>[] = []
-  const activeLines = getActivePreviewLines(state)
+  const activeLines = getActivePreviewLines(state, focused)
 
   const markdown = state.doc.toString()
   const codeBlocks = findMarkdownCodeBlocks(markdown)
@@ -634,7 +654,7 @@ function buildDecorations(state: EditorState): DecorationSet {
     const lastLine = state.doc.lineAt(block.to).number
     for (let line = firstLine; line <= lastLine; line += 1) codeBlockLines.add(line)
 
-    const active = isPreviewSelectionTouchingRange(state, block.from, block.to)
+    const active = isPreviewSelectionTouchingRange(state, block.from, block.to, focused)
     if (active) {
       addActiveCodeBlockDecorations(state, block, decorations)
       addCodeFenceSourceDecorations(block, decorations)
@@ -652,9 +672,9 @@ function buildDecorations(state: EditorState): DecorationSet {
   const tables = findMarkdownTables(markdown)
   const hiddenTableLines = new Set<number>()
   for (const table of tables) {
-    const active = state.selection.ranges.some(
-      (range) => range.head >= table.from && range.head <= table.to
-    )
+    const active =
+      focused &&
+      state.selection.ranges.some((range) => range.head >= table.from && range.head <= table.to)
     if (active) continue
     const firstLine = state.doc.lineAt(table.from).number
     const lastLine = state.doc.lineAt(table.to).number
@@ -701,7 +721,7 @@ function buildDecorations(state: EditorState): DecorationSet {
       const checkboxPosition = line.from + task[1].length + task[2].length + task[3].length
       excludedSourceRanges.push([markerFrom, replacementTo])
 
-      if (isPreviewSelectionTouchingRange(state, markerFrom, replacementTo)) {
+      if (isPreviewSelectionTouchingRange(state, markerFrom, replacementTo, focused)) {
         decorations.push(
           Decoration.mark({
             class: 'note-live-list-marker note-live-list-marker-source',
@@ -726,7 +746,7 @@ function buildDecorations(state: EditorState): DecorationSet {
           replacementTo: line.from + bullet[0].length
         }
         excludedSourceRanges.push([marker.markerFrom, marker.replacementTo])
-        addListMarkerDecorations(state, decorations, marker, '•', 'bullet')
+        addListMarkerDecorations(state, decorations, marker, '•', 'bullet', focused)
       }
 
       const ordered = /^(\s*)(\d+)([.)])(\s+)/.exec(text)
@@ -739,7 +759,7 @@ function buildDecorations(state: EditorState): DecorationSet {
           replacementTo: line.from + ordered[0].length
         }
         excludedSourceRanges.push([marker.markerFrom, marker.replacementTo])
-        addListMarkerDecorations(state, decorations, marker, `${ordered[2]}.`, 'ordered')
+        addListMarkerDecorations(state, decorations, marker, `${ordered[2]}.`, 'ordered', focused)
       }
     }
 
@@ -773,15 +793,50 @@ function buildDecorations(state: EditorState): DecorationSet {
 }
 
 export function noteLivePreview(): Extension {
-  const preview = StateField.define<DecorationSet>({
-    create: (state) => buildDecorations(state),
-    update(decorations, transaction) {
-      return transaction.docChanged || transaction.selection
-        ? buildDecorations(transaction.state)
-        : decorations
+  const setFocused = StateEffect.define<boolean>()
+  const previewField = StateField.define<{ focused: boolean; decorations: DecorationSet }>({
+    create: (state) => ({ focused: false, decorations: buildDecorations(state, false) }),
+    update(value, transaction) {
+      const focusEffect = transaction.effects.find((effect) => effect.is(setFocused))
+      const focused = focusEffect?.value ?? value.focused
+
+      if (transaction.docChanged || transaction.selection || focused !== value.focused) {
+        return {
+          focused,
+          decorations: buildDecorations(transaction.state, focused)
+        }
+      }
+
+      return value
     },
-    provide: (field) => EditorView.decorations.from(field)
+    provide: (field) => EditorView.decorations.from(field, (value) => value.decorations)
   })
 
-  return [preview]
+  class NoteLivePreviewFocus {
+    constructor(view: EditorView) {
+      this.syncFocus(view)
+    }
+
+    update(update: ViewUpdate): void {
+      if (update.focusChanged) this.syncFocus(update.view)
+    }
+
+    private syncFocus(view: EditorView): void {
+      const focused = view.hasFocus
+      if (view.state.field(previewField).focused === focused) return
+
+      queueMicrotask(() => {
+        if (!view.dom.isConnected || view.hasFocus !== focused) return
+        const current = view.state.field(previewField)
+        if (current.focused !== focused) {
+          view.dispatch({ effects: setFocused.of(focused) })
+        }
+      })
+    }
+  }
+
+  return [
+    previewField,
+    ViewPlugin.fromClass(NoteLivePreviewFocus)
+  ]
 }

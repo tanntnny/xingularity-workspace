@@ -19,7 +19,14 @@ export function handleIpc(
     try {
       return await handler(event, ...args)
     } catch (error) {
-      broadcastAppError(createAppErrorEvent('ipc', error, { channel }))
+      // Watcher reconciliation can race a rename; the renderer handles a missing note.
+      const missingNote =
+        channel === IPC_CHANNELS.readNoteDocumentWithRevision &&
+        typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        error.code === 'ENOENT'
+      if (!missingNote) broadcastAppError(createAppErrorEvent('ipc', error, { channel }))
       throw error
     }
   })

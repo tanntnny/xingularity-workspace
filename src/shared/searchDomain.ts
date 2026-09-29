@@ -1,4 +1,7 @@
-import type { SearchEntityType as AppSearchEntityType } from './types'
+import type {
+  SearchEntityType as AppSearchEntityType,
+  SearchResult as LegacySearchResult
+} from './types'
 
 export type SearchEntityType = AppSearchEntityType
 
@@ -12,7 +15,8 @@ export const SEARCH_ENTITY_TYPES: readonly SearchEntityType[] = [
   'schedule',
   'agent-run',
   'drawing',
-  'capture'
+  'capture',
+  'sticky-note'
 ]
 
 export type SearchSource = string
@@ -275,6 +279,9 @@ function inferSource(entityType: SearchEntityType): SearchSource {
   if (entityType === 'capture') {
     return 'capture'
   }
+  if (entityType === 'sticky-note') {
+    return 'sticky-note'
+  }
   if (entityType === 'resource') {
     return 'resources'
   }
@@ -455,6 +462,14 @@ function entityMetadata(
         freshness: record.freshness,
         canonicalUri: record.canonicalUri
       }
+    case 'capture':
+      return {
+        priority: record.priority,
+        dueDate: record.dueDate,
+        triageState: record.triageState
+      }
+    case 'sticky-note':
+      return { color: record.color }
     default:
       return {}
   }
@@ -470,7 +485,14 @@ export function createSearchDocumentFromEntity(
   }
 
   const id = options.id ?? readFirstText(record, ['id', 'path', 'relPath'])
-  const title = readFirstText(record, ['title', 'name', 'agentName', 'displayName'])
+  const title = readFirstText(record, [
+    'title',
+    'name',
+    'agentName',
+    'displayName',
+    'text',
+    'content'
+  ])
   if (!id || !title) {
     return null
   }
@@ -481,6 +503,8 @@ export function createSearchDocumentFromEntity(
     'summary',
     'notes',
     'markdown',
+    'text',
+    'content',
     'input',
     'output'
   ])
@@ -505,7 +529,11 @@ export function createSearchDocumentFromEntity(
     status: readFirstText(record, ['status', 'state', 'lastStatus']),
     projectId: readFirstText(record, ['projectId', 'linkedProjectId']),
     relPath: options.relPath ?? readFirstText(record, ['relPath', 'path']),
-    target: options.target,
+    target: {
+      ...options.target,
+      ...(!options.target?.page && entityType === 'capture' ? { page: 'notes' } : {}),
+      ...(!options.target?.page && entityType === 'sticky-note' ? { page: 'stickyNote' } : {})
+    },
     metadata,
     resourceId: typeof record.resourceId === 'string' ? record.resourceId : undefined,
     provider: typeof record.provider === 'string' ? record.provider : undefined,
@@ -583,6 +611,81 @@ export function normalizeSearchFilters(input: SearchFilters | undefined): Normal
     ...(resourceKinds ? { resourceKinds } : {}),
     ...(resourceStates ? { resourceStates } : {})
   }
+}
+
+export function matchesSearchResultFilters(
+  result: LegacySearchResult,
+  input: SearchFilters | undefined
+): boolean {
+  const filters = normalizeSearchFilters(input)
+  if (filters.entityTypes && !filters.entityTypes.includes(result.entityType)) {
+    return false
+  }
+
+  const source =
+    result.entityType === 'note' || result.entityType === 'drawing'
+      ? 'notes'
+      : result.entityType === 'resource'
+        ? 'resources'
+        : 'structured'
+  if (filters.sources && !filters.sources.includes(source)) {
+    return false
+  }
+
+  const status = (result.status ?? result.state)?.toLocaleLowerCase()
+  if (filters.statuses && (!status || !filters.statuses.includes(status))) {
+    return false
+  }
+
+  if (filters.projectIds && (!result.projectId || !filters.projectIds.includes(result.projectId))) {
+    return false
+  }
+  if (filters.projectId === null && result.projectId) {
+    return false
+  }
+  if (
+    filters.tags &&
+    !filters.tags.some((tag) =>
+      result.tags.some((candidate) => candidate.toLocaleLowerCase() === tag)
+    )
+  ) {
+    return false
+  }
+  if (filters.providers && (!result.provider || !filters.providers.includes(result.provider))) {
+    return false
+  }
+  if (
+    filters.resourceKinds &&
+    (!result.resourceKind || !filters.resourceKinds.includes(result.resourceKind))
+  ) {
+    return false
+  }
+  if (filters.resourceStates && (!result.state || !filters.resourceStates.includes(result.state))) {
+    return false
+  }
+
+  if (filters.dateFrom || filters.dateTo) {
+    const date = result.date ?? result.updated
+    const timestamp = Date.parse(date)
+    if (Number.isNaN(timestamp)) {
+      return false
+    }
+    if (filters.dateFrom) {
+      const from = Date.parse(filters.dateFrom)
+      if (!Number.isNaN(from) && timestamp < from) {
+        return false
+      }
+    }
+    if (filters.dateTo) {
+      const isDateOnly = /^\d{4}-\d{2}-\d{2}$/.test(filters.dateTo)
+      const to = Date.parse(filters.dateTo) + (isDateOnly ? 24 * 60 * 60 * 1000 - 1 : 0)
+      if (!Number.isNaN(to) && timestamp > to) {
+        return false
+      }
+    }
+  }
+
+  return true
 }
 
 export function searchDocumentKey(document: Pick<SearchDocument, 'entityType' | 'id'>): string {

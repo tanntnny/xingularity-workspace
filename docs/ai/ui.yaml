@@ -26,7 +26,7 @@ workspace_shell:
       - The agent chat page and its `ai-elements` surfaces also cap message bubbles, composer, empty states, pills, task cards, and chat-side controls at `rounded-lg`; avoid 2xl/3xl/full rounding there.
       - The dashboard page also caps cards, chips, empty states, and rank badges at `rounded-lg`; avoid 2xl/full rounding there.
       - The Knowledge page does not render the React Flow dotted background layer; keep the canvas visually clean behind its content.
-      - The desktop-only Sticky Note page lives under Inbox as a full-width, notes-only React Flow canvas with opaque workspace background, p-2 page content spacing, and a floating toolbar built from WorkspaceIconButton controls.
+      - The desktop-only Sticky Note page lives under Inbox as a React Flow canvas with opaque workspace background and a floating toolbar built from WorkspaceIconButton controls; use the canvas workspace composition to match the document workspace outer margins, rounded bordered surface, inner padding, and footer spacing.
       - Sticky Note cards use sharp corners without a border, six high-contrast paper colors, plain multiline text, a dedicated drag strip, free positioning, resize handles, a fixed 24px font size, and medium (500) text weight; do not add a right panel or connectors.
       - Generic workspace surfaces and glass panels keep stable border colors on hover; button-like `workspace-subtle-control` elements and explicit button styles may shift their border to the accent color on hover.
       - Document workspace header borders, header action dividers, and the right panel left border use `var(--sidebar-border)` to match the global sidebar line color and style.

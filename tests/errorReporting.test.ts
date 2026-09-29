@@ -67,4 +67,21 @@ describe('errorReporting', () => {
       })
     )
   })
+
+  it('rejects a missing revision read without replacing the app with a fatal screen', async () => {
+    const error = Object.assign(new Error('Note renamed'), { code: 'ENOENT' })
+    handleIpc(IPC_CHANNELS.readNoteDocumentWithRevision, async () => {
+      throw error
+    })
+    await expect(registeredHandler?.({ sender: {} })).rejects.toBe(error)
+    expect(windowSend).not.toHaveBeenCalled()
+  })
+
+  it('still reports unexpected revision read failures', async () => {
+    handleIpc(IPC_CHANNELS.readNoteDocumentWithRevision, async () => {
+      throw Object.assign(new Error('Access denied'), { code: 'EACCES' })
+    })
+    await expect(registeredHandler?.({ sender: {} })).rejects.toThrow('Access denied')
+    expect(windowSend).toHaveBeenCalled()
+  })
 })

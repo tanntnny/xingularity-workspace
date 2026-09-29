@@ -314,33 +314,32 @@ Settings is split into four tabs:
 
 - `Appearance`: font family
 
+- `Editor`: Markdown editor and Vim settings
+
+- `Keyboard`: searchable, remappable application shortcuts and the editor/widget shortcut reference
+
 - `Agent`: Mistral API key
 
 ## Keyboard Shortcuts
 
-- `Cmd/Ctrl + P`: open the search or command palette
+Use `Command` (`⌘`) on macOS and `Control` (`Ctrl`) on Windows and Linux.
 
-- `Cmd + B`: toggle the right panel when available
+- `⌘/Ctrl + F`: find in the current context, such as the open note or the active page's search field
+- `⌘/Ctrl + P`: search indexed workspace content
+- `⌘/Ctrl + Shift + P`: open searchable commands and page actions
+- `⌘/Ctrl + K`: open the Quick Switcher for pages and workspace tabs
+- `⌘/Ctrl + N`: create a note
+- `⌘/Ctrl + T`: open a workspace tab
+- `⌘/Ctrl + W`: close the active workspace tab and follow its unsaved-change flow
+- macOS `⌘ + Shift + [` / `⌘ + Shift + ]`; Windows/Linux `Ctrl + Page Up` / `Ctrl + Page Down`: switch to the previous or next workspace tab
+- `⌘/Ctrl + 1` through `⌘/Ctrl + 9`: select a workspace tab by position
+- `⌘/Ctrl + B`: show or hide the sidebar when focus is outside editable fields and dialogs
+- `⌘/Ctrl + Z` / `⌘/Ctrl + Shift + Z`: undo or redo an app action when focus is outside an editor
+- `⌘/Ctrl + ,`: open Settings
 
-- `Cmd + 1`: Notes
+In Settings → Keyboard, search the application shortcuts, record a replacement chord, reset one shortcut, or reset all shortcuts. Conflicting and reserved shortcuts are rejected. These application shortcuts are saved for this device across workspaces; editor and Vim mappings remain in Settings → Editor. The command palette also has an “Open Keyboard Shortcuts” action.
 
-- `Cmd + 2`: Projects
-
-- `Cmd + 3`: Calendar
-
-- `Cmd + 4`: Weekly Plan
-
-- `Cmd + 5`: Schedules
-
-- `Cmd + D`: Dashboard
-
-- `Cmd + K`: Knowledge
-
-- `Cmd + G`: Grid, when enabled
-
-- `Cmd + I`: Agent Chat
-
-- `Cmd + ,`: Settings
+The same Keyboard settings page documents editor, Markdown table, form, and list shortcuts. Table controls include arrow or H/J/K/L navigation, Tab and Shift+Tab cell movement, Enter or I to edit, Escape to exit editing, and Delete or Backspace to clear selected cells. Supported forms use `⌘/Ctrl + Enter`; list selection deletion uses `⌘/Ctrl + Backspace` or `⌘/Ctrl + Delete`.
 
 ## Where Data Lives
 

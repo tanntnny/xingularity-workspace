@@ -2,7 +2,6 @@ import type { AppPage } from '../navigation'
 import type { AppPlatform } from './index'
 
 const CORE_MOBILE_PAGES: AppPage[] = [
-  'capture',
   'notes',
   'projects',
   'tasks',
@@ -14,7 +13,6 @@ const CORE_MOBILE_PAGES: AppPage[] = [
 export function getAvailablePages(platform: AppPlatform): AppPage[] {
   if (platform.kind === 'desktop') {
     return [
-      'capture',
       'stickyNote',
       'knowledge',
       'notes',
@@ -49,6 +47,10 @@ export function isPageAvailable(platform: AppPlatform, page: AppPage): boolean {
 
 export function getFallbackPage(platform: AppPlatform): AppPage {
   const availablePages = getAvailablePages(platform)
+  if (availablePages.includes('notes')) {
+    return 'notes'
+  }
+
   return availablePages[0] ?? 'notes'
 }
 

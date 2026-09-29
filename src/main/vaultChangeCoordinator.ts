@@ -46,6 +46,12 @@ interface KnownFile {
   domain: VaultDomain
 }
 
+export interface VaultFileSnapshot {
+  path: string
+  domain: VaultDomain
+  contentHash: string
+}
+
 const MAX_EVENT_HISTORY = 250
 
 export class VaultChangeCoordinator {
@@ -61,6 +67,7 @@ export class VaultChangeCoordinator {
   private externalChangeCount = 0
   private readonly events: VaultChangeEvent[] = []
   private readonly knownFiles = new Map<string, KnownFile>()
+  private activeBaselineEvents: Map<string, VaultChangeEvent> | null = null
   private readonly conflicts = new Map<string, VaultConflict>()
   private readonly quarantine = new Map<string, VaultQuarantineRecord>()
 
@@ -99,6 +106,14 @@ export class VaultChangeCoordinator {
     return this.events.slice(Math.max(0, this.events.length - limit)).map((event) => ({ ...event }))
   }
 
+  getKnownFileSnapshots(): VaultFileSnapshot[] {
+    return Array.from(this.knownFiles, ([relativePath, knownFile]) => ({
+      path: relativePath,
+      domain: knownFile.domain,
+      contentHash: knownFile.revision.contentHash
+    }))
+  }
+
   getConflicts(): VaultConflict[] {
     return Array.from(this.conflicts.values()).map((conflict) => ({ ...conflict }))
   }
@@ -135,6 +150,10 @@ export class VaultChangeCoordinator {
     }
 
     this.updateKnownFileState(event)
+    this.activeBaselineEvents?.set(normalizePath(event.path), event)
+    if (event.previousPath) {
+      this.activeBaselineEvents?.set(normalizePath(event.previousPath), event)
+    }
 
     this.events.push(event)
     if (this.events.length > MAX_EVENT_HISTORY) {
@@ -179,12 +198,16 @@ export class VaultChangeCoordinator {
     return removed
   }
 
-  async reconcile(): Promise<VaultReconcileResult> {
+  async reconcile(options: { baseline?: boolean } = {}): Promise<VaultReconcileResult> {
     const startedAt = this.now().toISOString()
     this.setState('reconciling')
     const changes: VaultChangeEvent[] = []
     const errors: VaultReconcileResult['errors'] = []
     const currentFiles = new Map<string, KnownFile>()
+    const baselineEvents = options.baseline ? new Map<string, VaultChangeEvent>() : null
+    if (baselineEvents) {
+      this.activeBaselineEvents = baselineEvents
+    }
 
     try {
       const files = await this.listCanonicalFiles()
@@ -207,53 +230,66 @@ export class VaultChangeCoordinator {
         }
       }
 
-      for (const [relativePath, current] of currentFiles) {
-        const previous = this.knownFiles.get(relativePath)
-        if (!previous) {
+      if (!options.baseline) {
+        for (const [relativePath, current] of currentFiles) {
+          const previous = this.knownFiles.get(relativePath)
+          if (!previous) {
+            const event = this.recordChange({
+              domain: current.domain,
+              kind: 'add',
+              path: relativePath,
+              source: 'reconcile',
+              contentHash: current.revision.contentHash,
+              revision: current.revision.revision ?? current.revision.contentHash
+            })
+            if (event) changes.push(event)
+            continue
+          }
+
+          if (previous.revision.contentHash !== current.revision.contentHash) {
+            const event = this.recordChange({
+              domain: current.domain,
+              kind: 'change',
+              path: relativePath,
+              source: 'reconcile',
+              contentHash: current.revision.contentHash,
+              baseHash: previous.revision.contentHash,
+              revision: current.revision.revision ?? current.revision.contentHash
+            })
+            if (event) changes.push(event)
+          }
+        }
+
+        for (const [relativePath, previous] of this.knownFiles) {
+          if (currentFiles.has(relativePath)) {
+            continue
+          }
+
           const event = this.recordChange({
-            domain: current.domain,
-            kind: 'add',
+            domain: previous.domain,
+            kind: 'delete',
             path: relativePath,
             source: 'reconcile',
-            contentHash: current.revision.contentHash,
-            revision: current.revision.revision ?? current.revision.contentHash
-          })
-          if (event) changes.push(event)
-          continue
-        }
-
-        if (previous.revision.contentHash !== current.revision.contentHash) {
-          const event = this.recordChange({
-            domain: current.domain,
-            kind: 'change',
-            path: relativePath,
-            source: 'reconcile',
-            contentHash: current.revision.contentHash,
-            baseHash: previous.revision.contentHash,
-            revision: current.revision.revision ?? current.revision.contentHash
+            baseHash: previous.revision.contentHash
           })
           if (event) changes.push(event)
         }
-      }
-
-      for (const [relativePath, previous] of this.knownFiles) {
-        if (currentFiles.has(relativePath)) {
-          continue
-        }
-
-        const event = this.recordChange({
-          domain: previous.domain,
-          kind: 'delete',
-          path: relativePath,
-          source: 'reconcile',
-          baseHash: previous.revision.contentHash
-        })
-        if (event) changes.push(event)
       }
 
       this.knownFiles.clear()
       for (const [relativePath, current] of currentFiles) {
         this.knownFiles.set(relativePath, current)
+      }
+      if (baselineEvents) {
+        const eventsDuringScan = Array.from(new Set(baselineEvents.values())).sort(
+          (left, right) => left.sequence - right.sequence
+        )
+        for (const event of eventsDuringScan) {
+          this.updateKnownFileState(event)
+        }
+        if (this.activeBaselineEvents === baselineEvents) {
+          this.activeBaselineEvents = null
+        }
       }
       this.lastScanAt = this.now().toISOString()
       this.lastError = errors.length > 0 ? errors[0]?.message : undefined
@@ -264,6 +300,9 @@ export class VaultChangeCoordinator {
             ? 'needs-repair'
             : 'watching'
     } catch (error) {
+      if (baselineEvents && this.activeBaselineEvents === baselineEvents) {
+        this.activeBaselineEvents = null
+      }
       this.lastError = describeError(error)
       this.state = 'needs-repair'
       errors.push({

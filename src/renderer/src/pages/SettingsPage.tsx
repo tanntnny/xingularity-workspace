@@ -1,4 +1,4 @@
-import { ReactElement, KeyboardEvent, ReactNode, useEffect, useState } from 'react'
+import { ReactElement, KeyboardEvent, ReactNode, useEffect, useRef, useState } from 'react'
 import {
   Button,
   Field,
@@ -18,6 +18,7 @@ import {
 import { WorkspacePageLayout, WorkspaceReadingWidth } from '../components/workspace'
 import { WorkspaceHeaderSecondaryActions } from '../components/ui/document-workspace'
 import { SettingsRow, SettingsSection } from '../components/settings'
+import { KeyboardShortcutsSettings } from '../components/settings/KeyboardShortcutsSettings'
 import { VaultSyncSection, type VaultSyncSectionProps } from './VaultSyncPage'
 import type {
   CondaEnvironment,
@@ -25,6 +26,7 @@ import type {
   NoteVimKeyMapping,
   NoteVimMappingAction,
   NoteVimMappingMode,
+  KeyboardShortcutOverrides,
   WorkspaceFeatureFlags
 } from '../../../shared/types'
 import {
@@ -73,6 +75,7 @@ export type SettingsTabId =
   | 'sync'
   | 'appearance'
   | 'editor'
+  | 'keyboard'
   | 'agent'
   | 'developer'
 
@@ -135,6 +138,7 @@ const SETTINGS_PANEL_IDS: Record<SettingsTabId, string> = {
   sync: 'settings-tab-panel-sync',
   appearance: 'settings-tab-panel-appearance',
   editor: 'settings-tab-panel-editor',
+  keyboard: 'settings-tab-panel-keyboard',
   agent: 'settings-tab-panel-agent',
   developer: 'settings-tab-panel-developer'
 }
@@ -172,6 +176,7 @@ function SettingsTabPanel({
 
 interface SettingsPageProps {
   initialTab?: SettingsTabId
+  onTabChange?: (tab: SettingsTabId) => void
   syncHealth?: VaultSyncSectionProps
   profileName: string
   fontFamily: string
@@ -179,6 +184,10 @@ interface SettingsPageProps {
   mistralApiKeyConfigured: boolean
   editorVimModeEnabled: boolean
   editorVimKeyMappings: NoteVimKeyMapping[]
+  keyboardShortcutOverrides: KeyboardShortcutOverrides
+  keyboardShortcutPlatform: string
+  keyboardShortcutError: string | null
+  onUpdateKeyboardShortcutOverrides: (overrides: KeyboardShortcutOverrides) => Promise<void>
   vaultLocation: string | null
   savedVaultCount: number
   onSaveProfile: (name: string) => void
@@ -218,6 +227,7 @@ interface SettingsPageProps {
 
 export function SettingsPage({
   initialTab,
+  onTabChange,
   syncHealth,
   profileName,
   fontFamily,
@@ -225,6 +235,10 @@ export function SettingsPage({
   mistralApiKeyConfigured,
   editorVimModeEnabled,
   editorVimKeyMappings,
+  keyboardShortcutOverrides,
+  keyboardShortcutPlatform,
+  keyboardShortcutError,
+  onUpdateKeyboardShortcutOverrides,
   vaultLocation,
   savedVaultCount,
   onSaveProfile,
@@ -258,6 +272,8 @@ export function SettingsPage({
   onOpenExternal
 }: SettingsPageProps): ReactElement {
   const syncHealthAvailable = Boolean(syncHealth)
+  const effectiveInitialTab =
+    initialTab === 'sync' && !syncHealthAvailable ? 'profile' : (initialTab ?? 'profile')
   const [profileDraft, setProfileDraft] = useState(profileName)
   const [mistralApiKeyDraft, setMistralApiKeyDraft] = useState('')
   const [vimMappingDrafts, setVimMappingDrafts] =
@@ -268,9 +284,8 @@ export function SettingsPage({
   const [driveState, setDriveState] = useState('')
   const [driveBusy, setDriveBusy] = useState(false)
   const [driveError, setDriveError] = useState<string | null>(null)
-  const [activeTab, setActiveTab] = useState<SettingsTabId>(
-    initialTab === 'sync' && !syncHealthAvailable ? 'profile' : (initialTab ?? 'profile')
-  )
+  const [activeTab, setActiveTab] = useState<SettingsTabId>(effectiveInitialTab)
+  const previousInitialTab = useRef(effectiveInitialTab)
   const selectedFont = getAppFontOption(fontFamily)
   const selectedCodeFont = getCodeFontOption(codeFontFamily)
 
@@ -283,15 +298,11 @@ export function SettingsPage({
   }, [editorVimKeyMappings])
 
   useEffect(() => {
-    if (initialTab === 'sync' && !syncHealthAvailable) {
-      setActiveTab('profile')
-      return
+    if (previousInitialTab.current !== effectiveInitialTab) {
+      previousInitialTab.current = effectiveInitialTab
+      setActiveTab(effectiveInitialTab)
     }
-
-    if (initialTab) {
-      setActiveTab(initialTab)
-    }
-  }, [initialTab, syncHealthAvailable])
+  }, [effectiveInitialTab])
 
   const commitProfileName = (): void => {
     const trimmedName = profileDraft.trim()
@@ -436,7 +447,12 @@ export function SettingsPage({
         <TabToggleGroup
           className="max-w-none [&>button]:rounded-[var(--radius-button-pill)]"
           value={activeTab}
-          onValueChange={(value) => value && setActiveTab(value as typeof activeTab)}
+          onValueChange={(value) => {
+            if (!value) return
+            const nextTab = value as SettingsTabId
+            setActiveTab(nextTab)
+            onTabChange?.(nextTab)
+          }}
           aria-label="Settings sections"
           data-testid="settings-tabs"
         >
@@ -476,6 +492,13 @@ export function SettingsPage({
             value="editor"
           >
             Editor
+          </TabToggleGroupItem>
+          <TabToggleGroupItem
+            id="settings-tab-keyboard"
+            aria-controls={SETTINGS_PANEL_IDS.keyboard}
+            value="keyboard"
+          >
+            Keyboard
           </TabToggleGroupItem>
           <TabToggleGroupItem
             id="settings-tab-agent"
@@ -1058,6 +1081,21 @@ export function SettingsPage({
                 )}
               </SettingsRow>
             </SettingsSection>
+          </SettingsTabPanel>
+        ) : null}
+
+        {activeTab === 'keyboard' ? (
+          <SettingsTabPanel
+            tabId="keyboard"
+            heading="Keyboard shortcuts"
+            description="Review and customize application shortcuts for this device. Changes apply across all vaults."
+          >
+            <KeyboardShortcutsSettings
+              overrides={keyboardShortcutOverrides}
+              platform={keyboardShortcutPlatform}
+              error={keyboardShortcutError}
+              onUpdate={onUpdateKeyboardShortcutOverrides}
+            />
           </SettingsTabPanel>
         ) : null}
 

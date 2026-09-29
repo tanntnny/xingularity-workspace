@@ -56,7 +56,14 @@ describe('FileService tree operations', () => {
     )
     await fs.writeFile(
       path.join(notesDir, 'diagram.excalidraw'),
-      serializeStoredExcalidrawFileDocument(createEmptyExcalidrawFileDocument())
+      serializeStoredExcalidrawFileDocument({
+        ...createEmptyExcalidrawFileDocument(),
+        metadata: {
+          title: 'System map',
+          description: 'Navigation overview',
+          tags: ['architecture', 'workspace']
+        }
+      })
     )
     await fs.writeFile(path.join(notesDir, 'ignored.txt'), 'ignore me')
 
@@ -68,6 +75,14 @@ describe('FileService tree operations', () => {
       'note:root-note.md',
       'excalidraw:diagram.excalidraw'
     ])
+    expect(tree[3]).toMatchObject({
+      kind: 'excalidraw',
+      metadata: {
+        title: 'System map',
+        description: 'Navigation overview',
+        tags: ['architecture', 'workspace']
+      }
+    })
 
     const alphaFolder = tree[0]
     expect(alphaFolder?.kind).toBe('folder')

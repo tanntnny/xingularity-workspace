@@ -41,6 +41,12 @@ import {
 } from './ui'
 import { NoteShapeIcon } from './NoteShapeIcon'
 import { Shortcut, type ShortcutKey } from './ui/kbd'
+import {
+  getKeyboardShortcut,
+  getKeyboardShortcutAriaKeyshortcuts,
+  getKeyboardShortcutDisplayKeys
+} from '../../../shared/keyboardShortcuts'
+import type { KeyboardShortcutOverrides } from '../../../shared/types'
 import { getWorkspaceOpenOptions, type WorkspaceOpenOptions } from '../lib/workspaceOpen'
 import appLogo from '../../../../assets/logo.png'
 
@@ -48,6 +54,8 @@ interface AppSidebarProps {
   activePage: AppPage
   onChange: (page: AppPage, options?: WorkspaceOpenOptions) => void
   onOpenSearchPalette: () => void
+  shortcutOverrides?: KeyboardShortcutOverrides
+  shortcutPlatform?: string
   onOpenVaultManager: () => void
   onSidebarInteract?: () => void
   vaultName?: string | null
@@ -99,10 +107,7 @@ const SIDEBAR_SECTIONS: readonly SidebarSection[] = [
   {
     id: 'inbox',
     label: 'Inbox',
-    items: [
-      { id: 'capture', label: 'Capture', icon: APP_PAGE_ICONS.capture },
-      { id: 'stickyNote', label: 'Sticky Note', icon: APP_PAGE_ICONS.stickyNote }
-    ]
+    items: [{ id: 'stickyNote', label: 'Sticky Note', icon: APP_PAGE_ICONS.stickyNote }]
   },
   {
     id: 'workspace',
@@ -150,6 +155,8 @@ export function AppSidebar({
   activePage,
   onChange,
   onOpenSearchPalette,
+  shortcutOverrides = {},
+  shortcutPlatform = 'win32',
   onOpenVaultManager,
   onSidebarInteract,
   vaultName = null,
@@ -179,6 +186,8 @@ export function AppSidebar({
   const toBadgeLabel = (count: number): string => (count > 99 ? '99+' : String(count))
   const activeWorkspaceViewSource =
     workspaceViews.find((view) => view.id === activeWorkspaceViewId)?.source ?? null
+  const settingsShortcut = getKeyboardShortcut('openSettings', shortcutOverrides, shortcutPlatform)
+  const searchShortcut = getKeyboardShortcut('searchPalette', shortcutOverrides, shortcutPlatform)
 
   const renderBadge = (pageId: AppPage): ReactElement | null => {
     const count =
@@ -215,9 +224,7 @@ export function AppSidebar({
         <SidebarMenuButton
           isActive={activePage === page.id && activeWorkspaceViewSource !== page.id}
           onClick={
-            disabled
-              ? undefined
-              : (event) => onChange(page.id, getWorkspaceOpenOptions(event))
+            disabled ? undefined : (event) => onChange(page.id, getWorkspaceOpenOptions(event))
           }
           onAuxClick={
             disabled
@@ -234,13 +241,22 @@ export function AppSidebar({
           disabled={disabled}
           tooltip={page.label}
           aria-label={page.label}
+          aria-keyshortcuts={
+            page.id === 'settings'
+              ? getKeyboardShortcutAriaKeyshortcuts(settingsShortcut, shortcutPlatform)
+              : undefined
+          }
           data-testid={`sidebar-page:${page.id}`}
         >
           <PageIcon aria-hidden="true" />
           <WorkspaceTextFade className="min-w-0 flex-1">{page.label}</WorkspaceTextFade>
-          {page.shortcut ? (
+          {page.shortcut || page.id === 'settings' ? (
             <Shortcut
-              keys={page.shortcut}
+              keys={
+                page.id === 'settings'
+                  ? getKeyboardShortcutDisplayKeys(settingsShortcut, shortcutPlatform)
+                  : page.shortcut
+              }
               data-testid={`sidebar-shortcut:${page.id}`}
               className="ml-auto shrink-0 group-data-[collapsible=icon]:hidden"
             />
@@ -449,14 +465,18 @@ export function AppSidebar({
                 <SidebarMenuButton
                   onClick={onOpenSearchPalette}
                   disabled={isLocked}
-                  tooltip="Command palette"
-                  aria-label="Open command palette"
+                  tooltip="Search workspace"
+                  aria-label="Search workspace"
+                  aria-keyshortcuts={getKeyboardShortcutAriaKeyshortcuts(
+                    searchShortcut,
+                    shortcutPlatform
+                  )}
                   data-testid="sidebar-command-palette"
                 >
                   <Search aria-hidden="true" />
-                  <WorkspaceTextFade className="min-w-0 flex-1">Command palette</WorkspaceTextFade>
+                  <WorkspaceTextFade className="min-w-0 flex-1">Search workspace</WorkspaceTextFade>
                   <Shortcut
-                    keys={['cmd', 'p']}
+                    keys={getKeyboardShortcutDisplayKeys(searchShortcut, shortcutPlatform)}
                     className="ml-auto shrink-0 group-data-[collapsible=icon]:hidden"
                   />
                 </SidebarMenuButton>

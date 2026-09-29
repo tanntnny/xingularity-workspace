@@ -238,6 +238,11 @@ const api: RendererVaultApi = {
     get: () => ipcRenderer.invoke(IPC_CHANNELS.settingsGet),
     update: (next, options) => ipcRenderer.invoke(IPC_CHANNELS.settingsUpdate, next, options)
   },
+  keyboardShortcuts: {
+    get: () => ipcRenderer.invoke(IPC_CHANNELS.keyboardShortcutsGet),
+    update: (overrides) =>
+      ipcRenderer.invoke(IPC_CHANNELS.keyboardShortcutsUpdate, overrides)
+  },
   credentials: {
     status: (provider) => ipcRenderer.invoke(IPC_CHANNELS.credentialStatus, provider),
     set: (provider, value) => ipcRenderer.invoke(IPC_CHANNELS.credentialSet, provider, value),

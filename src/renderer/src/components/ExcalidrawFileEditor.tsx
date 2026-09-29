@@ -339,6 +339,8 @@ export const ExcalidrawFileEditor = forwardRef<
       className={`bg-transparent h-full min-w-0 ${
         activeToolType === 'eraser' ? 'excalidraw-tool-eraser' : ''
       }`.trim()}
+      data-testid="excalidraw-file-editor"
+      data-file-path={notePath}
     >
       <div className="h-full min-h-0">
         {isLoading ? (

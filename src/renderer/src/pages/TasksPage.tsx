@@ -41,6 +41,7 @@ export function TaskSearchInput({ value, onChange }: TaskSearchInputProps): Reac
         placeholder="Search tasks"
         aria-label="Search tasks"
         data-testid="task-search-input"
+        data-workspace-page-search="tasks"
         className="h-[var(--compact-control-height)] pl-8 pr-3 text-xs focus-visible:bg-transparent focus-visible:outline-none focus-visible:ring-0"
       />
     </div>

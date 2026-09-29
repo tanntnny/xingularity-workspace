@@ -269,6 +269,47 @@ export const ExcalidrawFileIcon = forwardRef<SVGSVGElement, FilledIconProps>(
 
 ExcalidrawFileIcon.displayName = 'ExcalidrawFileIcon'
 
+export const StickyNotePageIcon = forwardRef<SVGSVGElement, FilledIconProps>(
+  ({ className, size = 24, title, children, stroke: _stroke, ...props }, ref) => {
+    void _stroke
+
+    return (
+      <svg
+        ref={ref}
+        xmlns="http://www.w3.org/2000/svg"
+        width={size}
+        height={size}
+        viewBox="0 0 256 256"
+        className={cn('tabler-icon icon-tabler-sticky-note-page', className)}
+        fill="none"
+        {...props}
+      >
+        {title ? <title>{title}</title> : null}
+        <rect width="256" height="256" fill="none" />
+        <path
+          d="M136,216H88a48,48,0,0,1-48-48V88A48,48,0,0,1,88,40h80a48,48,0,0,1,48,48v48C208,160,160,208,136,216Z"
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="16"
+        />
+        <path
+          d="M136,216V184a48,48,0,0,1,48-48h32"
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="16"
+        />
+        {children}
+      </svg>
+    )
+  }
+)
+
+StickyNotePageIcon.displayName = 'StickyNotePageIcon'
+
 export const AlertCircle = IconAlertCircleFilled
 export const AlertCircleOutline = IconAlertCircle
 export const AntennaBars3 = IconAntennaBars3

@@ -11,6 +11,7 @@ import {
   AppSettings,
   AppSettingsUpdate,
   CalendarTask,
+  KeyboardShortcutOverrides,
   NOTE_VIM_MAPPING_ACTION_VALUES,
   NOTE_VIM_MAPPING_MODE_VALUES,
   NoteVimKeyMapping,
@@ -20,6 +21,10 @@ import {
   ProjectUpdate,
   WorkspaceFeatureFlags
 } from '../shared/types'
+import {
+  getKeyboardShortcutOverrideError,
+  normalizeKeyboardShortcutOverrides
+} from '../shared/keyboardShortcuts'
 import {
   deleteLegacyVaultPath,
   getLegacyRootVaultCalendarTasksPath,
@@ -45,6 +50,7 @@ import { withWorkspaceMutationLock } from './workspaceMutationLock'
 interface GlobalSettings {
   lastVaultPath: string | null
   savedVaults: SavedVaultRecord[]
+  shortcutOverrides: KeyboardShortcutOverrides
 }
 
 interface SavedVaultRecord {
@@ -706,7 +712,8 @@ function normalizeGlobalSettings(parsed: Partial<GlobalSettings>): GlobalSetting
 
   return {
     lastVaultPath,
-    savedVaults: Array.from(savedVaults.values())
+    savedVaults: Array.from(savedVaults.values()),
+    shortcutOverrides: normalizeKeyboardShortcutOverrides(parsed.shortcutOverrides, process.platform)
   }
 }
 
@@ -892,6 +899,24 @@ export class SettingsStore {
 
   async writeGlobal(next: GlobalSettings): Promise<void> {
     await this.writeJsonFile(this.globalSettingsPath, normalizeGlobalSettings(next))
+  }
+
+  async readKeyboardShortcutOverrides(): Promise<KeyboardShortcutOverrides> {
+    return (await this.readGlobal()).shortcutOverrides
+  }
+
+  async updateKeyboardShortcutOverrides(
+    overrides: KeyboardShortcutOverrides
+  ): Promise<KeyboardShortcutOverrides> {
+    const issue = getKeyboardShortcutOverrideError(overrides, process.platform)
+    if (issue) {
+      throw new Error(issue)
+    }
+
+    const current = await this.readGlobal()
+    const next = { ...current, shortcutOverrides: overrides }
+    await this.writeGlobal(next)
+    return next.shortcutOverrides
   }
 
   async rememberVault(rootPath: string): Promise<GlobalSettings> {

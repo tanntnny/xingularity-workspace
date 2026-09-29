@@ -17,6 +17,8 @@ export interface StatusChipSelectProps extends Omit<
   value: string
   options: readonly StatusChipOption[]
   onValueChange: (value: string) => void
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
   showValue?: boolean
   variant?: StatusChipVariant
   mutedLabel?: boolean
@@ -32,6 +34,8 @@ export const StatusChipSelect = React.forwardRef<HTMLButtonElement, StatusChipSe
       value,
       options,
       onValueChange,
+      open,
+      onOpenChange,
       showValue = true,
       variant = 'default',
       mutedLabel,
@@ -80,6 +84,8 @@ export const StatusChipSelect = React.forwardRef<HTMLButtonElement, StatusChipSe
         value={value}
         options={selectionOptions}
         onValueChange={onValueChange}
+        open={open}
+        onOpenChange={onOpenChange}
         label={label}
         searchPlaceholder={`Search ${label.toLowerCase()}`}
         contentClassName="p-1"

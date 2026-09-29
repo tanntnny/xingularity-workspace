@@ -100,6 +100,7 @@ import {
 import { TableRowList, type TableRowListColumn } from '../components/ui/table-row-list'
 import { WorkspaceTextFade } from '../components/ui/workspace-text-fade'
 import {
+  filterProjectsByName,
   filterProjectsForWorkspace,
   PROJECTS_WORKSPACE_FILTER_OPTIONS,
   type ProjectsWorkspaceFilterMode
@@ -111,7 +112,9 @@ import {
   GripVertical,
   MoreHorizontal,
   Plus,
+  Search,
   Star,
+  StarOutline,
   Trash2,
   X
 } from '../components/ui/icons'
@@ -142,6 +145,35 @@ export type { ProjectsWorkspaceFilterMode } from '../lib/projectTaskRows'
 export type ProjectsWorkspaceView = 'list' | 'home' | 'pulse' | 'meetings' | 'resources'
 
 type MilestoneDropBoundary = 'top' | 'bottom'
+
+function ProjectSearchInput({
+  value,
+  onChange
+}: {
+  value: string
+  onChange: (value: string) => void
+}): ReactElement {
+  return (
+    <div className="relative w-64 max-w-[calc(100vw-1.5rem)] shrink-0 rounded-[var(--radius-button-pill)] border border-input bg-panel transition-[width] duration-[var(--motion-duration-content)] ease-[var(--motion-ease-standard)] focus-within:w-80">
+      <Search
+        size={14}
+        aria-hidden="true"
+        className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+      />
+      <Input
+        variant="plain"
+        radius="pill"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder="Search projects"
+        aria-label="Search projects"
+        data-testid="project-search-input"
+        data-workspace-page-search="projects"
+        className="h-[var(--compact-control-height)] pl-8 pr-3 text-xs focus-visible:bg-transparent focus-visible:outline-none focus-visible:ring-0"
+      />
+    </div>
+  )
+}
 
 function getProjectMilestoneIds(items: readonly ProjectMilestone[]): string[] {
   return items.map((milestone) => milestone.id)
@@ -303,10 +335,15 @@ export function ProjectsWorkspacePage({
   const [isCreatingTask, setIsCreatingTask] = useState(false)
   const [isCreatingMilestone, setIsCreatingMilestone] = useState(false)
   const [expandedMilestoneIds, setExpandedMilestoneIds] = useState<Set<string>>(() => new Set())
+  const [projectSearchQuery, setProjectSearchQuery] = useState('')
 
   const visibleProjects = useMemo(
-    () => filterProjectsForWorkspace(projects, favoriteProjectIds, filterMode),
-    [favoriteProjectIds, filterMode, projects]
+    () =>
+      filterProjectsByName(
+        filterProjectsForWorkspace(projects, favoriteProjectIds, filterMode),
+        projectSearchQuery
+      ),
+    [favoriteProjectIds, filterMode, projectSearchQuery, projects]
   )
   const selectedProject = projects.find((project) => project.id === selectedProjectId) ?? null
 
@@ -408,6 +445,7 @@ export function ProjectsWorkspacePage({
   const toolbar =
     view === 'list' ? (
       <div className="flex min-w-max items-center gap-2">
+        <ProjectSearchInput value={projectSearchQuery} onChange={setProjectSearchQuery} />
         <TabToggleGroup
           value={filterMode}
           onValueChange={(value) => {
@@ -1055,14 +1093,38 @@ function AllProjectsTable({
       header: <span className="sr-only">Favorite</span>,
       headerClassName: 'w-10',
       cellClassName: 'w-10 text-right',
-      renderCell: ({ project }) =>
-        favoriteProjectIds.includes(project.id) ? (
-          <Star
-            aria-hidden="true"
-            className="ml-auto text-[var(--status-chip-project-favorite-favorite-icon)]"
-            size={16}
-          />
-        ) : null
+      renderCell: ({ project }) => {
+        const isFavorite = favoriteProjectIds.includes(project.id)
+        const favoriteActionLabel = isFavorite
+          ? `Remove ${project.name} from favorites`
+          : `Add ${project.name} to favorites`
+
+        return (
+          <Button
+            type="button"
+            variant="rowAction"
+            size="icon"
+            className="ml-auto"
+            aria-label={favoriteActionLabel}
+            title={favoriteActionLabel}
+            data-testid={`all-project-favorite:${project.id}`}
+            onClick={(event) => {
+              event.stopPropagation()
+              onToggleProjectFavorite(project.id)
+            }}
+          >
+            {isFavorite ? (
+              <Star
+                aria-hidden="true"
+                className="text-[var(--status-chip-project-favorite-favorite-icon)]"
+                size={16}
+              />
+            ) : (
+              <StarOutline aria-hidden="true" size={16} />
+            )}
+          </Button>
+        )
+      }
     },
     {
       id: 'actions',

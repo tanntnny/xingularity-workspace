@@ -8,17 +8,15 @@ import {
   ChartDots3,
   Files,
   ListTodo,
-  Mail,
-  Palette,
   Shield,
   Settings2,
+  StickyNotePageIcon,
   Table,
   type FilledIcon
 } from '../components/ui/icons'
 
 export const APP_PAGE_ICONS: Record<AppPage, FilledIcon> = {
-  capture: Mail,
-  stickyNote: Palette,
+  stickyNote: StickyNotePageIcon,
   knowledge: ChartDots3,
   notes: Files,
   projects: Box,

@@ -1,0 +1,667 @@
+{
+  "date": "2026-09-29",
+  "platform": "darwin arm64",
+  "electron": "39.7.0",
+  "metric": "renderer JavaScript used heap after two forced collections",
+  "reports": {
+    "before-verified": {
+      "label": "before-verified",
+      "cycles": 8,
+      "noteCount": 26,
+      "operationCount": 56,
+      "samples": [
+        {
+          "phase": "warmup",
+          "operations": 0,
+          "usedHeapBytes": 54726800,
+          "totalHeapBytes": 56098816,
+          "documents": 5,
+          "nodes": 1357,
+          "listeners": 818
+        },
+        {
+          "phase": "edit:8",
+          "operations": 8,
+          "usedHeapBytes": 66578432,
+          "totalHeapBytes": 67895296,
+          "documents": 5,
+          "nodes": 1394,
+          "listeners": 818
+        },
+        {
+          "phase": "edit:complete",
+          "operations": 8,
+          "usedHeapBytes": 66578432,
+          "totalHeapBytes": 67895296,
+          "documents": 5,
+          "nodes": 1394,
+          "listeners": 818
+        },
+        {
+          "phase": "tree-menu:8",
+          "operations": 16,
+          "usedHeapBytes": 66539312,
+          "totalHeapBytes": 67895296,
+          "documents": 5,
+          "nodes": 799,
+          "listeners": 816
+        },
+        {
+          "phase": "tree-menu:complete",
+          "operations": 16,
+          "usedHeapBytes": 66539140,
+          "totalHeapBytes": 67895296,
+          "documents": 5,
+          "nodes": 799,
+          "listeners": 816
+        },
+        {
+          "phase": "switch:8",
+          "operations": 24,
+          "usedHeapBytes": 130103420,
+          "totalHeapBytes": 132644864,
+          "documents": 5,
+          "nodes": 802,
+          "listeners": 790
+        },
+        {
+          "phase": "switch:complete",
+          "operations": 24,
+          "usedHeapBytes": 129610096,
+          "totalHeapBytes": 132120576,
+          "documents": 5,
+          "nodes": 802,
+          "listeners": 790
+        },
+        {
+          "phase": "search:8",
+          "operations": 32,
+          "usedHeapBytes": 122727112,
+          "totalHeapBytes": 125042688,
+          "documents": 5,
+          "nodes": 1405,
+          "listeners": 818
+        },
+        {
+          "phase": "search:complete",
+          "operations": 32,
+          "usedHeapBytes": 122727112,
+          "totalHeapBytes": 125042688,
+          "documents": 5,
+          "nodes": 1405,
+          "listeners": 818
+        },
+        {
+          "phase": "rename:8",
+          "operations": 40,
+          "usedHeapBytes": 225407128,
+          "totalHeapBytes": 229113856,
+          "documents": 5,
+          "nodes": 757,
+          "listeners": 810
+        },
+        {
+          "phase": "rename:complete",
+          "operations": 40,
+          "usedHeapBytes": 225407104,
+          "totalHeapBytes": 229113856,
+          "documents": 5,
+          "nodes": 757,
+          "listeners": 810
+        },
+        {
+          "phase": "move:8",
+          "operations": 48,
+          "usedHeapBytes": 316993084,
+          "totalHeapBytes": 320077824,
+          "documents": 5,
+          "nodes": 668,
+          "listeners": 799
+        },
+        {
+          "phase": "move:complete",
+          "operations": 48,
+          "usedHeapBytes": 316993676,
+          "totalHeapBytes": 320339968,
+          "documents": 5,
+          "nodes": 668,
+          "listeners": 799
+        },
+        {
+          "phase": "combined:8",
+          "operations": 56,
+          "usedHeapBytes": 512134068,
+          "totalHeapBytes": 517210112,
+          "documents": 5,
+          "nodes": 1485,
+          "listeners": 799
+        },
+        {
+          "phase": "combined:complete",
+          "operations": 56,
+          "usedHeapBytes": 512134068,
+          "totalHeapBytes": 516947968,
+          "documents": 5,
+          "nodes": 1485,
+          "listeners": 799
+        }
+      ],
+      "pageErrors": [],
+      "consoleErrors": [
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}."
+      ],
+      "completed": true,
+      "status": "passed",
+      "expectedStatus": "passed"
+    },
+    "after-verified": {
+      "label": "after-verified",
+      "cycles": 8,
+      "noteCount": 26,
+      "operationCount": 56,
+      "samples": [
+        {
+          "phase": "warmup",
+          "operations": 0,
+          "usedHeapBytes": 29432092,
+          "totalHeapBytes": 30146560,
+          "documents": 5,
+          "nodes": 1369,
+          "listeners": 818
+        },
+        {
+          "phase": "edit:8",
+          "operations": 8,
+          "usedHeapBytes": 26336752,
+          "totalHeapBytes": 27262976,
+          "documents": 5,
+          "nodes": 1412,
+          "listeners": 818
+        },
+        {
+          "phase": "edit:complete",
+          "operations": 8,
+          "usedHeapBytes": 26336752,
+          "totalHeapBytes": 27262976,
+          "documents": 5,
+          "nodes": 1412,
+          "listeners": 818
+        },
+        {
+          "phase": "tree-menu:8",
+          "operations": 16,
+          "usedHeapBytes": 26520580,
+          "totalHeapBytes": 27262976,
+          "documents": 5,
+          "nodes": 817,
+          "listeners": 816
+        },
+        {
+          "phase": "tree-menu:complete",
+          "operations": 16,
+          "usedHeapBytes": 26520580,
+          "totalHeapBytes": 27262976,
+          "documents": 5,
+          "nodes": 817,
+          "listeners": 816
+        },
+        {
+          "phase": "switch:8",
+          "operations": 24,
+          "usedHeapBytes": 28078716,
+          "totalHeapBytes": 29360128,
+          "documents": 5,
+          "nodes": 816,
+          "listeners": 790
+        },
+        {
+          "phase": "switch:complete",
+          "operations": 24,
+          "usedHeapBytes": 28104012,
+          "totalHeapBytes": 29360128,
+          "documents": 5,
+          "nodes": 815,
+          "listeners": 790
+        },
+        {
+          "phase": "search:8",
+          "operations": 32,
+          "usedHeapBytes": 31560684,
+          "totalHeapBytes": 32768000,
+          "documents": 5,
+          "nodes": 1417,
+          "listeners": 818
+        },
+        {
+          "phase": "search:complete",
+          "operations": 32,
+          "usedHeapBytes": 31560684,
+          "totalHeapBytes": 32768000,
+          "documents": 5,
+          "nodes": 1417,
+          "listeners": 818
+        },
+        {
+          "phase": "rename:8",
+          "operations": 40,
+          "usedHeapBytes": 28719124,
+          "totalHeapBytes": 29884416,
+          "documents": 5,
+          "nodes": 767,
+          "listeners": 810
+        },
+        {
+          "phase": "rename:complete",
+          "operations": 40,
+          "usedHeapBytes": 28719124,
+          "totalHeapBytes": 29884416,
+          "documents": 5,
+          "nodes": 767,
+          "listeners": 810
+        },
+        {
+          "phase": "move:8",
+          "operations": 48,
+          "usedHeapBytes": 30022532,
+          "totalHeapBytes": 31195136,
+          "documents": 5,
+          "nodes": 678,
+          "listeners": 799
+        },
+        {
+          "phase": "move:complete",
+          "operations": 48,
+          "usedHeapBytes": 30022532,
+          "totalHeapBytes": 31195136,
+          "documents": 5,
+          "nodes": 678,
+          "listeners": 799
+        },
+        {
+          "phase": "combined:8",
+          "operations": 56,
+          "usedHeapBytes": 30911676,
+          "totalHeapBytes": 32505856,
+          "documents": 5,
+          "nodes": 728,
+          "listeners": 799
+        },
+        {
+          "phase": "combined:complete",
+          "operations": 56,
+          "usedHeapBytes": 30943840,
+          "totalHeapBytes": 32505856,
+          "documents": 5,
+          "nodes": 729,
+          "listeners": 799
+        }
+      ],
+      "pageErrors": [],
+      "consoleErrors": [
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}."
+      ],
+      "completed": true,
+      "status": "passed",
+      "expectedStatus": "passed"
+    },
+    "after-owner-long": {
+      "label": "after-owner-long",
+      "cycles": 24,
+      "noteCount": 26,
+      "operationCount": 168,
+      "samples": [
+        {
+          "phase": "warmup",
+          "operations": 0,
+          "usedHeapBytes": 29420772,
+          "totalHeapBytes": 31457280,
+          "documents": 5,
+          "nodes": 1369,
+          "listeners": 818
+        },
+        {
+          "phase": "edit:8",
+          "operations": 8,
+          "usedHeapBytes": 26357632,
+          "totalHeapBytes": 27787264,
+          "documents": 5,
+          "nodes": 1412,
+          "listeners": 818
+        },
+        {
+          "phase": "edit:16",
+          "operations": 16,
+          "usedHeapBytes": 26805520,
+          "totalHeapBytes": 28049408,
+          "documents": 5,
+          "nodes": 1452,
+          "listeners": 818
+        },
+        {
+          "phase": "edit:24",
+          "operations": 24,
+          "usedHeapBytes": 27194572,
+          "totalHeapBytes": 28573696,
+          "documents": 5,
+          "nodes": 1492,
+          "listeners": 818
+        },
+        {
+          "phase": "edit:complete",
+          "operations": 24,
+          "usedHeapBytes": 27195164,
+          "totalHeapBytes": 28835840,
+          "documents": 5,
+          "nodes": 1492,
+          "listeners": 818
+        },
+        {
+          "phase": "tree-menu:8",
+          "operations": 32,
+          "usedHeapBytes": 27388624,
+          "totalHeapBytes": 28835840,
+          "documents": 5,
+          "nodes": 897,
+          "listeners": 816
+        },
+        {
+          "phase": "tree-menu:16",
+          "operations": 40,
+          "usedHeapBytes": 27518112,
+          "totalHeapBytes": 28835840,
+          "documents": 5,
+          "nodes": 897,
+          "listeners": 816
+        },
+        {
+          "phase": "tree-menu:24",
+          "operations": 48,
+          "usedHeapBytes": 27537880,
+          "totalHeapBytes": 28835840,
+          "documents": 5,
+          "nodes": 897,
+          "listeners": 816
+        },
+        {
+          "phase": "tree-menu:complete",
+          "operations": 48,
+          "usedHeapBytes": 27537880,
+          "totalHeapBytes": 28835840,
+          "documents": 5,
+          "nodes": 897,
+          "listeners": 816
+        },
+        {
+          "phase": "switch:8",
+          "operations": 56,
+          "usedHeapBytes": 29277988,
+          "totalHeapBytes": 30932992,
+          "documents": 5,
+          "nodes": 914,
+          "listeners": 790
+        },
+        {
+          "phase": "switch:16",
+          "operations": 64,
+          "usedHeapBytes": 29549128,
+          "totalHeapBytes": 31457280,
+          "documents": 5,
+          "nodes": 916,
+          "listeners": 790
+        },
+        {
+          "phase": "switch:24",
+          "operations": 72,
+          "usedHeapBytes": 29055232,
+          "totalHeapBytes": 31195136,
+          "documents": 5,
+          "nodes": 914,
+          "listeners": 790
+        },
+        {
+          "phase": "switch:complete",
+          "operations": 72,
+          "usedHeapBytes": 29055248,
+          "totalHeapBytes": 31195136,
+          "documents": 5,
+          "nodes": 914,
+          "listeners": 790
+        },
+        {
+          "phase": "search:8",
+          "operations": 80,
+          "usedHeapBytes": 32351820,
+          "totalHeapBytes": 33816576,
+          "documents": 5,
+          "nodes": 1517,
+          "listeners": 818
+        },
+        {
+          "phase": "search:16",
+          "operations": 88,
+          "usedHeapBytes": 32602804,
+          "totalHeapBytes": 34078720,
+          "documents": 5,
+          "nodes": 1517,
+          "listeners": 818
+        },
+        {
+          "phase": "search:24",
+          "operations": 96,
+          "usedHeapBytes": 33430360,
+          "totalHeapBytes": 34865152,
+          "documents": 5,
+          "nodes": 1517,
+          "listeners": 818
+        },
+        {
+          "phase": "search:complete",
+          "operations": 96,
+          "usedHeapBytes": 33430360,
+          "totalHeapBytes": 34865152,
+          "documents": 5,
+          "nodes": 1517,
+          "listeners": 818
+        },
+        {
+          "phase": "rename:8",
+          "operations": 104,
+          "usedHeapBytes": 30319100,
+          "totalHeapBytes": 32243712,
+          "documents": 5,
+          "nodes": 787,
+          "listeners": 810
+        },
+        {
+          "phase": "rename:16",
+          "operations": 112,
+          "usedHeapBytes": 30881944,
+          "totalHeapBytes": 32768000,
+          "documents": 5,
+          "nodes": 875,
+          "listeners": 826
+        },
+        {
+          "phase": "rename:24",
+          "operations": 120,
+          "usedHeapBytes": 31119300,
+          "totalHeapBytes": 32768000,
+          "documents": 5,
+          "nodes": 963,
+          "listeners": 842
+        },
+        {
+          "phase": "rename:complete",
+          "operations": 120,
+          "usedHeapBytes": 31119300,
+          "totalHeapBytes": 32768000,
+          "documents": 5,
+          "nodes": 963,
+          "listeners": 842
+        },
+        {
+          "phase": "move:8",
+          "operations": 128,
+          "usedHeapBytes": 31583120,
+          "totalHeapBytes": 33554432,
+          "documents": 5,
+          "nodes": 831,
+          "listeners": 827
+        },
+        {
+          "phase": "move:16",
+          "operations": 136,
+          "usedHeapBytes": 31568124,
+          "totalHeapBytes": 33292288,
+          "documents": 5,
+          "nodes": 698,
+          "listeners": 815
+        },
+        {
+          "phase": "move:24",
+          "operations": 144,
+          "usedHeapBytes": 31710096,
+          "totalHeapBytes": 33292288,
+          "documents": 5,
+          "nodes": 698,
+          "listeners": 815
+        },
+        {
+          "phase": "move:complete",
+          "operations": 144,
+          "usedHeapBytes": 31710096,
+          "totalHeapBytes": 33292288,
+          "documents": 5,
+          "nodes": 698,
+          "listeners": 815
+        },
+        {
+          "phase": "combined:8",
+          "operations": 152,
+          "usedHeapBytes": 32011232,
+          "totalHeapBytes": 34078720,
+          "documents": 5,
+          "nodes": 755,
+          "listeners": 815
+        },
+        {
+          "phase": "combined:16",
+          "operations": 160,
+          "usedHeapBytes": 32283788,
+          "totalHeapBytes": 34603008,
+          "documents": 5,
+          "nodes": 794,
+          "listeners": 815
+        },
+        {
+          "phase": "combined:24",
+          "operations": 168,
+          "usedHeapBytes": 32370232,
+          "totalHeapBytes": 34603008,
+          "documents": 5,
+          "nodes": 836,
+          "listeners": 815
+        },
+        {
+          "phase": "combined:complete",
+          "operations": 168,
+          "usedHeapBytes": 32393040,
+          "totalHeapBytes": 34603008,
+          "documents": 5,
+          "nodes": 835,
+          "listeners": 815
+        }
+      ],
+      "pageErrors": [],
+      "consoleErrors": [
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.",
+        "`DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.\n\nIf you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.\n\nFor more information, see https://radix-ui.com/primitives/docs/components/dialog",
+        "Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}."
+      ],
+      "completed": true,
+      "status": "passed",
+      "expectedStatus": "passed"
+    }
+  }
+}

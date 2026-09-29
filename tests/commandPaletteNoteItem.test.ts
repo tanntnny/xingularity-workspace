@@ -20,7 +20,7 @@ describe('getCommandPaletteFolderBreadcrumbs', () => {
 })
 
 describe('CommandPaletteNoteItemContent', () => {
-  it('renders a two-line note row with folder path and trailing recency icon', () => {
+  it('renders the folder breadcrumb on the right without a trailing recency icon', () => {
     const markup = renderToStaticMarkup(
       createElement(CommandPaletteNoteItemContent, {
         title: 'Roadmap',
@@ -43,11 +43,12 @@ describe('CommandPaletteNoteItemContent', () => {
     expect(markup).toContain('#38bdf8')
     expect(markup).toContain('#f472b6')
     expect(markup.match(/tabler-icon-chevron-right/g)).toHaveLength(1)
-    expect(markup).toContain('tabler-icon-hourglass-empty')
+    expect(markup).toContain('ml-auto flex h-8 min-w-0 max-w-[45%]')
+    expect(markup).not.toContain('tabler-icon-hourglass-empty')
     expect(markup).not.toContain('>Roadmap.md<')
   })
 
-  it('renders title, folder, and body-search highlights without changing note affordances', () => {
+  it('keeps folder and body-search highlights without a trailing recency icon', () => {
     const highlights = createCommandPaletteNoteHighlights({
       title: 'Roadmap',
       relPath: 'Projects/Research/Roadmap.md',
@@ -70,7 +71,7 @@ describe('CommandPaletteNoteItemContent', () => {
     expect(markup).toContain('data-testid="command-palette-note-excerpt"')
     expect(markup).toContain('data-testid="command-palette-match"')
     expect(markup.match(/data-testid="command-palette-match"/g)).toHaveLength(2)
-    expect(markup).toContain('tabler-icon-hourglass-empty')
+    expect(markup).not.toContain('tabler-icon-hourglass-empty')
     expect(markup).toContain('tabler-icon-chevron-right')
   })
 })

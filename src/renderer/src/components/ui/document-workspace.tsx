@@ -19,6 +19,7 @@ type WorkspaceTab = {
   label: string
   icon?: React.ReactNode
   shortcut?: readonly ShortcutKey[]
+  shortcutAria?: string
 }
 
 const workspaceTopbarControlClass =
@@ -113,7 +114,9 @@ const WorkspaceIconButton = React.forwardRef<
         {...buttonProps}
       >
         {icon}
-        {hasLabel ? <WorkspaceTextFade className="min-w-0 flex-1">{label}</WorkspaceTextFade> : null}
+        {hasLabel ? (
+          <WorkspaceTextFade className="min-w-0 flex-1">{label}</WorkspaceTextFade>
+        ) : null}
         <SelectionCounter count={counter ?? 0} />
       </Button>
     )
@@ -127,6 +130,8 @@ interface WorkspaceTabManagerProps extends React.HTMLAttributes<HTMLElement> {
   onSelectTab: (tabId: string) => void
   onCloseTab: (tabId: string) => void
   onAddTab: () => void
+  addShortcutLabel?: string
+  addShortcutAria?: string
   addDisabled?: boolean
   macosTrafficLightInset?: boolean
 }
@@ -140,6 +145,8 @@ const WorkspaceTabManager = React.forwardRef<HTMLElement, WorkspaceTabManagerPro
       onSelectTab,
       onCloseTab,
       onAddTab,
+      addShortcutLabel,
+      addShortcutAria,
       addDisabled = false,
       macosTrafficLightInset = false,
       ...props
@@ -206,6 +213,7 @@ const WorkspaceTabManager = React.forwardRef<HTMLElement, WorkspaceTabManagerPro
                     title={tab.label}
                     tooltipWrapperClassName="min-w-0 w-full flex-1"
                     aria-selected={tab.id === activeTabId}
+                    aria-keyshortcuts={tab.shortcutAria}
                     role="tab"
                     data-testid={`workspace-tab:${tab.id}`}
                     className="workspace-tab-trigger relative h-full w-full min-w-0 flex-1 justify-start rounded-none border-0 px-2 text-left text-xs font-semibold text-muted-foreground transition-none hover:bg-surface-subtle-hover hover:text-foreground data-[state=on]:border-0 data-[state=on]:bg-transparent data-[state=on]:text-foreground"
@@ -251,7 +259,8 @@ const WorkspaceTabManager = React.forwardRef<HTMLElement, WorkspaceTabManagerPro
           </ToggleGroup>
           <WorkspaceIconButton
             aria-label="New tab"
-            title="New tab (Cmd+T)"
+            aria-keyshortcuts={addShortcutAria}
+            title={addShortcutLabel ? `New tab (${addShortcutLabel})` : 'New tab'}
             data-testid="workspace-tab-add"
             disabled={addDisabled}
             className="h-[var(--workspace-tab-control-height)] w-[var(--workspace-tab-control-height)] rounded-[var(--radius-button-pill)] [&>svg]:size-3.5"
@@ -929,10 +938,7 @@ const WorkspacePanelStack = React.forwardRef<HTMLDivElement, React.HTMLAttribute
     <div
       ref={ref}
       data-workspace-scrollport="true"
-      className={cn(
-        'flex h-full min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto',
-        className
-      )}
+      className={cn('flex h-full min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto', className)}
       {...props}
     />
   )

@@ -10,6 +10,8 @@
 @layer base {
   :root {
     color-scheme: dark;
+    --search-match-highlight: #a16207;
+    --search-match-highlight-foreground: #ffffff;
     --app-background: #f4f4f4;
     --background: var(--app-background);
     --workspace-background: #f8f8f8;
@@ -204,10 +206,6 @@
     --status-chip-project-health-dependency-cycle-icon: var(--warning);
     --status-chip-project-health-blocked-icon: var(--destructive);
     --status-chip-project-health-overdue-icon: var(--warning);
-    --status-chip-capture-triage-inbox-icon: var(--info);
-    --status-chip-capture-triage-in-progress-icon: var(--info);
-    --status-chip-capture-triage-converted-icon: var(--success);
-    --status-chip-capture-triage-archived-icon: var(--muted-foreground);
     --status-chip-subscription-status-active-icon: var(--success);
     --status-chip-subscription-status-paused-icon: var(--warning);
     --status-chip-subscription-status-cancelled-icon: var(--destructive);
@@ -242,17 +240,6 @@
     --status-chip-run-status-error-icon: var(--destructive);
     --status-chip-run-status-review-icon: var(--warning);
     --status-chip-run-status-cancelled-icon: var(--muted-foreground);
-    --capture-group-bg: #eeeeee;
-    --capture-card-bg: var(--workspace-background);
-    --capture-card-hover-bg: #ffffff;
-    --capture-group-today-bg: #f5d0fe;
-    --capture-group-today-border: #d946ef;
-    --capture-group-this-week-bg: #bae6fd;
-    --capture-group-this-week-border: #0ea5e9;
-    --capture-group-this-month-bg: #fed7aa;
-    --capture-group-this-month-border: #f97316;
-    --capture-group-before-this-month-bg: #bbf7d0;
-    --capture-group-before-this-month-border: #22c55e;
     --drawer-width: 640px;
     --workspace-pane-width: 300px;
     --motion-duration-fast: 140ms;
@@ -428,10 +415,6 @@
     --status-chip-project-health-dependency-cycle-icon: var(--warning);
     --status-chip-project-health-blocked-icon: var(--destructive);
     --status-chip-project-health-overdue-icon: var(--warning);
-    --status-chip-capture-triage-inbox-icon: var(--info);
-    --status-chip-capture-triage-in-progress-icon: var(--info);
-    --status-chip-capture-triage-converted-icon: var(--success);
-    --status-chip-capture-triage-archived-icon: var(--muted-foreground);
     --status-chip-subscription-status-active-icon: var(--success);
     --status-chip-subscription-status-paused-icon: var(--warning);
     --status-chip-subscription-status-cancelled-icon: var(--destructive);
@@ -466,17 +449,6 @@
     --status-chip-run-status-error-icon: var(--destructive);
     --status-chip-run-status-review-icon: var(--warning);
     --status-chip-run-status-cancelled-icon: var(--muted-foreground);
-    --capture-group-bg: #0c0c0c;
-    --capture-card-bg: var(--workspace-background);
-    --capture-card-hover-bg: #242424;
-    --capture-group-today-bg: #7e22ce;
-    --capture-group-today-border: #e879f9;
-    --capture-group-this-week-bg: #0369a1;
-    --capture-group-this-week-border: #38bdf8;
-    --capture-group-this-month-bg: #c2410c;
-    --capture-group-this-month-border: #fdba74;
-    --capture-group-before-this-month-bg: #15803d;
-    --capture-group-before-this-month-border: #86efac;
   }
 
   * {
@@ -550,6 +522,14 @@
 }
 
 @layer components {
+  .search-match-highlight,
+  .note-codemirror-editor .cm-searchMatch,
+  .note-codemirror-editor .cm-searchMatch-selected {
+    @apply rounded-none font-medium;
+    background-color: var(--search-match-highlight);
+    color: var(--search-match-highlight-foreground);
+  }
+
   .project-icon-surface {
     background-color: var(--card);
     background-color: color-mix(
@@ -561,51 +541,6 @@
 
   .all-project-milestone-summary {
     color: var(--muted-foreground);
-  }
-
-  .capture-dashed-border {
-    --capture-dash-gap: 10px;
-    --capture-dash-length: 18px;
-    position: relative;
-    border-color: transparent !important;
-    border-style: solid !important;
-  }
-
-  .capture-dashed-border::before {
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background:
-      repeating-linear-gradient(
-          to right,
-          var(--border) 0 var(--capture-dash-length),
-          transparent var(--capture-dash-length)
-            calc(var(--capture-dash-length) + var(--capture-dash-gap))
-        )
-        top left / 100% var(--border-width) no-repeat,
-      repeating-linear-gradient(
-          to bottom,
-          var(--border) 0 var(--capture-dash-length),
-          transparent var(--capture-dash-length)
-            calc(var(--capture-dash-length) + var(--capture-dash-gap))
-        )
-        top right / var(--border-width) 100% no-repeat,
-      repeating-linear-gradient(
-          to left,
-          var(--border) 0 var(--capture-dash-length),
-          transparent var(--capture-dash-length)
-            calc(var(--capture-dash-length) + var(--capture-dash-gap))
-        )
-        bottom right / 100% var(--border-width) no-repeat,
-      repeating-linear-gradient(
-          to top,
-          var(--border) 0 var(--capture-dash-length),
-          transparent var(--capture-dash-length)
-            calc(var(--capture-dash-length) + var(--capture-dash-gap))
-        )
-        bottom left / var(--border-width) 100% no-repeat;
-    content: '';
-    pointer-events: none;
   }
 
   .calendar-date-highlight,
@@ -2796,18 +2731,43 @@
 }
 
 .sticky-note-card {
+  --foreground: #111111;
+  --muted-foreground: rgb(17 17 17 / 62%);
+
   font-family: var(--app-font-family);
 }
 
-.sticky-note-drag-handle {
-  background-image: radial-gradient(currentColor 1px, transparent 1px);
-  background-position: center;
-  background-size: 8px 8px;
-  opacity: 0.24;
+.sticky-note-markdown-editor,
+.sticky-note-markdown-editor > div,
+.sticky-note-markdown-editor .cm-editor,
+.sticky-note-markdown-editor .cm-scroller {
+  height: 100%;
+  min-height: 0;
 }
 
-.sticky-note-drag-handle:hover {
-  opacity: 0.48;
+.sticky-note-card .sticky-note-markdown-editor .cm-editor > .cm-scroller {
+  overflow: auto;
+}
+
+.sticky-note-card .sticky-note-markdown-editor .cm-editor .cm-content {
+  min-height: 0;
+  padding: 0.75rem 1rem 1rem;
+}
+
+.sticky-note-resize-edge.line.top::before,
+.sticky-note-resize-edge.line.bottom::before {
+  position: absolute;
+  inset: -10px 0;
+  background: transparent;
+  content: '';
+}
+
+.sticky-note-resize-edge.line.left::before,
+.sticky-note-resize-edge.line.right::before {
+  position: absolute;
+  inset: 0 -10px;
+  background: transparent;
+  content: '';
 }
 
 .workspace-tab-card:is(:hover, :focus-within) .workspace-tab-label-fade {
