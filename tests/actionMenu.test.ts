@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   menuItemDestructiveClassName,
   menuSubtriggerDestructiveClassName
-} from '../src/renderer/src/components/ui/menu-variants'
+} from '@xingular/ui/ui/menu-variants'
 
 describe('menu destructive variants', () => {
   it('uses the standard foreground and hover treatment for items', () => {

@@ -1,8 +1,8 @@
 import * as React from 'react'
-import { ArrowUp, LoaderCircle } from '../ui/icons'
-import { cn } from '../../lib/utils'
-import { Button } from '../ui/button'
-import { Textarea } from '../ui/textarea'
+import { ArrowUp, LoaderCircle } from '@xingular/ui/ui/icons'
+import { cn } from '@xingular/ui/lib/utils'
+import { Button } from '@xingular/ui/ui/button'
+import { Textarea } from '@xingular/ui/ui/textarea'
 import { handleCommandEnterSubmit } from '../../lib/formShortcuts'
 
 export interface PromptInputMessage {

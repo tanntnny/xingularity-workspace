@@ -22,7 +22,7 @@ import {
   ExcalidrawFileIcon,
   Pencil,
   Trash2
-} from './ui/icons'
+} from '@xingular/ui/ui/icons'
 import { NotebookFolderIcon } from './ui/notebook-folder-icon'
 import {
   Tree,
@@ -37,14 +37,14 @@ import { isExcalidrawPath, stripNotebookFileExtension } from '../../../shared/ex
 import type { FolderColorMap } from '../../../shared/folderColors'
 import { normalizeSearchQueryText, searchTextIncludes } from '../../../shared/searchText'
 import type { NativeMenuItemDescriptor, NoteTreeNode } from '../../../shared/types'
-import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from './ui/context-menu'
-import { ActionMenuItems, type ActionMenuGroup } from './ui/action-menu'
-import { DragSource } from './ui/drag-source'
-import { DropZone } from './ui/drop-zone'
-import { EmptyState } from './ui/empty-state'
-import { Button, rowActionButtonClassName } from './ui/button'
-import { WorkspaceTextFade } from './ui/workspace-text-fade'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from './ui/dropdown-menu'
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@xingular/ui/ui/context-menu'
+import { ActionMenuItems, type ActionMenuGroup } from '@xingular/ui/ui/action-menu'
+import { DragSource } from '@xingular/ui/ui/drag-source'
+import { DropZone } from '@xingular/ui/ui/drop-zone'
+import { EmptyState } from '@xingular/ui/ui/empty-state'
+import { Button, rowActionButtonClassName } from '@xingular/ui/ui/button'
+import { WorkspaceTextFade } from '@xingular/ui/ui/workspace-text-fade'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@xingular/ui/ui/dropdown-menu'
 import {
   canUseNativeMenus,
   getElementMenuPosition,
@@ -73,7 +73,7 @@ import {
   setNoteTreeDropTarget,
   subscribeNoteTreeDropTarget
 } from '../lib/noteTreeDropTargetStore'
-import { cn } from '../lib/utils'
+import { cn } from '@xingular/ui/lib/utils'
 import { isDeleteShortcut } from '../lib/isDeleteShortcut'
 import {
   buildFolderColorNativeMenuItems,

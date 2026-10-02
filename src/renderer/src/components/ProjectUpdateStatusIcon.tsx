@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 
-import { Hexagon, type FilledIcon } from './ui/icons'
+import { Hexagon, type FilledIcon } from '@xingular/ui/ui/icons'
 
 interface ProjectUpdateStatusIconProps {
   icon: FilledIcon

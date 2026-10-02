@@ -2,7 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
-import { SelectionCheckbox } from '../src/renderer/src/components/ui/selection-checkbox'
+import { SelectionCheckbox } from '@xingular/ui/ui/selection-checkbox'
 
 describe('SelectionCheckbox', () => {
   it('uses a rounded rectangle and primary border in both states', () => {

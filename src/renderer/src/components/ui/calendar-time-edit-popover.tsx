@@ -5,12 +5,12 @@ import {
   formatCalendarTimeValue,
   parseCalendarTimeInput
 } from '../../lib/calendarDateTimeInput'
-import { cn } from '../../lib/utils'
-import { Button } from './button'
-import { ClockCheck, ClockOff } from './icons'
-import { Input } from './input'
-import { Popover, PopoverContent, PopoverTrigger } from './popover'
-import { WorkspaceTextFade } from './workspace-text-fade'
+import { cn } from '@xingular/ui/lib/utils'
+import { Button } from '@xingular/ui/ui/button'
+import { ClockCheck, ClockOff } from '@xingular/ui/ui/icons'
+import { Input } from '@xingular/ui/ui/input'
+import { Popover, PopoverContent, PopoverTrigger } from '@xingular/ui/ui/popover'
+import { WorkspaceTextFade } from '@xingular/ui/ui/workspace-text-fade'
 
 export interface CalendarTimeEditPopoverProps extends Omit<
   React.ComponentProps<typeof Button>,

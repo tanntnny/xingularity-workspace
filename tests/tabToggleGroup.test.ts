@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   TabToggleGroup,
   TabToggleGroupItem
-} from '../src/renderer/src/components/ui/tab-toggle-group'
+} from '@xingular/ui/ui/tab-toggle-group'
 
 describe('TabToggleGroup', () => {
   it('renders standalone true tabs with a shared control height', () => {

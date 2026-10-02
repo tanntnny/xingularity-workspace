@@ -1,5 +1,5 @@
 import { ReactElement, useState } from 'react'
-import { Bell, BellRing, Calendar, Check, Clock3, Copy, Flag, Target, Trash2, X } from './ui/icons'
+import { Bell, BellRing, Calendar, Check, Clock3, Copy, Flag, Target, Trash2, X } from '@xingular/ui/ui/icons'
 import {
   CALENDAR_TASK_TYPE_OPTIONS,
   TASK_STATUS_OPTIONS,
@@ -10,16 +10,16 @@ import {
   TaskStatus
 } from '../../../shared/types'
 import { getTaskStatus } from '../lib/taskStatus'
-import { StatusChip } from './ui/status-chip'
+import { StatusChip } from '@xingular/ui/ui/status-chip'
 import {
   getCalendarTaskTypeChipItem,
   getTaskPriorityChipItem,
   getTaskStatusChipItem
 } from '../lib/statusChipMeta'
-import { ActionMenuItems, type ActionMenuGroup } from './ui/action-menu'
-import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from './ui/context-menu'
-import { Shortcut } from './ui/kbd'
-import { Button } from './ui/button'
+import { ActionMenuItems, type ActionMenuGroup } from '@xingular/ui/ui/action-menu'
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@xingular/ui/ui/context-menu'
+import { Shortcut } from '@xingular/ui/ui/kbd'
+import { Button } from '@xingular/ui/ui/button'
 import {
   Dialog,
   DialogActionButton,
@@ -29,9 +29,9 @@ import {
   DialogShell,
   DialogShellHeader,
   DialogShellFooter
-} from './ui/dialog'
+} from '@xingular/ui/ui/dialog'
 import { CalendarTimeEditPopover } from './ui/calendar-time-edit-popover'
-import { SelectionPopover } from './ui/selection-popover'
+import { SelectionPopover } from '@xingular/ui/ui/selection-popover'
 
 interface TaskContextMenuProps {
   task: CalendarTask

@@ -2,7 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
-import { StatusChipSelect } from '../src/renderer/src/components/ui/status-chip-select'
+import { StatusChipSelect } from '@xingular/ui/ui/status-chip-select'
 
 const options = [
   {

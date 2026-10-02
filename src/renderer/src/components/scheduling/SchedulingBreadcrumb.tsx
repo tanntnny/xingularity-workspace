@@ -1,14 +1,6 @@
 import type { ReactElement } from 'react'
-import {
-  Breadcrumb,
-  BreadcrumbButton,
-  BreadcrumbIconLabel,
-  BreadcrumbItem,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator
-} from '../ui'
-import { Bolt } from '../ui/icons'
+import { Breadcrumb, BreadcrumbButton, BreadcrumbIconLabel, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@xingular/ui'
+import { Bolt } from '@xingular/ui/ui/icons'
 import type { SchedulingView } from './types'
 import { getWorkspaceOpenOptions, type WorkspaceOpenOptions } from '../../lib/workspaceOpen'
 

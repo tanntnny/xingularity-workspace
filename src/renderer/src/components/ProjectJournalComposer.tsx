@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import type { NoteListItem, NoteVimKeyMapping } from '../../../shared/types'
 import { Editor, type NoteEditorHandle } from './Editor'
-import { Button } from './ui/button'
+import { Button } from '@xingular/ui/ui/button'
 import type { NoteEditorSnapshot } from '../lib/noteEditorSession'
 import { getCommandEnterAriaKeyshortcuts, handleCommandEnterAction } from '../lib/formShortcuts'
 

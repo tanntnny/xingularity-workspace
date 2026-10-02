@@ -1,12 +1,13 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { NotebookPen } from '../src/renderer/src/components/ui/icons'
+import { NotebookPen } from '@xingular/ui/ui/icons'
 import { describe, expect, it } from 'vitest'
 import { AppSidebar } from '../src/renderer/src/components/AppSidebar'
-import { SidebarHeader, SidebarProvider } from '../src/renderer/src/components/ui/sidebar'
-import { Shortcut } from '../src/renderer/src/components/ui/kbd'
-import { ToggleGroup, ToggleGroupItem } from '../src/renderer/src/components/ui/toggle-group'
-import { WorkspaceTabManager } from '../src/renderer/src/components/ui/document-workspace'
+import { SidebarHeader, SidebarProvider } from '@xingular/ui/ui/sidebar'
+import { Shortcut } from '@xingular/ui/ui/kbd'
+import { KeyboardPlatformProvider } from '@xingular/ui/platform'
+import { ToggleGroup, ToggleGroupItem } from '@xingular/ui/ui/toggle-group'
+import { WorkspaceTabManager } from '@xingular/ui/ui/document-workspace'
 import { createWorkspaceView } from '../src/shared/workspaceViews'
 
 describe('sidebar shortcuts', () => {
@@ -373,23 +374,27 @@ describe('sidebar shortcuts', () => {
 
   it('renders interactive workspace tabs with a create control', () => {
     const markup = renderToStaticMarkup(
-      createElement(WorkspaceTabManager, {
-        tabs: [
-          {
-            id: 'notes',
-            label: 'A very long note title that fades before the tab close control',
-            icon: createElement(NotebookPen),
-            shortcut: ['cmd', '1']
-          },
-          { id: 'projects', label: 'Projects' }
-        ],
-        activeTabId: 'projects',
-        onSelectTab: () => undefined,
-        onCloseTab: () => undefined,
-        onAddTab: () => undefined,
-        addShortcutLabel: 'Ctrl+T',
-        addShortcutAria: 'Control+T'
-      })
+      createElement(
+        KeyboardPlatformProvider,
+        { platform: 'win32' },
+        createElement(WorkspaceTabManager, {
+          tabs: [
+            {
+              id: 'notes',
+              label: 'A very long note title that fades before the tab close control',
+              icon: createElement(NotebookPen),
+              shortcut: ['cmd', '1']
+            },
+            { id: 'projects', label: 'Projects' }
+          ],
+          activeTabId: 'projects',
+          onSelectTab: () => undefined,
+          onCloseTab: () => undefined,
+          onAddTab: () => undefined,
+          addShortcutLabel: 'Ctrl+T',
+          addShortcutAria: 'Control+T'
+        })
+      )
     )
 
     expect(markup).toContain('role="tablist"')

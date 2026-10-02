@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 const palleteSource = readFileSync(
-  new URL('../src/renderer/src/components/ui/pallete.tsx', import.meta.url),
+  new URL('../../Xingular UI/src/ui/pallete.tsx', import.meta.url),
   'utf8'
 )
 

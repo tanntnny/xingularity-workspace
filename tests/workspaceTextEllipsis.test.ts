@@ -2,7 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
-import { WorkspaceTextEllipsis } from '../src/renderer/src/components/ui/workspace-text-ellipsis'
+import { WorkspaceTextEllipsis } from '@xingular/ui/ui/workspace-text-ellipsis'
 
 describe('WorkspaceTextEllipsis', () => {
   it('renders a single-line trailing ellipsis contract without fade metadata', () => {

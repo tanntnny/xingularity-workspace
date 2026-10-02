@@ -5,10 +5,10 @@ import {
   findSearchMatchRanges,
   tokenizeSearchQuery
 } from '../../../shared/searchText'
-import { Search } from './ui/icons'
-import { Button } from './ui/button'
-import { EmptyState } from './ui/empty-state'
-import { WorkspaceTextFade } from './ui/workspace-text-fade'
+import { Search } from '@xingular/ui/ui/icons'
+import { Button } from '@xingular/ui/ui/button'
+import { EmptyState } from '@xingular/ui/ui/empty-state'
+import { WorkspaceTextFade } from '@xingular/ui/ui/workspace-text-fade'
 import { getWorkspaceOpenOptions, type WorkspaceOpenOptions } from '../lib/workspaceOpen'
 import { SearchMatchText } from './SearchMatchText'
 

@@ -8,27 +8,7 @@ import {
   type ReactElement,
   type ReactNode
 } from 'react'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  BookOpen,
-  Card,
-  CardContent,
-  Play,
-  Plus,
-  Save,
-  ActionMenuItems,
-  WorkspaceIconButton,
-  WorkspacePanelStack,
-  Trash2,
-  type ActionMenuGroup
-} from '../components/ui'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, BookOpen, Card, CardContent, Play, Plus, Save, ActionMenuItems, WorkspaceIconButton, WorkspacePanelStack, Trash2, type ActionMenuGroup } from '@xingular/ui'
 import type { RendererVaultApi } from '../../../shared/types'
 import type {
   ScheduleJob,
@@ -49,7 +29,7 @@ import {
 import { SchedulingBreadcrumb as SchedulingBreadcrumbView } from '../components/scheduling/SchedulingBreadcrumb'
 import type { ScheduleDraft, SchedulingView } from '../components/scheduling/types'
 import type { WorkspaceOpenOptions } from '../lib/workspaceOpen'
-import { WorkspacePage } from '../components/workspace'
+import { WorkspacePage } from '@xingular/ui/workspace'
 
 type ToastKind = 'info' | 'error' | 'success' | 'warning'
 

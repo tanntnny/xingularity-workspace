@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
-import { BookOpen } from '../components/ui/icons'
-import { WorkspacePage, WorkspacePageHeader, WorkspaceSectionCard } from '../components/workspace'
+import { BookOpen } from '@xingular/ui/ui/icons'
+import { WorkspacePage, WorkspacePageHeader, WorkspaceSectionCard } from '@xingular/ui/workspace'
 
 const PYTHON_EXAMPLE = `import json
 

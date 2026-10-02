@@ -5,7 +5,7 @@ import {
   isTableSortState,
   sortTableItems,
   type TableSortState
-} from '../src/renderer/src/lib/tableSort'
+} from '@xingular/ui/lib/tableSort'
 
 describe('table sorting', () => {
   it('sorts values numerically and keeps missing values at the bottom', () => {

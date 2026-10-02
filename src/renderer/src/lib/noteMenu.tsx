@@ -1,7 +1,7 @@
 import type { NativeMenuItemDescriptor } from '../../../shared/types'
-import type { ActionMenuGroup, ActionMenuItemDefinition } from '../components/ui/action-menu'
-import { Copy, FolderInput, Link, Pencil, Trash2 } from '../components/ui/icons'
-import { Shortcut } from '../components/ui/kbd'
+import type { ActionMenuGroup, ActionMenuItemDefinition } from '@xingular/ui/ui/action-menu'
+import { Copy, FolderInput, Link, Pencil, Trash2 } from '@xingular/ui/ui/icons'
+import { Shortcut } from '@xingular/ui/ui/kbd'
 
 export interface NoteMenuActions {
   onDelete: () => void

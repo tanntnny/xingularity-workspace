@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getUiToneStyle } from '../src/renderer/src/lib/uiTone'
+import { getUiToneStyle } from '@xingular/ui/lib/uiTone'
 
 describe('getUiToneStyle', () => {
   it('returns the semantic tone variables for a tone', () => {

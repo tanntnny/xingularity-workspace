@@ -2,8 +2,8 @@ import * as React from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { remarkXingularMarkdown } from '../../../../shared/markdownDialect'
-import { cn } from '../../lib/utils'
-import { Button } from '../ui/button'
+import { cn } from '@xingular/ui/lib/utils'
+import { Button } from '@xingular/ui/ui/button'
 
 export const Message = React.forwardRef<
   HTMLDivElement,

@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactElement } from 'react'
 import type { ProjectIconStyle } from '../../../shared/types'
 import { resolveProjectIconGlyph } from '../../../shared/projectIcons'
-import { cn } from '../lib/utils'
+import { cn } from '@xingular/ui/lib/utils'
 import { getProjectIconCatalogEntry } from '../lib/projectIconCatalog'
 import { ProjectIconSvg } from './ui/project-icon'
 

@@ -2,7 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
-import { WorkspaceTextClip } from '../src/renderer/src/components/ui/workspace-text-clip'
+import { WorkspaceTextClip } from '@xingular/ui/ui/workspace-text-clip'
 
 describe('WorkspaceTextClip', () => {
   it('renders the hard clipping contract without fade metadata', () => {

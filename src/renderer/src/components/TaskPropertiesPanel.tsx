@@ -13,10 +13,10 @@ import { isTaskStatusDone } from '../../../shared/taskStatus'
 import { TagEditor } from './TagEditor'
 import { CalendarDateEditPopover } from './ui/calendar-date-edit-popover'
 import { CalendarTimeEditPopover } from './ui/calendar-time-edit-popover'
-import { Input } from './ui/input'
-import { Button } from './ui/button'
-import { SelectionPopover } from './ui/selection-popover'
-import { StatusChipSelect } from './ui/status-chip-select'
+import { Input } from '@xingular/ui/ui/input'
+import { Button } from '@xingular/ui/ui/button'
+import { SelectionPopover } from '@xingular/ui/ui/selection-popover'
+import { StatusChipSelect } from '@xingular/ui/ui/status-chip-select'
 import {
   Dialog,
   DialogActionButton,
@@ -26,11 +26,11 @@ import {
   DialogShell,
   DialogShellFooter,
   DialogShellHeader
-} from './ui/dialog'
-import { CollapsibleWorkspacePanelSection } from './ui/workspace-panel-section'
-import { WorkspacePanelStack, WorkspaceIconButton } from './ui/document-workspace'
-import { WorkspacePropertyRow } from './ui/workspace-property-row'
-import { Bell, BellRing, Check, X } from './ui/icons'
+} from '@xingular/ui/ui/dialog'
+import { CollapsibleWorkspacePanelSection } from '@xingular/ui/ui/workspace-panel-section'
+import { WorkspacePanelStack, WorkspaceIconButton } from '@xingular/ui/ui/document-workspace'
+import { WorkspacePropertyRow } from '@xingular/ui/ui/workspace-property-row'
+import { Bell, BellRing, Check, X } from '@xingular/ui/ui/icons'
 import { TaskRecurrenceEditor } from './TaskRecurrenceEditor'
 import { getTaskStatus } from '../lib/taskStatus'
 import {

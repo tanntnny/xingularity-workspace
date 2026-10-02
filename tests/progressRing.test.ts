@@ -2,7 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
-import { ProgressRing } from '../src/renderer/src/components/ui/progress-ring'
+import { ProgressRing } from '@xingular/ui/ui/progress-ring'
 
 describe('ProgressRing', () => {
   it('renders a fixed-size outlined ring with clamped progress', () => {

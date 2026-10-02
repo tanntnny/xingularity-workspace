@@ -1,7 +1,7 @@
 import { type CSSProperties, type ReactElement, useEffect, useState } from 'react'
 
-import { Badge, Clock, Palette, Separator, SlidersHorizontal, Sparkles } from '../ui'
-import { WorkspaceTextFade } from '../ui/workspace-text-fade'
+import { Badge, Clock, Palette, Separator, SlidersHorizontal, Sparkles } from '@xingular/ui'
+import { WorkspaceTextFade } from '@xingular/ui/ui/workspace-text-fade'
 import {
   DESIGN_AUDIT_TOKEN_GROUPS,
   type DesignAuditToken,

@@ -64,8 +64,8 @@ import { getWorkspaceOpenOptions } from '../lib/workspaceOpen'
 import { CalendarTaskCard } from './CalendarTaskCard'
 import { CalendarTaskHoverCard } from './CalendarTaskHoverCard'
 import { TaskContextMenu } from './TaskContextMenu'
-import { DragSource } from './ui/drag-source'
-import { DropZone } from './ui/drop-zone'
+import { DragSource } from '@xingular/ui/ui/drag-source'
+import { DropZone } from '@xingular/ui/ui/drop-zone'
 import type { TaskOpenOptions } from '../lib/taskOpenOptions'
 
 interface CalendarWeekViewProps {

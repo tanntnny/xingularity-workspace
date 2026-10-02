@@ -16,15 +16,9 @@ import {
   type Viewport
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import { Maximize, Palette, Plus, RefreshCw, Trash2 } from '../components/ui/icons'
+import { Maximize, Palette, Plus, RefreshCw, Trash2 } from '@xingular/ui/ui/icons'
 import { Editor, type NoteEditorHandle } from '../components/Editor'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  WorkspaceIconButton
-} from '../components/ui'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, WorkspaceIconButton } from '@xingular/ui'
 import {
   STICKY_NOTE_COLORS,
   STICKY_NOTE_MAX_SIZE,

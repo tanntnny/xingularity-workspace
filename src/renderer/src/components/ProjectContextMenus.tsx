@@ -1,8 +1,8 @@
 import type { ReactElement } from 'react'
 import type { Project, ProjectMilestone } from '../../../shared/types'
-import { ActionMenuItems, type ActionMenuGroup, type ActionMenuVariant } from './ui/action-menu'
-import { ChevronDown, ChevronRight, Pencil, Plus, Trash2 } from './ui/icons'
-import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from './ui/context-menu'
+import { ActionMenuItems, type ActionMenuGroup, type ActionMenuVariant } from '@xingular/ui/ui/action-menu'
+import { ChevronDown, ChevronRight, Pencil, Plus, Trash2 } from '@xingular/ui/ui/icons'
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@xingular/ui/ui/context-menu'
 import { getProjectMenuGroups, type ProjectMenuActionHandlers } from '../lib/projectMenu'
 
 export function ProjectMenuItems({

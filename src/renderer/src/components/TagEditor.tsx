@@ -1,9 +1,9 @@
 import { useId, useMemo, type ReactElement } from 'react'
 import { normalizeTag } from '../../../shared/noteTags'
-import { cn } from '../lib/utils'
+import { cn } from '@xingular/ui/lib/utils'
 import { TagChip } from './TagChip'
 import { TagPickerPopover, type TagPickerOption } from './TagPickerPopover'
-import { type StatusChipSurface } from './ui/status-chip'
+import { type StatusChipSurface } from '@xingular/ui/ui/status-chip'
 
 export interface TagEditorProps {
   value: string[]

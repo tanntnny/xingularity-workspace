@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import {
   WorkspaceListRail,
   WorkspaceListRailItem
-} from '../src/renderer/src/components/ui/workspace-list-rail'
+} from '@xingular/ui/ui/workspace-list-rail'
 
 describe('workspace list rail', () => {
   it('renders semantic list structure and item slots', () => {

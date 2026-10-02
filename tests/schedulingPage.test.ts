@@ -128,7 +128,7 @@ describe('Scheduling page UI', () => {
     expect(markup).toContain('aria-label="Automations"')
     expect(markup).toContain('data-testid="scheduling-job-menu:daily-planning"')
     expect(markup).toContain('<th')
-    expect(markup).toContain('cursor-pointer rounded-xl border-0 bg-transparent hover:bg-muted')
+    expect(markup).toContain('cursor-pointer rounded-xl border-0 bg-transparent transition-colors duration-150 hover:bg-muted')
     expect(markup).toContain('data-[state=selected]:bg-muted')
     expect(markup).toContain('[&amp;_tr]:border-0')
     expect(markup).toContain('rounded-xl')

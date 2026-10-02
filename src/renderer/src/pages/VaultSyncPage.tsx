@@ -1,18 +1,6 @@
 import type { ReactElement, ReactNode } from 'react'
 
-import {
-  Badge,
-  Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  EmptyState,
-  WorkspaceIconButton,
-  WorkspacePanelSection,
-  WorkspacePanelSectionHeader,
-  WorkspaceTextFade
-} from '../components/ui'
+import { Badge, Button, Card, CardContent, CardHeader, CardTitle, EmptyState, WorkspaceIconButton, WorkspacePanelSection, WorkspacePanelSectionHeader, WorkspaceTextFade } from '@xingular/ui'
 import {
   CheckCircle2,
   CircleAlert,
@@ -23,9 +11,9 @@ import {
   RefreshCw,
   Shield,
   Terminal
-} from '../components/ui/icons'
-import { WorkspacePageHeader } from '../components/workspace'
-import type { UiTone } from '../lib/uiTone'
+} from '@xingular/ui/ui/icons'
+import { WorkspacePageHeader } from '@xingular/ui/workspace'
+import type { UiTone } from '@xingular/ui/lib/uiTone'
 import {
   formatVaultSyncChangeKind,
   formatVaultSyncChangeSource,

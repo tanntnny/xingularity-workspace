@@ -6,7 +6,7 @@ import type {
   ProjectUpdateStatus
 } from '../../../shared/types'
 import { ProjectJournalComposer } from './ProjectJournalComposer'
-import { StatusChipSelect } from './ui/status-chip-select'
+import { StatusChipSelect } from '@xingular/ui/ui/status-chip-select'
 import { PROJECT_UPDATE_CHIP_OPTIONS } from '../lib/statusChipMeta'
 
 interface ProjectUpdateComposerProps {

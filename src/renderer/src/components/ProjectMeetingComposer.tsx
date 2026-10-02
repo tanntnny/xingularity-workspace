@@ -7,7 +7,7 @@ import type {
   ProjectMeetingType
 } from '../../../shared/types'
 import { ProjectJournalComposer } from './ProjectJournalComposer'
-import { StatusChipSelect } from './ui/status-chip-select'
+import { StatusChipSelect } from '@xingular/ui/ui/status-chip-select'
 import {
   PROJECT_MEETING_OUTCOME_CHIP_OPTIONS,
   PROJECT_MEETING_TYPE_CHIP_OPTIONS

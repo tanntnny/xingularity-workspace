@@ -1,12 +1,12 @@
 import { ReactElement, ReactNode } from 'react'
 import { CalendarTask, Project } from '../../../shared/types'
-import { FloatingHoverCard } from './ui/floating-hover-card'
+import { FloatingHoverCard } from '@xingular/ui/ui/floating-hover-card'
 import { formatCalendarTaskTimeLabel } from '../lib/calendarTaskTimeLabel'
-import { StatusChip } from './ui/status-chip'
+import { StatusChip } from '@xingular/ui/ui/status-chip'
 import { getCalendarTaskTypeChipItem, getTaskStatusChipItem } from '../lib/statusChipMeta'
 import { NoteShapeIcon } from './NoteShapeIcon'
 import { TaskTagSummary } from './TaskTagSummary'
-import { WorkspaceTextFade, WorkspaceTextFadeContent } from './ui/workspace-text-fade'
+import { WorkspaceTextFade, WorkspaceTextFadeContent } from '@xingular/ui/ui/workspace-text-fade'
 
 interface CalendarTaskHoverCardProps {
   task: CalendarTask

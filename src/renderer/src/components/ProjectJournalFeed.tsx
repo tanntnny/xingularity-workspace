@@ -10,13 +10,13 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle
-} from './ui/alert-dialog'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from './ui/dropdown-menu'
-import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from './ui/context-menu'
-import { ActionMenuItems, type ActionMenuGroup } from './ui/action-menu'
-import { WorkspaceIconButton } from './ui/document-workspace'
-import { MoreHorizontal } from './ui/icons'
-import { Card } from './ui/card'
+} from '@xingular/ui/ui/alert-dialog'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@xingular/ui/ui/dropdown-menu'
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@xingular/ui/ui/context-menu'
+import { ActionMenuItems, type ActionMenuGroup } from '@xingular/ui/ui/action-menu'
+import { WorkspaceIconButton } from '@xingular/ui/ui/document-workspace'
+import { MoreHorizontal } from '@xingular/ui/ui/icons'
+import { Card } from '@xingular/ui/ui/card'
 
 export interface ProjectJournalEntry {
   id: string

@@ -8,10 +8,10 @@ import {
   useRef,
   useState
 } from 'react'
-import { Input, type InputVariant } from './ui/input'
-import { TooltipButton } from './ui/tooltip'
-import { WorkspaceTextFade } from './ui/workspace-text-fade'
-import { cn } from '../lib/utils'
+import { Input, type InputVariant } from '@xingular/ui/ui/input'
+import { TooltipButton } from '@xingular/ui/ui/tooltip'
+import { WorkspaceTextFade } from '@xingular/ui/ui/workspace-text-fade'
+import { cn } from '@xingular/ui/lib/utils'
 
 type DisplayAs = 'span' | 'p' | 'h1' | 'h2' | 'h3' | 'div'
 

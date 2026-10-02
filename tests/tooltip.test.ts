@@ -2,8 +2,8 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
-import { Button } from '../src/renderer/src/components/ui/button'
-import { getButtonTooltipLabel, TooltipButton } from '../src/renderer/src/components/ui/tooltip'
+import { Button } from '@xingular/ui/ui/button'
+import { getButtonTooltipLabel, TooltipButton } from '@xingular/ui/ui/tooltip'
 
 describe('button tooltips', () => {
   it('prefers explicit labels and falls back to accessible button metadata', () => {

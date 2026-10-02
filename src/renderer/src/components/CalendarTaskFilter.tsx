@@ -1,15 +1,7 @@
 import { type ReactElement } from 'react'
 
 import type { CalendarContentFilter, CalendarTaskTagOption } from '../lib/calendarTasks'
-import {
-  Badge,
-  Filter,
-  ResponsivePicker,
-  ToggleGroup,
-  ToggleGroupItem,
-  WorkspaceIconButton,
-  WorkspaceTextFade
-} from './ui'
+import { Badge, Filter, ResponsivePicker, ToggleGroup, ToggleGroupItem, WorkspaceIconButton, WorkspaceTextFade } from '@xingular/ui'
 import { TagPickerContent } from './TagPickerPopover'
 
 export interface CalendarTaskFilterContentOption {

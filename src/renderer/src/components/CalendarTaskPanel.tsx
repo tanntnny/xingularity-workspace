@@ -1,7 +1,7 @@
 import { ReactElement } from 'react'
 import { UnscheduledTaskList, type UnscheduledTaskListProps } from './UnscheduledTaskList'
-import { WorkspacePanelStack } from './ui/document-workspace'
-import { WorkspacePanelSection } from './ui/workspace-panel-section'
+import { WorkspacePanelStack } from '@xingular/ui/ui/document-workspace'
+import { WorkspacePanelSection } from '@xingular/ui/ui/workspace-panel-section'
 
 export type CalendarTaskPanelProps = UnscheduledTaskListProps
 

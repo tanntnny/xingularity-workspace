@@ -7,7 +7,7 @@ import type {
 } from '../../../shared/types'
 import { ProjectUpdateComposer } from '../components/ProjectUpdateComposer'
 import { ProjectUpdateFeed } from '../components/ProjectUpdateFeed'
-import { WorkspaceReadingWidth } from '../components/workspace'
+import { WorkspaceReadingWidth } from '@xingular/ui/workspace'
 
 interface ProjectPulsePageProps {
   project: Project

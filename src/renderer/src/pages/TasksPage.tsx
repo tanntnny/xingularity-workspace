@@ -4,10 +4,10 @@ import type { CalendarTask, Project } from '../../../shared/types'
 import { TaskFiltersPopover } from '../components/TaskFiltersPopover'
 import { TaskGroupByPopover } from '../components/TaskGroupByPopover'
 import { TaskTable, TASK_TABLE_SORTABLE_COLUMNS } from '../components/TaskTable'
-import { EmptyState } from '../components/ui/empty-state'
-import { Input } from '../components/ui/input'
-import { Search, ListTodo } from '../components/ui/icons'
-import { WorkspaceHeaderSecondaryActions } from '../components/ui/document-workspace'
+import { EmptyState } from '@xingular/ui/ui/empty-state'
+import { Input } from '@xingular/ui/ui/input'
+import { Search, ListTodo } from '@xingular/ui/ui/icons'
+import { WorkspaceHeaderSecondaryActions } from '@xingular/ui/ui/document-workspace'
 import { usePersistentTableSort } from '../hooks/usePersistentTableSort'
 import {
   filterTaskRows,
@@ -16,7 +16,7 @@ import {
   type TaskFilterState,
   type TaskGroupBy
 } from '../lib/taskRows'
-import type { TableSortState } from '../lib/tableSort'
+import type { TableSortState } from '@xingular/ui/lib/tableSort'
 import type { TaskWorkspaceViewState } from '../lib/workspaceViewState'
 import type { TaskOpenOptions } from '../lib/taskOpenOptions'
 

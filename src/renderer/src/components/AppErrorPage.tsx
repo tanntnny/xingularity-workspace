@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import type { AppErrorEvent } from '../../../shared/types'
 import { formatAppErrorDetails, formatAppErrorSource } from '../../../shared/appErrors'
-import { Badge } from './ui/badge'
-import { Button } from './ui/button'
-import { Card, CardContent, CardHeader } from './ui/card'
+import { Badge } from '@xingular/ui/ui/badge'
+import { Button } from '@xingular/ui/ui/button'
+import { Card, CardContent, CardHeader } from '@xingular/ui/ui/card'
 
 interface AppErrorPageProps {
   error: AppErrorEvent

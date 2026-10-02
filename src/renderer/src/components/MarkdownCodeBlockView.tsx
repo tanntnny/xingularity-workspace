@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { getCodeHighlightRanges, type CodeHighlightRange } from '../lib/codeSyntaxHighlighting'
 import type { MarkdownCodeBlock } from '../lib/noteMarkdownCodeBlock'
-import { cn } from '../lib/utils'
+import { cn } from '@xingular/ui/lib/utils'
 
 export interface MarkdownCodeBlockViewProps {
   block: MarkdownCodeBlock

@@ -1,7 +1,7 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { ToggleGroup, ToggleGroupItem } from '../src/renderer/src/components/ui/toggle-group'
+import { ToggleGroup, ToggleGroupItem } from '@xingular/ui/ui/toggle-group'
 
 describe('ToggleGroup', () => {
   it('slides a shared selection background while respecting reduced motion', () => {

@@ -1,11 +1,6 @@
 import type { ReactElement } from 'react'
 
-import {
-  CollapsibleWorkspacePanelSection,
-  WorkspaceListRail,
-  WorkspaceListRailItem,
-  WorkspacePanelStack
-} from './ui'
+import { CollapsibleWorkspacePanelSection, WorkspaceListRail, WorkspaceListRailItem, WorkspacePanelStack } from '@xingular/ui'
 import {
   DESIGN_AUDIT_GROUPS,
   DESIGN_AUDIT_TABS,

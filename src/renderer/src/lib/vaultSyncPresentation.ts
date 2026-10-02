@@ -1,4 +1,4 @@
-import type { UiTone } from './uiTone'
+import type { UiTone } from '@xingular/ui/lib/uiTone'
 
 export type VaultSyncPageStatus = 'loading' | 'ready' | 'error'
 

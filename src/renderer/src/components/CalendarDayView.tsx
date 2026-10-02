@@ -6,7 +6,7 @@ import { getTaskStatus } from '../lib/taskStatus'
 import type { TaskOpenOptions } from '../lib/taskOpenOptions'
 import { getWorkspaceOpenOptions } from '../lib/workspaceOpen'
 import { TaskContextMenu } from './TaskContextMenu'
-import { ChevronLeft, ChevronRight, WorkspaceIconButton, WorkspaceTextFade } from './ui'
+import { ChevronLeft, ChevronRight, WorkspaceIconButton, WorkspaceTextFade } from '@xingular/ui'
 
 interface CalendarDayViewProps {
   selectedDate: string

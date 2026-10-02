@@ -1,4 +1,4 @@
-import { FileDown, FileText } from './ui/icons'
+import { FileDown, FileText } from '@xingular/ui/ui/icons'
 import { ReactElement } from 'react'
 import {
   Dialog,
@@ -9,9 +9,9 @@ import {
   DialogShell,
   DialogShellHeader,
   DialogShellFooter
-} from './ui/dialog'
-import { buttonVariants } from './ui/button'
-import { cn } from '../lib/utils'
+} from '@xingular/ui/ui/dialog'
+import { buttonVariants } from '@xingular/ui/ui/button'
+import { cn } from '@xingular/ui/lib/utils'
 
 export type NoteExportFormat = 'markdown' | 'pdf'
 

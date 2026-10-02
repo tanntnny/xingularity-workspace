@@ -5,17 +5,17 @@ import {
   RESOURCE_LABEL_LIMIT,
   RESOURCE_LABEL_VALUE_MAX_LENGTH
 } from '../../../shared/resourceDomain'
-import { cn } from '../lib/utils'
+import { cn } from '@xingular/ui/lib/utils'
 import type { ResourceLabelDraft } from '../lib/resourceLabels'
-import { Badge } from './ui/badge'
-import { Button } from './ui/button'
-import { Field } from './ui/field'
-import { ChevronDown, Plus, TagOutline, X } from './ui/icons'
-import { ResponsivePicker } from './ui/responsive-picker'
-import { SelectionPopover, type SelectionPopoverOption } from './ui/selection-popover'
-import { WorkspaceIconButton } from './ui/document-workspace'
-import { StatusChip, type StatusChipSurface } from './ui/status-chip'
-import { WorkspaceTextFade } from './ui/workspace-text-fade'
+import { Badge } from '@xingular/ui/ui/badge'
+import { Button } from '@xingular/ui/ui/button'
+import { Field } from '@xingular/ui/ui/field'
+import { ChevronDown, Plus, TagOutline, X } from '@xingular/ui/ui/icons'
+import { ResponsivePicker } from '@xingular/ui/ui/responsive-picker'
+import { SelectionPopover, type SelectionPopoverOption } from '@xingular/ui/ui/selection-popover'
+import { WorkspaceIconButton } from '@xingular/ui/ui/document-workspace'
+import { StatusChip, type StatusChipSurface } from '@xingular/ui/ui/status-chip'
+import { WorkspaceTextFade } from '@xingular/ui/ui/workspace-text-fade'
 
 interface ResourceLabelsEditorProps {
   drafts: readonly ResourceLabelDraft[]

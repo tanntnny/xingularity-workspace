@@ -2,8 +2,8 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
-import { Badge } from '../src/renderer/src/components/ui/badge'
-import { StatusChip } from '../src/renderer/src/components/ui/status-chip'
+import { Badge } from '@xingular/ui/ui/badge'
+import { StatusChip } from '@xingular/ui/ui/status-chip'
 
 const item = {
   label: 'Completed',

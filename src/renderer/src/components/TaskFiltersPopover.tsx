@@ -2,8 +2,8 @@ import { type ReactElement } from 'react'
 
 import type { TaskFilterOption, TaskFilterOptions, TaskFilterState } from '../lib/taskRows'
 import { hasTaskFilters } from '../lib/taskRows'
-import { cn } from '../lib/utils'
-import { Badge } from './ui/badge'
+import { cn } from '@xingular/ui/lib/utils'
+import { Badge } from '@xingular/ui/ui/badge'
 import {
   Command,
   CommandEmpty,
@@ -11,13 +11,13 @@ import {
   CommandInput,
   CommandItem,
   CommandList
-} from './ui/command'
-import { Button } from './ui/button'
-import { Filter, X } from './ui/icons'
-import { ResponsivePicker } from './ui/responsive-picker'
-import { SelectionCheckbox } from './ui/selection-checkbox'
-import { WorkspaceIconButton } from './ui/document-workspace'
-import { WorkspaceTextFade } from './ui/workspace-text-fade'
+} from '@xingular/ui/ui/command'
+import { Button } from '@xingular/ui/ui/button'
+import { Filter, X } from '@xingular/ui/ui/icons'
+import { ResponsivePicker } from '@xingular/ui/ui/responsive-picker'
+import { SelectionCheckbox } from '@xingular/ui/ui/selection-checkbox'
+import { WorkspaceIconButton } from '@xingular/ui/ui/document-workspace'
+import { WorkspaceTextFade } from '@xingular/ui/ui/workspace-text-fade'
 
 export interface TaskFiltersPopoverProps {
   options: TaskFilterOptions

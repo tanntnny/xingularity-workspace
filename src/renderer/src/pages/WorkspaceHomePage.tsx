@@ -1,20 +1,11 @@
 import { useMemo, type ReactElement } from 'react'
 import type { CalendarTask, FleetingNote, Project, ResourceRef } from '../../../shared/types'
 import { isTaskDone } from '../../../shared/taskStatus'
-import {
-  Badge,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  StatusChip,
-  WorkspaceTextFade
-} from '../components/ui'
-import { WorkspaceIconButton } from '../components/ui/document-workspace'
-import { EmptyState } from '../components/ui/empty-state'
-import { FolderOpen, Inbox, Link, Loader2 } from '../components/ui/icons'
-import { WorkspacePage, WorkspacePageHeader } from '../components/workspace'
+import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle, StatusChip, WorkspaceTextFade } from '@xingular/ui'
+import { WorkspaceIconButton } from '@xingular/ui/ui/document-workspace'
+import { EmptyState } from '@xingular/ui/ui/empty-state'
+import { FolderOpen, Inbox, Link, Loader2 } from '@xingular/ui/ui/icons'
+import { WorkspacePage, WorkspacePageHeader } from '@xingular/ui/workspace'
 import { RESOURCE_STATE_CHIP_ITEMS } from '../lib/statusChipMeta'
 
 interface WorkspaceHomePageProps {

@@ -1,9 +1,9 @@
 import * as React from 'react'
 
 import { normalizeSearchQueryText, searchTextIncludes } from '../../../shared/searchText'
-import { cn } from '../lib/utils'
-import { Badge } from './ui/badge'
-import { Button } from './ui/button'
+import { cn } from '@xingular/ui/lib/utils'
+import { Badge } from '@xingular/ui/ui/badge'
+import { Button } from '@xingular/ui/ui/button'
 import {
   Command,
   CommandEmpty,
@@ -11,13 +11,13 @@ import {
   CommandInput,
   CommandItem,
   CommandList
-} from './ui/command'
-import { Plus, Search, TagOutline } from './ui/icons'
-import { ResponsivePicker } from './ui/responsive-picker'
-import { useResponsivePickerOpen } from './ui/responsive-picker-context'
-import { SelectionCheckbox } from './ui/selection-checkbox'
-import { StatusChip, type StatusChipSurface } from './ui/status-chip'
-import { WorkspaceTextFade } from './ui/workspace-text-fade'
+} from '@xingular/ui/ui/command'
+import { Plus, Search, TagOutline } from '@xingular/ui/ui/icons'
+import { ResponsivePicker } from '@xingular/ui/ui/responsive-picker'
+import { useResponsivePickerOpen } from '@xingular/ui/ui/responsive-picker-context'
+import { SelectionCheckbox } from '@xingular/ui/ui/selection-checkbox'
+import { StatusChip, type StatusChipSurface } from '@xingular/ui/ui/status-chip'
+import { WorkspaceTextFade } from '@xingular/ui/ui/workspace-text-fade'
 import { TagChip } from './TagChip'
 
 export interface TagPickerOption {

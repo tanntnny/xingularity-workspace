@@ -8,7 +8,7 @@ import {
   BreadcrumbLabel,
   BreadcrumbLink,
   BreadcrumbPage
-} from '../src/renderer/src/components/ui/breadcrumb'
+} from '@xingular/ui/ui/breadcrumb'
 
 describe('breadcrumb primitives', () => {
   it('uses rounded control geometry for every breadcrumb entry type', () => {

@@ -1,8 +1,8 @@
 import * as React from 'react'
-import { CheckCircle2, ChevronDown, Circle, LoaderCircle } from '../ui/icons'
-import { cn } from '../../lib/utils'
-import { Button } from '../ui/button'
-import { WorkspaceTextFade } from '../ui/workspace-text-fade'
+import { CheckCircle2, ChevronDown, Circle, LoaderCircle } from '@xingular/ui/ui/icons'
+import { cn } from '@xingular/ui/lib/utils'
+import { Button } from '@xingular/ui/ui/button'
+import { WorkspaceTextFade } from '@xingular/ui/ui/workspace-text-fade'
 
 interface TaskContextValue {
   open: boolean

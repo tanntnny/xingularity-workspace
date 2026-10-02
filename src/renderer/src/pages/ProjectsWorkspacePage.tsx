@@ -63,23 +63,23 @@ import {
 import { formatCalendarDateValue, formatCalendarTimeValue } from '../lib/calendarDateTimeInput'
 import { getLatestProjectUpdate } from '../lib/projectUpdates'
 import { formatProjectDate, formatProjectUpdatedDate } from '../lib/projectDateLabels'
-import { cn } from '../lib/utils'
-import { Button, rowActionButtonClassName } from '../components/ui/button'
+import { cn } from '@xingular/ui/lib/utils'
+import { Button, rowActionButtonClassName } from '@xingular/ui/ui/button'
 import { CalendarDateEditPopover } from '../components/ui/calendar-date-edit-popover'
-import { ChipGroup } from '../components/ui/chip-group'
-import { Input } from '../components/ui/input'
+import { ChipGroup } from '@xingular/ui/ui/chip-group'
+import { Input } from '@xingular/ui/ui/input'
 import {
   WorkspaceHeaderActionDivider,
   WorkspaceHeaderSecondaryActions,
   WorkspaceIconButton,
   WorkspacePanelStack
-} from '../components/ui/document-workspace'
-import { CollapsibleWorkspacePanelSection } from '../components/ui/workspace-panel-section'
-import { WorkspacePropertyRow } from '../components/ui/workspace-property-row'
-import { EmptyState } from '../components/ui/empty-state'
-import { DragSource } from '../components/ui/drag-source'
-import { DropZone } from '../components/ui/drop-zone'
-import { TabToggleGroup, TabToggleGroupItem } from '../components/ui/tab-toggle-group'
+} from '@xingular/ui/ui/document-workspace'
+import { CollapsibleWorkspacePanelSection } from '@xingular/ui/ui/workspace-panel-section'
+import { WorkspacePropertyRow } from '@xingular/ui/ui/workspace-property-row'
+import { EmptyState } from '@xingular/ui/ui/empty-state'
+import { DragSource } from '@xingular/ui/ui/drag-source'
+import { DropZone } from '@xingular/ui/ui/drop-zone'
+import { TabToggleGroup, TabToggleGroupItem } from '@xingular/ui/ui/tab-toggle-group'
 import {
   Breadcrumb,
   BreadcrumbButton,
@@ -88,17 +88,17 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator
-} from '../components/ui/breadcrumb'
-import { StatusChip } from '../components/ui/status-chip'
-import { StatusChipSelect } from '../components/ui/status-chip-select'
-import { ProgressRing } from '../components/ui/progress-ring'
+} from '@xingular/ui/ui/breadcrumb'
+import { StatusChip } from '@xingular/ui/ui/status-chip'
+import { StatusChipSelect } from '@xingular/ui/ui/status-chip-select'
+import { ProgressRing } from '@xingular/ui/ui/progress-ring'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger
-} from '../components/ui/dropdown-menu'
-import { TableRowList, type TableRowListColumn } from '../components/ui/table-row-list'
-import { WorkspaceTextFade } from '../components/ui/workspace-text-fade'
+} from '@xingular/ui/ui/dropdown-menu'
+import { TableRowList, type TableRowListColumn } from '@xingular/ui/ui/table-row-list'
+import { WorkspaceTextFade } from '@xingular/ui/ui/workspace-text-fade'
 import {
   filterProjectsByName,
   filterProjectsForWorkspace,
@@ -117,7 +117,7 @@ import {
   StarOutline,
   Trash2,
   X
-} from '../components/ui/icons'
+} from '@xingular/ui/ui/icons'
 import { APP_PAGE_ICONS } from '../lib/pageIcons'
 import {
   getProjectDirectTasks,
@@ -134,7 +134,7 @@ import { isTaskStatusDone } from '../../../shared/taskStatus'
 import { ProjectActivityPanel } from '../components/ProjectActivityPanel'
 import { ProjectMilestonesPanel } from '../components/ProjectMilestonesPanel'
 import { ProjectResourcesTable } from '../components/ProjectResourcesPanel'
-import { WorkspaceReadingWidth } from '../components/workspace'
+import { WorkspaceReadingWidth } from '@xingular/ui/workspace'
 import type { TaskOpenOptions } from '../lib/taskOpenOptions'
 import { getWorkspaceOpenOptions, type WorkspaceOpenOptions } from '../lib/workspaceOpen'
 import { useReorderMotion } from '../hooks/useReorderMotion'

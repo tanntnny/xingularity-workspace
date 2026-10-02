@@ -17,11 +17,11 @@ import {
   type ResourceFilterState
 } from '../lib/resourceRows'
 import type { ResourceWorkspaceViewState } from '../lib/workspaceViewState'
-import type { TableSortState } from '../lib/tableSort'
+import type { TableSortState } from '@xingular/ui/lib/tableSort'
 import type { WorkspaceOpenOptions } from '../lib/workspaceOpen'
-import { Search } from '../components/ui/icons'
-import { WorkspaceHeaderSecondaryActions } from '../components/ui/document-workspace'
-import { Input } from '../components/ui/input'
+import { Search } from '@xingular/ui/ui/icons'
+import { WorkspaceHeaderSecondaryActions } from '@xingular/ui/ui/document-workspace'
+import { Input } from '@xingular/ui/ui/input'
 
 export interface ResourceSearchInputProps {
   value: string

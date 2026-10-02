@@ -2,7 +2,7 @@ import { createElement, type ReactElement, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('../src/renderer/src/components/ui/responsive-picker', () => ({
+vi.mock('@xingular/ui/ui/responsive-picker', () => ({
   ResponsivePicker: ({ trigger, children }: { trigger: ReactElement; children: ReactNode }) =>
     createElement(
       'div',

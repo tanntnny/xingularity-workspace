@@ -1,11 +1,11 @@
 import { useState, type ReactElement } from 'react'
 
 import { getTaskGroupLabel, TASK_GROUP_BY_OPTIONS, type TaskGroupBy } from '../lib/taskRows'
-import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command'
-import { Rows3 } from './ui/icons'
-import { ResponsivePicker } from './ui/responsive-picker'
-import { WorkspaceIconButton } from './ui/document-workspace'
-import { WorkspaceTextFade } from './ui/workspace-text-fade'
+import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from '@xingular/ui/ui/command'
+import { Rows3 } from '@xingular/ui/ui/icons'
+import { ResponsivePicker } from '@xingular/ui/ui/responsive-picker'
+import { WorkspaceIconButton } from '@xingular/ui/ui/document-workspace'
+import { WorkspaceTextFade } from '@xingular/ui/ui/workspace-text-fade'
 
 export interface TaskGroupByPopoverProps {
   value: TaskGroupBy

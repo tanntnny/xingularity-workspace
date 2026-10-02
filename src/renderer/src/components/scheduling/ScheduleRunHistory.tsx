@@ -1,15 +1,9 @@
 import type { ReactElement } from 'react'
-import { Clock3, Copy } from '../ui/icons'
-import {
-  Button,
-  CollapsibleWorkspacePanelSection,
-  EmptyState,
-  WorkspaceListRail,
-  WorkspaceListRailItem
-} from '../ui'
+import { Clock3, Copy } from '@xingular/ui/ui/icons'
+import { Button, CollapsibleWorkspacePanelSection, EmptyState, WorkspaceListRail, WorkspaceListRailItem } from '@xingular/ui'
 import type { ScheduleRunRecord, ScriptAction } from '../../../../shared/scheduleTypes'
 import { RUN_STATUS_CHIP_ITEMS } from '../../lib/statusChipMeta'
-import { StatusChip } from '../ui/status-chip'
+import { StatusChip } from '@xingular/ui/ui/status-chip'
 import type { ScheduleRunHistoryListProps, ScheduleRunHistoryProps } from './types'
 
 function formatDateTime(value: string | undefined): string {

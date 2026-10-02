@@ -1,12 +1,12 @@
 import * as React from 'react'
 import { format, parseISO } from 'date-fns'
-import { CalendarIcon } from './icons'
+import { CalendarIcon } from '@xingular/ui/ui/icons'
 
-import { cn } from '../../lib/utils'
-import { Button } from './button'
+import { cn } from '@xingular/ui/lib/utils'
+import { Button } from '@xingular/ui/ui/button'
 import { Calendar } from './calendar'
-import { Popover, PopoverContent, PopoverTrigger } from './popover'
-import { WorkspaceTextFade } from './workspace-text-fade'
+import { Popover, PopoverContent, PopoverTrigger } from '@xingular/ui/ui/popover'
+import { WorkspaceTextFade } from '@xingular/ui/ui/workspace-text-fade'
 
 interface DatePickerProps {
   date: Date | undefined

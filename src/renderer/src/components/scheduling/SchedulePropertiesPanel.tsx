@@ -1,17 +1,6 @@
 import { useState, type ReactElement } from 'react'
-import { ChevronDown, JavaScript, Python, Shield } from '../ui/icons'
-import {
-  Button,
-  Checkbox,
-  CollapsibleWorkspacePanelSection,
-  Input,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-  SelectionPopover,
-  Switch,
-  WorkspaceTextFade
-} from '../ui'
+import { ChevronDown, JavaScript, Python, Shield } from '@xingular/ui/ui/icons'
+import { Button, Checkbox, CollapsibleWorkspacePanelSection, Input, Popover, PopoverContent, PopoverTrigger, SelectionPopover, Switch, WorkspaceTextFade } from '@xingular/ui'
 import type {
   RuntimeType,
   SchedulePermission,

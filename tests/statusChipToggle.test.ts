@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   StatusChipToggleGroup,
   StatusChipToggleItem
-} from '../src/renderer/src/components/ui/status-chip-toggle'
+} from '@xingular/ui/ui/status-chip-toggle'
 
 describe('StatusChipToggleGroup', () => {
   it('renders text-only single-select status chips with an active glow', () => {

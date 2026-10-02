@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   WorkspaceTextFade,
   WorkspaceTextFadeContent
-} from '../src/renderer/src/components/ui/workspace-text-fade'
+} from '@xingular/ui/ui/workspace-text-fade'
 
 describe('WorkspaceTextFade', () => {
   it('renders the single-line fade contract by default', () => {

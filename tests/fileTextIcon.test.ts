@@ -1,7 +1,7 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { FileText } from '../src/renderer/src/components/ui/icons'
+import { FileText } from '@xingular/ui/ui/icons'
 
 describe('FileText icon', () => {
   it('renders the shared higher-contrast grey gradient Markdown file artwork', () => {

@@ -1,7 +1,7 @@
 import type { ReactElement, ReactNode, RefObject } from 'react'
-import { Check, Maximize, Trash2 } from './ui/icons'
-import { Input } from './ui/input'
-import { WorkspaceIconButton } from './ui/document-workspace'
+import { Check, Maximize, Trash2 } from '@xingular/ui/ui/icons'
+import { Input } from '@xingular/ui/ui/input'
+import { WorkspaceIconButton } from '@xingular/ui/ui/document-workspace'
 import { getCommandEnterAriaKeyshortcuts, handleCommandEnterAction } from '../lib/formShortcuts'
 import {
   Dialog,
@@ -11,7 +11,7 @@ import {
   DialogShell,
   DialogShellFooter,
   DialogShellHeader
-} from './ui/dialog'
+} from '@xingular/ui/ui/dialog'
 
 interface WorkspaceCenterEditDialogProps {
   context: ReactNode

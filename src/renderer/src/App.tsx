@@ -18,7 +18,7 @@ import {
   FileText,
   ListTodo,
   RefreshCw
-} from './components/ui/icons'
+} from '@xingular/ui/ui/icons'
 import {
   CalendarTask,
   CondaEnvironment,
@@ -125,13 +125,14 @@ import {
   isPageAvailable,
   normalizePageForPlatform
 } from './platform/pageAvailability'
-import { SidebarProvider, SidebarInset } from './components/ui/sidebar'
+import { SidebarProvider } from '@xingular/ui/ui/sidebar'
+import { AppShell, AppTopBar } from '@xingular/ui/shell'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger
-} from './components/ui/dropdown-menu'
-import { ActionMenuItems } from './components/ui/action-menu'
+} from '@xingular/ui/ui/dropdown-menu'
+import { ActionMenuItems } from '@xingular/ui/ui/action-menu'
 import {
   DocumentWorkspace,
   DocumentWorkspaceMain,
@@ -150,13 +151,13 @@ import {
   WorkspaceHeaderActions,
   WorkspaceHeaderSecondaryActionsRight,
   WorkspacePageContextMenu
-} from './components/ui/document-workspace'
-import { EmptyState } from './components/ui/empty-state'
+} from '@xingular/ui/ui/document-workspace'
+import { EmptyState } from '@xingular/ui/ui/empty-state'
 import {
   CollapsibleWorkspacePanelSection,
   WorkspacePanelSection
-} from './components/ui/workspace-panel-section'
-import { TabToggleGroup, TabToggleGroupItem } from './components/ui/tab-toggle-group'
+} from '@xingular/ui/ui/workspace-panel-section'
+import { TabToggleGroup, TabToggleGroupItem } from '@xingular/ui/ui/tab-toggle-group'
 import { EditorPage } from './pages/EditorPage'
 import {
   ProjectsWorkspaceBreadcrumb,
@@ -170,7 +171,7 @@ import { SearchPage } from './pages/SearchPage'
 import { ResourcesPage } from './pages/ResourcesPage'
 import { TasksPage } from './pages/TasksPage'
 import { SettingsPage, type SettingsTabId } from './pages/SettingsPage'
-import { WorkspaceCanvas } from './components/workspace'
+import { WorkspaceCanvas } from '@xingular/ui/workspace'
 import {
   SchedulingContextMenuItems,
   SchedulingAddAutomationButton,
@@ -223,7 +224,7 @@ import { getProjectMenuGroups } from './lib/projectMenu'
 import { VaultSwapperDialog } from './components/VaultSwapperDialog'
 import { WorkspaceViewBreadcrumb } from './components/WorkspaceViewBreadcrumb'
 import { useVaultStore } from './state/store'
-import { usePersistentState } from './hooks/usePersistentState'
+import { usePersistentState } from '@xingular/ui/hooks/usePersistentState'
 import { useAppCallback as useCallback, useNotebookEvent } from './hooks/useAppCallback'
 import { useWorkspaceShellShortcuts } from './hooks/useWorkspaceShellShortcuts'
 import type { TaskOpenOptions } from './lib/taskOpenOptions'
@@ -235,7 +236,7 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator
-} from './components/ui/breadcrumb'
+} from '@xingular/ui/ui/breadcrumb'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -245,7 +246,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle
-} from './components/ui/alert-dialog'
+} from '@xingular/ui/ui/alert-dialog'
 import {
   filterCalendarTasks,
   filterCalendarTasksByTags,
@@ -9095,47 +9096,72 @@ function App(): ReactElement {
           open={isFocusMode ? false : isSidebarOpen}
           onOpenChange={setIsSidebarOpen}
         >
-          <AppSidebar
-            activePage={activePage}
-            onChange={handleSidebarPageChange}
-            onOpenSearchPalette={handleOpenSearchPalette}
-            shortcutOverrides={keyboardShortcutOverrides}
-            shortcutPlatform={keyboardPlatform}
-            onOpenVaultManager={openVaultSwapper}
-            onSidebarInteract={handleSidebarInteract}
-            vaultName={vault?.rootPath ? getVaultDisplayName(vault.rootPath) : null}
-            notesCount={notes.length}
-            projectsCount={projects.length}
-            calendarUndoneCount={calendarUndoneCount}
-            schedulingReviewCount={schedulingReviewCount}
-            isLocked={!hasVault}
-            availablePages={availablePages}
-            workspaceViews={workspaceViews}
-            activeWorkspaceViewId={activeWorkspaceViewId}
-            onOpenWorkspaceView={openWorkspaceView}
-            onCreateWorkspaceView={(source) => {
-              void handleCreateWorkspaceView(source)
-            }}
-            onDeleteWorkspaceView={requestDeleteWorkspaceView}
-            resourceViewsEnabled={featureFlags.resources !== false}
-            recentPages={presentedRecentPages}
-            activeRecentPageId={activeRecentPageId}
-            onOpenRecentPage={handleOpenRecentPage}
-            className={paletteSurfaceClass}
-            collapsible={isFocusMode ? 'offcanvas' : 'min'}
-            macosTrafficLightInset={platform.api?.ui.platform === 'darwin'}
-          />
-
-          <SidebarInset className="!min-h-0 overflow-hidden p-0 text-foreground antialiased">
-            <div className="flex h-full min-w-0 flex-col">
-              <WorkspaceContextProvider
-                hasPanel={hasRightPanel}
-                panelOpen={isRightPanelOpen}
-                onTogglePanel={toggleRightPanel}
-              >
-                <div className="shrink-0 pl-2 pr-4 pt-2">
+          <WorkspaceContextProvider
+            hasPanel={hasRightPanel}
+            panelOpen={isRightPanelOpen}
+            onTogglePanel={toggleRightPanel}
+          >
+            <AppShell
+              className="text-foreground antialiased"
+              navigation={
+                <AppSidebar
+                  activePage={activePage}
+                  onChange={handleSidebarPageChange}
+                  onOpenSearchPalette={handleOpenSearchPalette}
+                  shortcutOverrides={keyboardShortcutOverrides}
+                  shortcutPlatform={keyboardPlatform}
+                  onOpenVaultManager={openVaultSwapper}
+                  onSidebarInteract={handleSidebarInteract}
+                  vaultName={vault?.rootPath ? getVaultDisplayName(vault.rootPath) : null}
+                  notesCount={notes.length}
+                  projectsCount={projects.length}
+                  calendarUndoneCount={calendarUndoneCount}
+                  schedulingReviewCount={schedulingReviewCount}
+                  isLocked={!hasVault}
+                  availablePages={availablePages}
+                  workspaceViews={workspaceViews}
+                  activeWorkspaceViewId={activeWorkspaceViewId}
+                  onOpenWorkspaceView={openWorkspaceView}
+                  onCreateWorkspaceView={(source) => {
+                    void handleCreateWorkspaceView(source)
+                  }}
+                  onDeleteWorkspaceView={requestDeleteWorkspaceView}
+                  resourceViewsEnabled={featureFlags.resources !== false}
+                  recentPages={presentedRecentPages}
+                  activeRecentPageId={activeRecentPageId}
+                  onOpenRecentPage={handleOpenRecentPage}
+                  className={paletteSurfaceClass}
+                  collapsible={isFocusMode ? 'offcanvas' : 'min'}
+                  macosTrafficLightInset={platform.api?.ui.platform === 'darwin'}
+                />
+              }
+              topBar={
+                <AppTopBar
+                  title={headerPageLabel}
+                  macosTrafficLightInset={isFocusMode && platform.api?.ui.platform === 'darwin'}
+                  navigation={
+                    isFocusMode
+                      ? null
+                      : {
+                          openLabel: 'Open main navigation',
+                          closeLabel: 'Collapse main navigation'
+                        }
+                  }
+                  rightPanel={
+                    hasRightPanel && !isFocusMode
+                      ? {
+                          open: isRightPanelOpen,
+                          onToggle: toggleRightPanel,
+                          openLabel: 'Open right panel',
+                          closeLabel: 'Close right panel'
+                        }
+                      : undefined
+                  }
+                />
+              }
+              tabs={
+                <div className="shrink-0 pl-2 pr-4">
                   <WorkspaceTabManager
-                    macosTrafficLightInset={isFocusMode && platform.api?.ui.platform === 'darwin'}
                     tabs={presentedWorkspaceTabs}
                     activeTabId={activeWorkspaceTabId}
                     onSelectTab={handleSelectWorkspaceTab}
@@ -9152,6 +9178,9 @@ function App(): ReactElement {
                     addDisabled={!hasVault}
                   />
                 </div>
+              }
+            >
+              <div className="flex h-full min-w-0 flex-col">
                 {activePage === 'stickyNote' ? (
                   <WorkspaceCanvas data-testid="sticky-note-workspace">
                     <StickyNotePage
@@ -10683,9 +10712,9 @@ function App(): ReactElement {
                     <WorkspaceFooter />
                   </div>
                 )}
-              </WorkspaceContextProvider>
-            </div>
-          </SidebarInset>
+              </div>
+            </AppShell>
+          </WorkspaceContextProvider>
         </SidebarProvider>
       ) : (
         <NoVaultPage

@@ -31,7 +31,7 @@
 
 - Use TypeScript throughout. Follow existing style: 2-space indentation, single quotes, and no semicolons.
 - Prefer React function components and hooks. Components/pages use PascalCase filenames like `SettingsPage.tsx`; utilities use camelCase like `calendarTasks.ts`.
-- For UI work, prefer available primitive components first before creating custom ones.
+- For UI work, use the shared primitives and shell from `../Xingular UI` (`@xingular/ui`) before creating custom ones; Workspace-only primitives live in `src/renderer/src/components/ui`. `npm run check:ui` fails the build when feature code bypasses the shared layer.
 - When adding or adjusting UI, normalize nearby styling details such as color, border treatment, and roundedness to match surrounding components.
 - Keep shared contracts in `src/shared/` and renderer-only helpers in `src/renderer/src/lib/`.
 - Keep comments sparse. Favor descriptive names over explanatory comments.
@@ -61,7 +61,7 @@
 
 ## 1. Fixing and Editing UI
 
-- DO NOT fix the UI adhoc, fix at the primitive components
+- DO NOT fix the UI adhoc, fix at the primitive components in `../Xingular UI`
 - Keep the design consistent
 - Use design system principles like always use component-based UI, semantic HTML
 

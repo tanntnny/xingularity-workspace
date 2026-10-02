@@ -1,8 +1,8 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { Input } from '../src/renderer/src/components/ui/input'
-import { Textarea } from '../src/renderer/src/components/ui/textarea'
+import { Input } from '@xingular/ui/ui/input'
+import { Textarea } from '@xingular/ui/ui/textarea'
 
 describe('shared text controls', () => {
   it('uses the shared input border, focus ring, and invalid-state tokens', () => {

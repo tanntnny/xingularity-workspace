@@ -8,7 +8,7 @@ import {
   Plus,
   Trash2,
   WalletCards
-} from '../components/ui/icons'
+} from '@xingular/ui/ui/icons'
 import { APP_PAGE_ICONS } from '../lib/pageIcons'
 import {
   deriveSubscriptionAnalytics,
@@ -25,8 +25,8 @@ import type {
   SubscriptionStatus,
   UpdateSubscriptionInput
 } from '../../../shared/types'
-import { Button } from '../components/ui/button'
-import { Field } from '../components/ui/field'
+import { Button } from '@xingular/ui/ui/button'
+import { Field } from '@xingular/ui/ui/field'
 import {
   Drawer,
   DrawerClose,
@@ -35,11 +35,11 @@ import {
   DrawerFooter,
   DrawerHeader,
   DrawerTitle
-} from '../components/ui/drawer'
-import { Input } from '../components/ui/input'
-import { FloatingHoverCard } from '../components/ui/floating-hover-card'
-import { SelectionPopover } from '../components/ui/selection-popover'
-import { StatusChipSelect } from '../components/ui/status-chip-select'
+} from '@xingular/ui/ui/drawer'
+import { Input } from '@xingular/ui/ui/input'
+import { FloatingHoverCard } from '@xingular/ui/ui/floating-hover-card'
+import { SelectionPopover } from '@xingular/ui/ui/selection-popover'
+import { StatusChipSelect } from '@xingular/ui/ui/status-chip-select'
 import {
   SortableTableHead,
   Table,
@@ -48,12 +48,12 @@ import {
   TableHead,
   TableHeader,
   TableRow
-} from '../components/ui/table'
-import { Textarea } from '../components/ui/textarea'
-import { EmptyState } from '../components/ui/empty-state'
-import { usePersistentState } from '../hooks/usePersistentState'
-import { StatusChip } from '../components/ui/status-chip'
-import { WorkspaceTextFade } from '../components/ui/workspace-text-fade'
+} from '@xingular/ui/ui/table'
+import { Textarea } from '@xingular/ui/ui/textarea'
+import { EmptyState } from '@xingular/ui/ui/empty-state'
+import { usePersistentState } from '@xingular/ui/hooks/usePersistentState'
+import { StatusChip } from '@xingular/ui/ui/status-chip'
+import { WorkspaceTextFade } from '@xingular/ui/ui/workspace-text-fade'
 import { TagEditor } from '../components/TagEditor'
 import {
   getTagChipItem,
@@ -61,7 +61,7 @@ import {
   SUBSCRIPTION_STATUS_CHIP_ITEMS,
   SUBSCRIPTION_USAGE_CHIP_ITEMS
 } from '../lib/statusChipMeta'
-import { sortTableItems, type TableSortColumn, type TableSortDirection } from '../lib/tableSort'
+import { sortTableItems, type TableSortColumn, type TableSortDirection } from '@xingular/ui/lib/tableSort'
 
 interface SubscriptionsPageProps {
   vaultApi: RendererVaultApi | undefined

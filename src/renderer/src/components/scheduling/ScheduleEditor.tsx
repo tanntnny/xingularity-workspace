@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react'
-import { Field, Input } from '../ui'
+import { Field, Input } from '@xingular/ui'
 import type { ScheduleEditorProps } from './types'
 import { ScheduleCodeEditor } from './ScheduleCodeEditor'
 

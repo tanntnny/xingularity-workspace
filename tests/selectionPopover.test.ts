@@ -3,11 +3,11 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
-import { SelectionPopover } from '../src/renderer/src/components/ui/selection-popover'
+import { SelectionPopover } from '@xingular/ui/ui/selection-popover'
 
 const options = [{ value: 'heading2', label: 'Heading 2' }]
 const selectionPopoverSource = readFileSync(
-  new URL('../src/renderer/src/components/ui/selection-popover.tsx', import.meta.url),
+  new URL('../../Xingular UI/src/ui/selection-popover.tsx', import.meta.url),
   'utf8'
 )
 

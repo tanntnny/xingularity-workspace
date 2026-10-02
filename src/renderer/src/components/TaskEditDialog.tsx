@@ -23,13 +23,13 @@ import {
 } from '../lib/statusChipMeta'
 import { normalizeCalendarEndDate } from '../../../shared/calendarTaskDates'
 import { isTaskStatusDone } from '../../../shared/taskStatus'
-import { ChipGroup } from './ui/chip-group'
+import { ChipGroup } from '@xingular/ui/ui/chip-group'
 import { CalendarDateEditPopover } from './ui/calendar-date-edit-popover'
 import { CalendarTimeEditPopover } from './ui/calendar-time-edit-popover'
-import { StatusChipSelect } from './ui/status-chip-select'
+import { StatusChipSelect } from '@xingular/ui/ui/status-chip-select'
 import { WorkspaceCenterEditDialog } from './WorkspaceCenterEditDialog'
-import { Copy } from './ui/icons'
-import { WorkspaceIconButton } from './ui/document-workspace'
+import { Copy } from '@xingular/ui/ui/icons'
+import { WorkspaceIconButton } from '@xingular/ui/ui/document-workspace'
 import { TaskRecurrenceEditor } from './TaskRecurrenceEditor'
 
 const TASK_DIALOG_STATUS_CHIP_CLASS_NAME =

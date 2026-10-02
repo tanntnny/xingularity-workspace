@@ -16,7 +16,7 @@ import {
   Plus,
   RefreshCw,
   Terminal
-} from './ui/icons'
+} from '@xingular/ui/ui/icons'
 import { APP_PAGE_ICONS, VaultIcon } from '../lib/pageIcons'
 import type { AppPage } from '../navigation'
 import type { FolderColorMap } from '../../../shared/folderColors'
@@ -32,12 +32,12 @@ import {
   CommandList,
   CommandSeparator,
   CommandShortcut
-} from './ui/command'
+} from '@xingular/ui/ui/command'
 import { CommandPaletteNoteItem } from './CommandPaletteNoteItem'
 import { CommandPaletteMatchText } from './CommandPaletteMatchText'
 import { NoteShapeIcon } from './NoteShapeIcon'
-import { Pallete, PalleteSearchBar } from './ui/pallete'
-import { WorkspaceTextFade } from './ui/workspace-text-fade'
+import { Pallete, PalleteSearchBar } from '@xingular/ui/ui/pallete'
+import { WorkspaceTextFade } from '@xingular/ui/ui/workspace-text-fade'
 import {
   createCommandPaletteCommandSearchIndex,
   searchCommandPaletteCommands,

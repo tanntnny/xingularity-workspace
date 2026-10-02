@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactElement } from 'react'
 import type { CalendarTask, TaskRecurrenceDraft } from '../../../shared/types'
-import { Button } from './ui/button'
-import { Input } from './ui/input'
+import { Button } from '@xingular/ui/ui/button'
+import { Input } from '@xingular/ui/ui/input'
 import {
   Dialog,
   DialogBody,
@@ -10,10 +10,10 @@ import {
   DialogShell,
   DialogShellFooter,
   DialogShellHeader
-} from './ui/dialog'
-import { Repeat, X } from './ui/icons'
-import { WorkspaceIconButton } from './ui/document-workspace'
-import { WorkspaceTextFade } from './ui/workspace-text-fade'
+} from '@xingular/ui/ui/dialog'
+import { Repeat, X } from '@xingular/ui/ui/icons'
+import { WorkspaceIconButton } from '@xingular/ui/ui/document-workspace'
+import { WorkspaceTextFade } from '@xingular/ui/ui/workspace-text-fade'
 
 const DEFAULT_RRULE = 'FREQ=WEEKLY;BYDAY=MO'
 const DEFAULT_HORIZON = 6

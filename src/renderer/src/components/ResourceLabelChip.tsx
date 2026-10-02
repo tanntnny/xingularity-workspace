@@ -1,8 +1,8 @@
 import type { ReactElement } from 'react'
 import type { ResourceLabel } from '../../../shared/types'
 
-import { TagOutline } from './ui/icons'
-import { StatusChip } from './ui/status-chip'
+import { TagOutline } from '@xingular/ui/ui/icons'
+import { StatusChip } from '@xingular/ui/ui/status-chip'
 
 export interface ResourceLabelChipProps {
   label: ResourceLabel

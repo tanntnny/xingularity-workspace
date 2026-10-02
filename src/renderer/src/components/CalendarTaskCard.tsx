@@ -2,9 +2,9 @@ import { CSSProperties, forwardRef, HTMLAttributes, MouseEventHandler, ReactElem
 import { CalendarTask, Project, TaskStatus } from '../../../shared/types'
 import { formatCalendarTaskTimeLabel } from '../lib/calendarTaskTimeLabel'
 import { NoteShapeIcon } from './NoteShapeIcon'
-import { StatusChipSelect } from './ui/status-chip-select'
-import { WorkspaceTextClip } from './ui/workspace-text-clip'
-import { WorkspaceTextFade } from './ui/workspace-text-fade'
+import { StatusChipSelect } from '@xingular/ui/ui/status-chip-select'
+import { WorkspaceTextClip } from '@xingular/ui/ui/workspace-text-clip'
+import { WorkspaceTextFade } from '@xingular/ui/ui/workspace-text-fade'
 import {
   getCalendarTaskBackgroundToken,
   getCalendarTaskBorderToken

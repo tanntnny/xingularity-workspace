@@ -1,8 +1,8 @@
 import type { CSSProperties, ReactElement } from 'react'
 import type { TaskStatus } from '../../../shared/types'
-import { CircleCheck, CircleDashedMinus, CircleHalf2 } from './ui/icons'
+import { CircleCheck, CircleDashedMinus, CircleHalf2 } from '@xingular/ui/ui/icons'
 import { TASK_STATUS_META, getTaskStatus } from '../lib/taskStatus'
-import { cn } from '../lib/utils'
+import { cn } from '@xingular/ui/lib/utils'
 
 const STROKE_WIDTH = 1.75
 

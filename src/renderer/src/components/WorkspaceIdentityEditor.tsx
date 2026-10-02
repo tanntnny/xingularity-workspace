@@ -1,9 +1,9 @@
 import type { ReactElement, Ref } from 'react'
 
 import type { ProjectIconStyle } from '../../../shared/types'
-import { cn } from '../lib/utils'
+import { cn } from '@xingular/ui/lib/utils'
 import { ProjectIconPicker } from './ProjectIconPicker'
-import { Input } from './ui/input'
+import { Input } from '@xingular/ui/ui/input'
 
 export interface WorkspaceIdentityEditorProps {
   name: string

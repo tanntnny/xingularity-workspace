@@ -1,5 +1,5 @@
-import { Check, Palette } from '../components/ui/icons'
-import type { ActionMenuItemDefinition } from '../components/ui/action-menu'
+import { Check, Palette } from '@xingular/ui/ui/icons'
+import type { ActionMenuItemDefinition } from '@xingular/ui/ui/action-menu'
 import type { NativeMenuItemDescriptor } from '../../../shared/types'
 import {
   FOLDER_COLOR_PALETTE,

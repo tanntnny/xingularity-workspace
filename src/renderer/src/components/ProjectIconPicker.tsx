@@ -1,25 +1,12 @@
 import { useMemo, useRef, useState, type ReactElement } from 'react'
 import type { ProjectIconStyle, ProjectIconVariant } from '../../../shared/types'
 import { PROJECT_ICON_COLORS } from '../../../shared/projectIcons'
-import { cn } from '../lib/utils'
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-  CommandSeparator,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-  ToggleGroup,
-  ToggleGroupItem
-} from './ui'
+import { cn } from '@xingular/ui/lib/utils'
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator, Popover, PopoverContent, PopoverTrigger, ToggleGroup, ToggleGroupItem } from '@xingular/ui'
 import { NoteShapeIcon } from './NoteShapeIcon'
 import { PROJECT_ICON_PICKER_RESULT_LIMIT, searchProjectIcons } from '../lib/projectIconCatalog'
 import { ProjectIconSvg } from './ui/project-icon'
-import { TooltipButton } from './ui/tooltip'
+import { TooltipButton } from '@xingular/ui/ui/tooltip'
 
 function getIconVariantLabel(variant: ProjectIconVariant): string {
   return variant === 'filled' ? 'Filled' : 'Outline'

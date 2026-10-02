@@ -1,6 +1,6 @@
 import { useState, type ReactElement } from 'react'
 import type { AppPlatformKind } from '../platform'
-import { Button } from '../components/ui'
+import { Button } from '@xingular/ui'
 import appLogo from '../../../../assets/logo.png'
 
 type VaultAction = 'open' | 'create'

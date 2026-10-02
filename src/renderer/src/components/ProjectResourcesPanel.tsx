@@ -48,9 +48,9 @@ import {
   type ProjectResourceRow
 } from '../lib/projectResources'
 import { RESOURCE_STATE_CHIP_ITEMS } from '../lib/statusChipMeta'
-import { cn } from '../lib/utils'
-import { Button } from './ui/button'
-import { Checkbox } from './ui/checkbox'
+import { cn } from '@xingular/ui/lib/utils'
+import { Button } from '@xingular/ui/ui/button'
+import { Checkbox } from '@xingular/ui/ui/checkbox'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -60,7 +60,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle
-} from './ui/alert-dialog'
+} from '@xingular/ui/ui/alert-dialog'
 import {
   Dialog,
   DialogActionButton,
@@ -70,27 +70,27 @@ import {
   DialogShell,
   DialogShellFooter,
   DialogShellHeader
-} from './ui/dialog'
+} from '@xingular/ui/ui/dialog'
 import { getCommandEnterAriaKeyshortcuts, handleCommandEnterSubmit } from '../lib/formShortcuts'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from './ui/dropdown-menu'
-import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from './ui/context-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@xingular/ui/ui/dropdown-menu'
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@xingular/ui/ui/context-menu'
 import {
   ActionMenuItems,
   type ActionMenuGroup,
   type ActionMenuItemDefinition
-} from './ui/action-menu'
-import { EmptyState } from './ui/empty-state'
-import { Input } from './ui/input'
-import { Badge } from './ui/badge'
-import { WorkspaceIconButton } from './ui/document-workspace'
+} from '@xingular/ui/ui/action-menu'
+import { EmptyState } from '@xingular/ui/ui/empty-state'
+import { Input } from '@xingular/ui/ui/input'
+import { Badge } from '@xingular/ui/ui/badge'
+import { WorkspaceIconButton } from '@xingular/ui/ui/document-workspace'
 import { ColumnFolderPicker, type ColumnFolderPickerNode } from './ui/column-folder-picker'
 import { NotebookFolderIcon } from './ui/notebook-folder-icon'
-import { StatusChip } from './ui/status-chip'
-import { StatusChipToggleGroup, StatusChipToggleItem } from './ui/status-chip-toggle'
-import { TableRowList, type TableRowListColumn } from './ui/table-row-list'
-import { WorkspaceTextFade } from './ui/workspace-text-fade'
+import { StatusChip } from '@xingular/ui/ui/status-chip'
+import { StatusChipToggleGroup, StatusChipToggleItem } from '@xingular/ui/ui/status-chip-toggle'
+import { TableRowList, type TableRowListColumn } from '@xingular/ui/ui/table-row-list'
+import { WorkspaceTextFade } from '@xingular/ui/ui/workspace-text-fade'
 import { usePersistentTableSort } from '../hooks/usePersistentTableSort'
-import type { TableSortState } from '../lib/tableSort'
+import type { TableSortState } from '@xingular/ui/lib/tableSort'
 import { getWorkspaceOpenOptions, type WorkspaceOpenOptions } from '../lib/workspaceOpen'
 import {
   CalendarCheck,
@@ -110,7 +110,7 @@ import {
   RefreshCw,
   Unlink,
   X
-} from './ui/icons'
+} from '@xingular/ui/ui/icons'
 
 const externalProductIcons: Partial<Record<ExternalProduct, SimpleIcon>> = {
   'google-docs': siGoogledocs,

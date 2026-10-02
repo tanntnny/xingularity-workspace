@@ -1,7 +1,7 @@
 import { type ReactElement } from 'react'
 
 import { DEFAULT_DESIGN_AUDIT_TAB, type DesignAuditTabId } from '../lib/designAuditCatalog'
-import { WorkspacePage, WorkspaceReadingWidth } from '../components/workspace'
+import { WorkspacePage, WorkspaceReadingWidth } from '@xingular/ui/workspace'
 import { DesignAuditActions } from '../components/design-audit/DesignAuditActions'
 import { DesignAuditDisplay } from '../components/design-audit/DesignAuditDisplay'
 import { DesignAuditFoundations } from '../components/design-audit/DesignAuditFoundations'

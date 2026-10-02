@@ -8,14 +8,14 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator
-} from './breadcrumb'
-import { Button } from './button'
-import { ChevronDown, ChevronRight, Search } from './icons'
-import { Input } from './input'
+} from '@xingular/ui/ui/breadcrumb'
+import { Button } from '@xingular/ui/ui/button'
+import { ChevronDown, ChevronRight, Search } from '@xingular/ui/ui/icons'
+import { Input } from '@xingular/ui/ui/input'
 import { NotebookFolderIcon } from './notebook-folder-icon'
-import { Popover, PopoverContent, PopoverTrigger } from './popover'
-import { cn } from '../../lib/utils'
-import { WorkspaceTextFade } from './workspace-text-fade'
+import { Popover, PopoverContent, PopoverTrigger } from '@xingular/ui/ui/popover'
+import { cn } from '@xingular/ui/lib/utils'
+import { WorkspaceTextFade } from '@xingular/ui/ui/workspace-text-fade'
 
 export interface ColumnFolderPickerNode {
   value: string

@@ -38,21 +38,21 @@ export default defineConfig(
           paths: [
             {
               name: '@mui/material',
-              message: 'Import app-owned primitives from components/ui instead of MUI directly.'
+              message: 'Import shared primitives from @xingular/ui instead of MUI directly.'
             },
             {
               name: '@mui/material/ButtonBase',
-              message: 'Import app-owned primitives from components/ui instead of MUI directly.'
+              message: 'Import shared primitives from @xingular/ui instead of MUI directly.'
             },
             {
               name: '@mui/material/Switch',
-              message: 'Import app-owned primitives from components/ui instead of MUI directly.'
+              message: 'Import shared primitives from @xingular/ui instead of MUI directly.'
             }
           ],
           patterns: [
             {
               group: ['@radix-ui/*'],
-              message: 'Import app-owned primitives from components/ui instead of Radix directly.'
+              message: 'Import shared primitives from @xingular/ui instead of Radix directly.'
             }
           ]
         }

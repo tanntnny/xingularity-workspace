@@ -1,14 +1,14 @@
 import { ReactElement, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { FolderOpen, Plus, Search, Star, X } from './ui/icons'
+import { FolderOpen, Plus, Search, Star, X } from '@xingular/ui/ui/icons'
 import {
   type RendererVaultApi,
   type SavedVaultState,
   type VaultOpenResult
 } from '../../../shared/types'
-import { Pallete, PalleteInput, PalleteSearchBar } from './ui/pallete'
-import { Button } from './ui/button'
-import { EmptyState } from './ui/empty-state'
-import { cn } from '../lib/utils'
+import { Pallete, PalleteInput, PalleteSearchBar } from '@xingular/ui/ui/pallete'
+import { Button } from '@xingular/ui/ui/button'
+import { EmptyState } from '@xingular/ui/ui/empty-state'
+import { cn } from '@xingular/ui/lib/utils'
 import { VaultIcon } from '../lib/pageIcons'
 
 interface VaultSwapperDialogProps {

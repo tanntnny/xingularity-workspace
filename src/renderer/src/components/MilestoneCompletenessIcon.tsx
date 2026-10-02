@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react'
-import { cn } from '../lib/utils'
+import { cn } from '@xingular/ui/lib/utils'
 import type { ProjectMilestoneStatus } from '../lib/projectMilestones'
-import { Milestone, MilestoneFilled } from './ui/icons'
+import { Milestone, MilestoneFilled } from '@xingular/ui/ui/icons'
 
 export function MilestoneCompletenessIcon({
   status,

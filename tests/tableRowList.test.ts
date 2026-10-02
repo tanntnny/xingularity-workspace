@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest'
 import {
   TableRowList,
   type TableRowListColumn
-} from '../src/renderer/src/components/ui/table-row-list'
-import type { TableSortState } from '../src/renderer/src/lib/tableSort'
+} from '@xingular/ui/ui/table-row-list'
+import type { TableSortState } from '@xingular/ui/lib/tableSort'
 
 type TableItem = {
   id: string

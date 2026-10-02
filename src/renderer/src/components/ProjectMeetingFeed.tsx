@@ -1,13 +1,13 @@
 import type { ReactElement } from 'react'
 import type { NoteListItem, NoteVimKeyMapping, ProjectMeeting } from '../../../shared/types'
 import { ProjectJournalFeed } from './ProjectJournalFeed'
-import type { ActionMenuGroup } from './ui/action-menu'
-import { StatusChip } from './ui/status-chip'
+import type { ActionMenuGroup } from '@xingular/ui/ui/action-menu'
+import { StatusChip } from '@xingular/ui/ui/status-chip'
 import {
   PROJECT_MEETING_OUTCOME_CHIP_ITEMS,
   PROJECT_MEETING_TYPE_CHIP_ITEMS
 } from '../lib/statusChipMeta'
-import { ListTodo, Pencil, Trash2 } from './ui/icons'
+import { ListTodo, Pencil, Trash2 } from '@xingular/ui/ui/icons'
 
 interface ProjectMeetingFeedProps {
   meetings: readonly ProjectMeeting[]

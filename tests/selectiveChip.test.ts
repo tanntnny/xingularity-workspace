@@ -2,7 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
-import { SelectiveChip } from '../src/renderer/src/components/ui/selective-chip'
+import { SelectiveChip } from '@xingular/ui/ui/selective-chip'
 
 describe('SelectiveChip', () => {
   it('renders a labelled chip trigger with the current option', () => {

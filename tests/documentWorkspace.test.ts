@@ -15,15 +15,15 @@ import {
   WorkspacePanelStack,
   WorkspaceRightPanel,
   WorkspaceResizableLayout
-} from '../src/renderer/src/components/ui/document-workspace'
-import { BreadcrumbButton } from '../src/renderer/src/components/ui/breadcrumb'
-import { Card } from '../src/renderer/src/components/ui/card'
+} from '@xingular/ui/ui/document-workspace'
+import { BreadcrumbButton } from '@xingular/ui/ui/breadcrumb'
+import { Card } from '@xingular/ui/ui/card'
 import {
   CollapsibleWorkspacePanelSection,
   WorkspacePanelSection
-} from '../src/renderer/src/components/ui/workspace-panel-section'
-import { SidebarProvider, SidebarRail } from '../src/renderer/src/components/ui/sidebar'
-import { WorkspacePage } from '../src/renderer/src/components/workspace/page'
+} from '@xingular/ui/ui/workspace-panel-section'
+import { SidebarProvider, SidebarRail } from '@xingular/ui/ui/sidebar'
+import { WorkspacePage } from '@xingular/ui/workspace/page'
 
 describe('document workspace right panel', () => {
   it('uses panel surfaces for secondary header controls', () => {

@@ -10,8 +10,8 @@ import {
   LayoutDashboard,
   Palette,
   Plus
-} from '../ui/icons'
-import { Badge } from '../ui/badge'
+} from '@xingular/ui/ui/icons'
+import { Badge } from '@xingular/ui/ui/badge'
 import {
   Breadcrumb,
   BreadcrumbButton,
@@ -23,15 +23,15 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator
-} from '../ui/breadcrumb'
-import { Button } from '../ui/button'
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '../ui/card'
-import { ChipGroup } from '../ui/chip-group'
-import { EmptyState } from '../ui/empty-state'
-import { ProgressRing } from '../ui/progress-ring'
-import { Separator } from '../ui/separator'
-import { StatusChip } from '../ui/status-chip'
-import { StatusChipSelect } from '../ui/status-chip-select'
+} from '@xingular/ui/ui/breadcrumb'
+import { Button } from '@xingular/ui/ui/button'
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@xingular/ui/ui/card'
+import { ChipGroup } from '@xingular/ui/ui/chip-group'
+import { EmptyState } from '@xingular/ui/ui/empty-state'
+import { ProgressRing } from '@xingular/ui/ui/progress-ring'
+import { Separator } from '@xingular/ui/ui/separator'
+import { StatusChip } from '@xingular/ui/ui/status-chip'
+import { StatusChipSelect } from '@xingular/ui/ui/status-chip-select'
 import {
   SortableTableHead,
   Table,
@@ -41,21 +41,21 @@ import {
   TableHead,
   TableHeader,
   TableRow
-} from '../ui/table'
-import { TableRowList } from '../ui/table-row-list'
-import { WorkspaceTextFade } from '../ui/workspace-text-fade'
-import { WorkspaceListRail, WorkspaceListRailItem } from '../ui/workspace-list-rail'
+} from '@xingular/ui/ui/table'
+import { TableRowList } from '@xingular/ui/ui/table-row-list'
+import { WorkspaceTextFade } from '@xingular/ui/ui/workspace-text-fade'
+import { WorkspaceListRail, WorkspaceListRailItem } from '@xingular/ui/ui/workspace-list-rail'
 import type {
   StatusChipItem,
   StatusChipLabelOverflow,
   StatusChipSurface,
   StatusChipVariant
-} from '../ui/status-chip'
-import type { StatusChipOption } from '../ui/status-chip-select'
-import type { TableRowListColumn } from '../ui/table-row-list'
-import { UI_TONES, type UiTone } from '../../lib/uiTone'
-import type { TableSortDirection, TableSortState } from '../../lib/tableSort'
-import { cn } from '../../lib/utils'
+} from '@xingular/ui/ui/status-chip'
+import type { StatusChipOption } from '@xingular/ui/ui/status-chip-select'
+import type { TableRowListColumn } from '@xingular/ui/ui/table-row-list'
+import { UI_TONES, type UiTone } from '@xingular/ui/lib/uiTone'
+import type { TableSortDirection, TableSortState } from '@xingular/ui/lib/tableSort'
+import { cn } from '@xingular/ui/lib/utils'
 
 export type DesignAuditDisplayTabId = 'badges-status' | 'cards-feedback' | 'tables-navigation'
 

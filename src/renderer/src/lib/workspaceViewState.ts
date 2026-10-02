@@ -4,7 +4,7 @@ import type {
   WorkspaceViewTaskConfig
 } from '../../../shared/types'
 import type { ResourceFilterState } from './resourceRows'
-import type { TableSortState } from './tableSort'
+import type { TableSortState } from '@xingular/ui/lib/tableSort'
 import type { TaskFilterState, TaskGroupBy } from './taskRows'
 
 export interface TaskWorkspaceViewState {

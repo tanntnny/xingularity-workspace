@@ -2,7 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
-import { Trash2 } from '../src/renderer/src/components/ui/icons'
+import { Trash2 } from '@xingular/ui/ui/icons'
 
 describe('shared trash icon', () => {
   it('uses the Tabler outline trash geometry', () => {

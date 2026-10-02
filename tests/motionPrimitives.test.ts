@@ -7,9 +7,9 @@ import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger
-} from '../src/renderer/src/components/ui/collapsible'
-import { CollapsibleWorkspacePanelSection } from '../src/renderer/src/components/ui/workspace-panel-section'
-import { SidebarProvider } from '../src/renderer/src/components/ui/sidebar'
+} from '@xingular/ui/ui/collapsible'
+import { CollapsibleWorkspacePanelSection } from '@xingular/ui/ui/workspace-panel-section'
+import { SidebarProvider } from '@xingular/ui/ui/sidebar'
 
 describe('motion primitives', () => {
   it('adds a state-driven animation contract to collapsible content', () => {

@@ -1,8 +1,8 @@
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { DragSource } from '../src/renderer/src/components/ui/drag-source'
-import { DropZone } from '../src/renderer/src/components/ui/drop-zone'
+import { DragSource } from '@xingular/ui/ui/drag-source'
+import { DropZone } from '@xingular/ui/ui/drop-zone'
 
 describe('DragSource', () => {
   it('renders a semantic draggable source with controlled dragging state', () => {

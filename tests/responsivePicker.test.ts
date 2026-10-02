@@ -3,10 +3,10 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-import { badgeVariants, SelectionCounter } from '../src/renderer/src/components/ui/badge'
+import { badgeVariants, SelectionCounter } from '@xingular/ui/ui/badge'
 
 const responsivePickerSource = readFileSync(
-  new URL('../src/renderer/src/components/ui/responsive-picker.tsx', import.meta.url),
+  new URL('../../Xingular UI/src/ui/responsive-picker.tsx', import.meta.url),
   'utf8'
 )
 

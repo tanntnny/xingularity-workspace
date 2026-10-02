@@ -1,7 +1,7 @@
 import { ReactElement, useEffect } from 'react'
 import { toast } from 'sonner'
 import { useVaultStore } from '../state/store'
-import { Toaster } from './ui/sonner'
+import { Toaster } from '@xingular/ui/ui/sonner'
 
 /**
  * SonnerBridge - Bridges the existing Zustand toast store with Sonner

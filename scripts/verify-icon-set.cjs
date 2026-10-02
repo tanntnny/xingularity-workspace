@@ -6,7 +6,7 @@ const path = require('node:path')
 const rootDir = path.resolve(__dirname, '..')
 const sourceRoots = [path.join(rootDir, 'src'), path.join(rootDir, 'tests')]
 const registryFiles = new Set([
-  path.join(rootDir, 'src', 'renderer', 'src', 'components', 'ui', 'icons.tsx')
+  path.resolve(rootDir, '..', 'Xingular UI', 'src', 'ui', 'icons.tsx')
 ])
 const directTablerImportAllowlist = new Set([
   path.join(rootDir, 'src', 'renderer', 'src', 'lib', 'projectIconCatalog.ts'),

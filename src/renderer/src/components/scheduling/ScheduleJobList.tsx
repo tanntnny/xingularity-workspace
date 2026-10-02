@@ -1,20 +1,20 @@
 import type { ReactElement } from 'react'
-import { FolderOpen, MoreHorizontal, Play, Plus, Trash2 } from '../ui/icons'
+import { FolderOpen, MoreHorizontal, Play, Plus, Trash2 } from '@xingular/ui/ui/icons'
 import { APP_PAGE_ICONS } from '../../lib/pageIcons'
-import { Button, EmptyState, TableRowList, type TableRowListColumn } from '../ui'
+import { Button, EmptyState, TableRowList, type TableRowListColumn } from '@xingular/ui'
 import type { RunStatus, ScheduleJob, TriggerConfig } from '../../../../shared/scheduleTypes'
-import { cn } from '../../lib/utils'
+import { cn } from '@xingular/ui/lib/utils'
 import {
   SCHEDULE_JOB_STATUS_CHIP_ITEMS,
   type ScheduleJobChipStatus
 } from '../../lib/statusChipMeta'
-import { StatusChip } from '../ui/status-chip'
+import { StatusChip } from '@xingular/ui/ui/status-chip'
 import type { ScheduleJobListProps } from './types'
-import { ActionMenuItems, type ActionMenuGroup } from '../ui/action-menu'
-import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '../ui/context-menu'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '../ui/dropdown-menu'
-import { WorkspaceIconButton } from '../ui/document-workspace'
-import { WorkspaceTextFade } from '../ui/workspace-text-fade'
+import { ActionMenuItems, type ActionMenuGroup } from '@xingular/ui/ui/action-menu'
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@xingular/ui/ui/context-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@xingular/ui/ui/dropdown-menu'
+import { WorkspaceIconButton } from '@xingular/ui/ui/document-workspace'
+import { WorkspaceTextFade } from '@xingular/ui/ui/workspace-text-fade'
 import { usePersistentTableSort } from '../../hooks/usePersistentTableSort'
 
 function formatLastRunDate(value: string | undefined): string {

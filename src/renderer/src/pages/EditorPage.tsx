@@ -19,12 +19,12 @@ import {
 import {
   DocumentWorkspaceFooterStatus,
   WorkspaceHeaderSecondaryActions
-} from '../components/ui/document-workspace'
-import { TabToggleGroup, TabToggleGroupItem } from '../components/ui/tab-toggle-group'
+} from '@xingular/ui/ui/document-workspace'
+import { TabToggleGroup, TabToggleGroupItem } from '@xingular/ui/ui/tab-toggle-group'
 import type { NoteEditorSnapshot } from '../lib/noteEditorSession'
 import { InlineEditableText } from '../components/InlineEditableText'
 import { TagEditor } from '../components/TagEditor'
-import { WorkspaceReadingWidth } from '../components/workspace'
+import { WorkspaceReadingWidth } from '@xingular/ui/workspace'
 import type { NotebookOpenOptions } from '../lib/notebookOpen'
 
 interface EditorPageProps {

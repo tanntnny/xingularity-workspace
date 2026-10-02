@@ -1,47 +1,35 @@
 # Workspace Design System
 
-This repo has two renderer UI layers inside the app:
-
-- `src/renderer/src/components/ui`
-  App-owned primitives only. Feature code should import controls from here instead of vendor UI packages.
-- `src/renderer/src/components/workspace`
-  Xingular Workspace-style workspace shell and page composition helpers built from the primitive layer.
+Workspace's design system is the shared [`Xingular UI`](../../../Xingular%20UI/README.md) package
+(`@xingular/ui`), which Xingular Agent uses too. Read its README for the page structure and rules.
 
 ## Source Of Truth
 
-- [main.css](../../src/renderer/src/assets/main.css) owns the app's theme tokens and shell styles.
-- `components/ui` owns shared primitives, and `components/workspace` owns reusable
-  shell and page compositions within the app. Edit these renderer sources directly.
+- `Xingular UI/styles/index.css` owns theme tokens, base rules, motion, and shell styles.
+- `Xingular UI/src/ui` owns primitives, `src/workspace` owns page compositions, and `src/shell`
+  owns the app frame (`AppShell`, `AppNavigationSidebar`, `AppTopBar`, `PageFrame`).
+- [main.css](../../src/renderer/src/assets/main.css) imports the shared stylesheet and keeps only
+  Workspace feature styles: note editor, calendar, and scheduling code editor.
+- `src/renderer/src/components/ui` holds only Workspace-specific primitives built from the shared
+  ones: calendar, date picker, task priority and type badges, project and notebook icons, and the
+  column folder picker.
 - Behavioral shell and style rules live in [docs/ai/ui.yaml](../ai/ui.yaml).
-- Feature pages should prefer shared components over raw utility-class composition when a matching primitive exists.
 
 ## Import Rules
 
-- Use `components/ui` for controls such as `Button`, `Input`, `Select`, `ToggleGroup`, `Switch`, `Textarea`, `Field`, and sidebar primitives.
-- Use `components/workspace` for workspace shell, page sections, empty states, and shared shell composition.
+- Import controls, page compositions, and shell components from `@xingular/ui`.
 - Do not import `@mui/*` or `@radix-ui/*` directly from feature pages/components.
+- `npm run check:ui` enforces these rules and is part of `npm run build`.
 
 ## Current Canonical Patterns
 
-- Global shell: `SidebarProvider` + `AppSidebar` + `SidebarInset`
-- Workspace shell: `DocumentWorkspace*` or the new `Workspace*` aliases from `components/workspace`
+- Global shell: `SidebarProvider` + `AppShell` with `AppSidebar` as navigation, `AppTopBar`, and
+  `WorkspaceTabManager` as the tab strip
+- Workspace shell: `DocumentWorkspace*` or the `Workspace*` aliases
 - Page cards: `WorkspaceSectionCard`
 - Empty states: `WorkspaceEmptyState`
 - Settings/forms: `Field` + `Input`/`Select`/`Switch`/`Textarea`
-- Semantic values: `StatusChip` for read-only values and `StatusChipSelect` for compact selection;
-  all chip labels use the compact 12px (`text-xs`) size, icons carry the semantic color, and labels
-  stay `text-foreground`, with only the accent hover surface visible by default.
+- Semantic values: `StatusChip` for read-only values and `StatusChipSelect` for compact selection.
 - `Badge` remains for utility metadata such as counts, dates, and error details—not semantic
   status, priority, type, tag, health, or resource-state values.
 - Shell shortcuts: `useWorkspaceShellShortcuts`
-
-## Migration Goal
-
-The target state is consistent design through composition, not more one-off classes:
-
-- shared shell structure
-- shared control wrappers
-- shared spacing and card language
-- shared keyboard behaviors
-- shared docs for contributors and agents working on the app
-- no copy-and-modify versions of the global sidebar, command palette, or document shell

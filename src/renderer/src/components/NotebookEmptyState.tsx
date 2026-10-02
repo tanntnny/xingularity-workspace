@@ -1,10 +1,10 @@
 import type { ReactElement } from 'react'
-import { Button } from './ui/button'
-import { ExcalidrawFileIcon, FileText, Plus } from './ui/icons'
-import { EmptyState } from './ui/empty-state'
+import { Button } from '@xingular/ui/ui/button'
+import { ExcalidrawFileIcon, FileText, Plus } from '@xingular/ui/ui/icons'
+import { EmptyState } from '@xingular/ui/ui/empty-state'
 import { stripNotebookFileExtension } from '../../../shared/excalidrawFile'
 import { APP_PAGE_ICONS } from '../lib/pageIcons'
-import { WorkspaceTextFade } from './ui/workspace-text-fade'
+import { WorkspaceTextFade } from '@xingular/ui/ui/workspace-text-fade'
 
 export interface RecentNotebookFile {
   kind: 'note' | 'excalidraw'

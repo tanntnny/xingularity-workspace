@@ -1,11 +1,11 @@
 import type { ReactElement } from 'react'
 
 import type { Project, ProjectUpdate } from '../../../shared/types'
-import { CollapsibleWorkspacePanelSection } from './ui/workspace-panel-section'
-import { EmptyState } from './ui/empty-state'
-import { TableRowList, type TableRowListColumn } from './ui/table-row-list'
-import { StatusChip } from './ui/status-chip'
-import { ChartDots3 } from './ui/icons'
+import { CollapsibleWorkspacePanelSection } from '@xingular/ui/ui/workspace-panel-section'
+import { EmptyState } from '@xingular/ui/ui/empty-state'
+import { TableRowList, type TableRowListColumn } from '@xingular/ui/ui/table-row-list'
+import { StatusChip } from '@xingular/ui/ui/status-chip'
+import { ChartDots3 } from '@xingular/ui/ui/icons'
 import { PROJECT_UPDATE_CHIP_ITEMS } from '../lib/statusChipMeta'
 
 function formatActivityDate(value: string): string {

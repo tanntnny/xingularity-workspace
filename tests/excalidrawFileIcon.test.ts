@@ -2,7 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
-import { ExcalidrawFileIcon } from '../src/renderer/src/components/ui/icons'
+import { ExcalidrawFileIcon } from '@xingular/ui/ui/icons'
 
 describe('ExcalidrawFileIcon', () => {
   it('renders the supplied artwork with the note-style grey palette', () => {

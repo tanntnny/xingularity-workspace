@@ -2,8 +2,8 @@ import type { ReactElement } from 'react'
 
 import { getNoteDisplayName, stripNoteExtension } from '../../../shared/noteDocument'
 import type { NoteListItem } from '../../../shared/types'
-import { TooltipButton } from './ui/tooltip'
-import { WorkspaceTextFade } from './ui/workspace-text-fade'
+import { TooltipButton } from '@xingular/ui/ui/tooltip'
+import { WorkspaceTextFade } from '@xingular/ui/ui/workspace-text-fade'
 import { isMiddleMouseButton, isModifiedNotebookOpen } from '../lib/notebookOpen'
 
 interface NoteBacklinksPanelProps {

@@ -6,14 +6,14 @@ import {
   getProjectMilestoneTasks
 } from '../lib/projectMilestones'
 import { formatProjectDate } from '../lib/projectDateLabels'
-import { CollapsibleWorkspacePanelSection } from './ui/workspace-panel-section'
-import { EmptyState } from './ui/empty-state'
-import { TableRowList, type TableRowListColumn } from './ui/table-row-list'
-import { StatusChip } from './ui/status-chip'
-import { ProgressRing } from './ui/progress-ring'
-import { WorkspaceIconButton } from './ui/document-workspace'
-import { WorkspaceTextFade } from './ui/workspace-text-fade'
-import { CalendarCheck, CalendarOff, Milestone, Plus } from './ui/icons'
+import { CollapsibleWorkspacePanelSection } from '@xingular/ui/ui/workspace-panel-section'
+import { EmptyState } from '@xingular/ui/ui/empty-state'
+import { TableRowList, type TableRowListColumn } from '@xingular/ui/ui/table-row-list'
+import { StatusChip } from '@xingular/ui/ui/status-chip'
+import { ProgressRing } from '@xingular/ui/ui/progress-ring'
+import { WorkspaceIconButton } from '@xingular/ui/ui/document-workspace'
+import { WorkspaceTextFade } from '@xingular/ui/ui/workspace-text-fade'
+import { CalendarCheck, CalendarOff, Milestone, Plus } from '@xingular/ui/ui/icons'
 import { MilestoneCompletenessIcon } from './MilestoneCompletenessIcon'
 
 interface ProjectMilestonesPanelProps {

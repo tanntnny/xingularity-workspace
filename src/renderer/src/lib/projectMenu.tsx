@@ -1,6 +1,6 @@
 import type { Project } from '../../../shared/types'
-import type { ActionMenuGroup } from '../components/ui/action-menu'
-import { Archive, Download, FolderOpen, Star, StarOutline, Trash2 } from '../components/ui/icons'
+import type { ActionMenuGroup } from '@xingular/ui/ui/action-menu'
+import { Archive, Download, FolderOpen, Star, StarOutline, Trash2 } from '@xingular/ui/ui/icons'
 
 export interface ProjectMenuActionHandlers {
   isFavorite: boolean

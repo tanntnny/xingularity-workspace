@@ -1,9 +1,9 @@
 import type { ReactElement } from 'react'
 
 import { getTagChipItem } from '../lib/statusChipMeta'
-import { Button } from './ui/button'
-import { HardDrive, TagOutline, X } from './ui/icons'
-import { StatusChip, type StatusChipLabelOverflow } from './ui/status-chip'
+import { Button } from '@xingular/ui/ui/button'
+import { HardDrive, TagOutline, X } from '@xingular/ui/ui/icons'
+import { StatusChip, type StatusChipLabelOverflow } from '@xingular/ui/ui/status-chip'
 
 interface TagChipProps {
   tag: string

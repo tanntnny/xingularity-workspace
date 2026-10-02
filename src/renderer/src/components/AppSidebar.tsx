@@ -1,6 +1,5 @@
 import { useMemo, useState, type ReactElement } from 'react'
 import {
-  ChevronDown,
   ChevronRight,
   ListTodo,
   MoreHorizontal,
@@ -9,38 +8,27 @@ import {
   Table,
   Trash2,
   type FilledIcon
-} from './ui/icons'
+} from '@xingular/ui/ui/icons'
 
 import { ALL_APP_PAGES, type AppPage } from '../navigation'
-import { cn } from '../lib/utils'
 import { APP_PAGE_ICONS, VaultIcon } from '../lib/pageIcons'
 import type { WorkspaceView, WorkspaceViewSource } from '../../../shared/types'
 import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
+  AppNavigationBrand,
+  AppNavigationGroup,
+  AppNavigationSidebar,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
-  SidebarHeader,
-  SidebarMenu,
   SidebarMenuAction,
   SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarRail,
-  SidebarSeparator,
   WorkspaceTextFade
-} from './ui'
+} from '@xingular/ui'
 import { NoteShapeIcon } from './NoteShapeIcon'
-import { Shortcut, type ShortcutKey } from './ui/kbd'
+import { Shortcut, type ShortcutKey } from '@xingular/ui/ui/kbd'
 import {
   getKeyboardShortcut,
   getKeyboardShortcutAriaKeyshortcuts,
@@ -415,141 +403,97 @@ export function AppSidebar({
   )
 
   return (
-    <Sidebar
+    <AppNavigationSidebar
       collapsible={collapsible}
-      className={cn('px-2', className)}
+      className={className}
       onPointerDownCapture={() => onSidebarInteract?.()}
-    >
-      <SidebarHeader
-        className={cn('border-b border-sidebar-border py-4', macosTrafficLightInset && '!pt-11')}
-      >
-        <div className="flex w-full min-w-0 items-center justify-center gap-3">
-          <img
-            src={appLogo}
-            alt="Xingular Workspace logo"
-            className="size-9 shrink-0 rounded-lg border border-sidebar-border object-cover shadow-sm"
-          />
-          <div className="min-w-0 group-data-[collapsible=icon]:hidden">
-            <h1 className="min-w-0 text-base font-bold leading-none tracking-tight">
-              <WorkspaceTextFade className="sidebar-brand-shimmer">Xingular Workspace</WorkspaceTextFade>
-            </h1>
-            <p className="mt-1 min-w-0 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-              <WorkspaceTextFade>Workspace</WorkspaceTextFade>
-            </p>
-          </div>
-        </div>
-      </SidebarHeader>
-
-      <SidebarContent>
-        <SidebarGroup className="mt-2">
-          <SidebarGroupContent>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  onClick={onOpenVaultManager}
-                  tooltip="Manage vaults"
-                  aria-label="Open vault manager"
-                  data-testid="sidebar-vault-manager"
-                >
-                  <VaultIcon aria-hidden="true" />
-                  <WorkspaceTextFade className="min-w-0 flex-1">
-                    {vaultName ?? 'Select a vault'}
-                  </WorkspaceTextFade>
-                  <ChevronRight
-                    aria-hidden="true"
-                    className="!size-3 ml-auto group-data-[collapsible=icon]:hidden"
-                  />
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  onClick={onOpenSearchPalette}
-                  disabled={isLocked}
-                  tooltip="Search workspace"
-                  aria-label="Search workspace"
-                  aria-keyshortcuts={getKeyboardShortcutAriaKeyshortcuts(
-                    searchShortcut,
-                    shortcutPlatform
-                  )}
-                  data-testid="sidebar-command-palette"
-                >
-                  <Search aria-hidden="true" />
-                  <WorkspaceTextFade className="min-w-0 flex-1">Search workspace</WorkspaceTextFade>
-                  <Shortcut
-                    keys={getKeyboardShortcutDisplayKeys(searchShortcut, shortcutPlatform)}
-                    className="ml-auto shrink-0 group-data-[collapsible=icon]:hidden"
-                  />
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        <SidebarSeparator className="mx-1" />
-
-        {SIDEBAR_SECTIONS.filter((section) =>
-          section.id === 'recents'
-            ? recentPages.length > 0
-            : section.id === 'view' || section.items.some((item) => availablePageSet.has(item.id))
-        ).map((section) => {
-          const isOpen = openSections[section.id]
-
-          return (
-            <Collapsible
-              key={section.id}
-              asChild
-              open={isOpen}
-              disabled={isLocked}
-              onOpenChange={(nextIsOpen) => {
-                setOpenSections((current) => ({
-                  ...current,
-                  [section.id]: nextIsOpen
-                }))
-              }}
-            >
-              <SidebarGroup className={cn('group/collapsible', section.id === 'view' && 'px-0')}>
-                <SidebarGroupLabel asChild className="cursor-pointer" title={section.label}>
-                  <CollapsibleTrigger className="w-full justify-between">
-                    <WorkspaceTextFade className="min-w-0 flex-1">
-                      {section.label}
-                    </WorkspaceTextFade>
-                    <ChevronDown
-                      aria-hidden="true"
-                      className="!size-3 motion-state-chevron ml-auto group-data-[state=open]/collapsible:rotate-180"
-                    />
-                  </CollapsibleTrigger>
-                </SidebarGroupLabel>
-                <CollapsibleContent asChild>
-                  <SidebarGroupContent className={cn('pl-4', 'group-data-[collapsible=icon]:pl-0')}>
-                    <SidebarMenu>
-                      {section.id === 'recents'
-                        ? recentPages.map(renderRecentPage)
-                        : section.id === 'view'
-                          ? workspaceViews.map(renderWorkspaceView)
-                          : section.items
-                              .filter((item) => availablePageSet.has(item.id))
-                              .map(renderItem)}
-                      {section.id === 'view' ? renderViewCreateAction() : null}
-                    </SidebarMenu>
-                  </SidebarGroupContent>
-                </CollapsibleContent>
-              </SidebarGroup>
-            </Collapsible>
-          )
-        })}
-      </SidebarContent>
-
-      {FOOTER_PAGES.some((page) => availablePageSet.has(page.id)) ? (
+      macosTrafficLightInset={macosTrafficLightInset}
+      brand={
+        <AppNavigationBrand
+          logoSrc={appLogo}
+          logoAlt="Xingular Workspace logo"
+          title="Xingular Workspace"
+          subtitle="Workspace"
+          shimmer
+        />
+      }
+      utilities={
         <>
-          <SidebarSeparator />
-          <SidebarFooter>
-            <SidebarMenu>
-              {FOOTER_PAGES.filter((page) => availablePageSet.has(page.id)).map(renderItem)}
-            </SidebarMenu>
-          </SidebarFooter>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              onClick={onOpenVaultManager}
+              tooltip="Manage vaults"
+              aria-label="Open vault manager"
+              data-testid="sidebar-vault-manager"
+            >
+              <VaultIcon aria-hidden="true" />
+              <WorkspaceTextFade className="min-w-0 flex-1">
+                {vaultName ?? 'Select a vault'}
+              </WorkspaceTextFade>
+              <ChevronRight
+                aria-hidden="true"
+                className="!size-3 ml-auto group-data-[collapsible=icon]:hidden"
+              />
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              onClick={onOpenSearchPalette}
+              disabled={isLocked}
+              tooltip="Search workspace"
+              aria-label="Search workspace"
+              aria-keyshortcuts={getKeyboardShortcutAriaKeyshortcuts(
+                searchShortcut,
+                shortcutPlatform
+              )}
+              data-testid="sidebar-command-palette"
+            >
+              <Search aria-hidden="true" />
+              <WorkspaceTextFade className="min-w-0 flex-1">Search workspace</WorkspaceTextFade>
+              <Shortcut
+                keys={getKeyboardShortcutDisplayKeys(searchShortcut, shortcutPlatform)}
+                className="ml-auto shrink-0 group-data-[collapsible=icon]:hidden"
+              />
+            </SidebarMenuButton>
+          </SidebarMenuItem>
         </>
-      ) : null}
-      <SidebarRail />
-    </Sidebar>
+      }
+      footer={
+        FOOTER_PAGES.some((page) => availablePageSet.has(page.id))
+          ? FOOTER_PAGES.filter((page) => availablePageSet.has(page.id)).map(renderItem)
+          : undefined
+      }
+    >
+      {SIDEBAR_SECTIONS.filter((section) =>
+        section.id === 'recents'
+          ? recentPages.length > 0
+          : section.id === 'view' || section.items.some((item) => availablePageSet.has(item.id))
+      ).map((section) => {
+        const isOpen = openSections[section.id]
+
+        return (
+          <AppNavigationGroup
+            key={section.id}
+            label={section.label}
+            open={isOpen}
+            disabled={isLocked}
+            className={section.id === 'view' ? 'px-0' : undefined}
+            onOpenChange={(nextIsOpen) => {
+              setOpenSections((current) => ({
+                ...current,
+                [section.id]: nextIsOpen
+              }))
+            }}
+          >
+            {section.id === 'recents'
+              ? recentPages.map(renderRecentPage)
+              : section.id === 'view'
+                ? workspaceViews.map(renderWorkspaceView)
+                : section.items.filter((item) => availablePageSet.has(item.id)).map(renderItem)}
+            {section.id === 'view' ? renderViewCreateAction() : null}
+          </AppNavigationGroup>
+        )
+      })}
+    </AppNavigationSidebar>
   )
 }

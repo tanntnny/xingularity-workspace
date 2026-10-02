@@ -15,6 +15,12 @@
       "@renderer/*": [
         "src/renderer/src/*"
       ],
+      "@xingular/ui": ["../Xingular UI/src/index.ts"],
+      "@xingular/ui/*": ["../Xingular UI/src/*"],
+      "react": ["./node_modules/@types/react"],
+      "react/*": ["./node_modules/@types/react/*"],
+      "react-dom": ["./node_modules/@types/react-dom"],
+      "react-dom/*": ["./node_modules/@types/react-dom/*"],
       "@tabler-icon-data/*": [
         "node_modules/@tabler/icons/*"
       ]

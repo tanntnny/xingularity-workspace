@@ -5,7 +5,7 @@ import {
   type FolderColor,
   normalizeFolderColor
 } from '../../../../shared/folderColors'
-import { cn } from '../../lib/utils'
+import { cn } from '@xingular/ui/lib/utils'
 
 export type NotebookFolderIconVariant = 'closed' | 'open'
 

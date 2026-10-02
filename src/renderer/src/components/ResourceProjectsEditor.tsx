@@ -1,10 +1,10 @@
 import { useId, type ReactElement } from 'react'
 
 import type { Project } from '../../../shared/types'
-import { cn } from '../lib/utils'
+import { cn } from '@xingular/ui/lib/utils'
 import { getProjectChipOptions, NO_PROJECT_VALUE } from '../lib/statusChipMeta'
-import { StatusChipSelect } from './ui/status-chip-select'
-import type { StatusChipSurface } from './ui/status-chip'
+import { StatusChipSelect } from '@xingular/ui/ui/status-chip-select'
+import type { StatusChipSurface } from '@xingular/ui/ui/status-chip'
 
 interface ResourceProjectsEditorProps {
   value: readonly string[]

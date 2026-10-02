@@ -1,9 +1,9 @@
 import { ReactElement } from 'react'
 
-import { Button } from './ui/button'
-import { Input } from './ui/input'
-import { Switch } from './ui/switch'
-import { WorkspacePanelSection, WorkspacePanelSectionHeader } from './ui/workspace-panel-section'
+import { Button } from '@xingular/ui/ui/button'
+import { Input } from '@xingular/ui/ui/input'
+import { Switch } from '@xingular/ui/ui/switch'
+import { WorkspacePanelSection, WorkspacePanelSectionHeader } from '@xingular/ui/ui/workspace-panel-section'
 
 interface KnowledgeGraphSettingsPanelProps {
   orphanRingRadiusInput: string

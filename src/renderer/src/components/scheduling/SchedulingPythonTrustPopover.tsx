@@ -1,14 +1,5 @@
 import { useEffect, useState, type ReactElement } from 'react'
-import {
-  AlertCircle,
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-  StatusChip,
-  TooltipButton,
-  WorkspaceIconButton,
-  X
-} from '../ui'
+import { AlertCircle, Popover, PopoverContent, PopoverTrigger, StatusChip, TooltipButton, WorkspaceIconButton, X } from '@xingular/ui'
 
 export const PYTHON_TRUST_TITLE = 'Local Python trust boundary'
 export const PYTHON_TRUST_DESCRIPTION =

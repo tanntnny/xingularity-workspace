@@ -13,7 +13,7 @@ import {
   StickyNotePageIcon,
   Table,
   type FilledIcon
-} from '../components/ui/icons'
+} from '@xingular/ui/ui/icons'
 
 export const APP_PAGE_ICONS: Record<AppPage, FilledIcon> = {
   stickyNote: StickyNotePageIcon,

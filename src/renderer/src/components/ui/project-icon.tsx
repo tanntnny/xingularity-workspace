@@ -1,7 +1,7 @@
 import { createElement, forwardRef, type SVGAttributes } from 'react'
 import type { IconNode } from '@tabler/icons-react'
 import type { ProjectIconVariant } from '../../../../shared/types'
-import { cn } from '../../lib/utils'
+import { cn } from '@xingular/ui/lib/utils'
 
 export interface ProjectIconSvgProps extends Omit<
   SVGAttributes<SVGSVGElement>,

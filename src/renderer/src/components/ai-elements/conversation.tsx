@@ -1,9 +1,9 @@
 import * as React from 'react'
-import { MessageSquare, type FilledIcon } from '../ui/icons'
-import { EmptyState } from '../ui/empty-state'
-import { ArrowDown } from '../ui/icons'
-import { cn } from '../../lib/utils'
-import { Button } from '../ui/button'
+import { MessageSquare, type FilledIcon } from '@xingular/ui/ui/icons'
+import { EmptyState } from '@xingular/ui/ui/empty-state'
+import { ArrowDown } from '@xingular/ui/ui/icons'
+import { cn } from '@xingular/ui/lib/utils'
+import { Button } from '@xingular/ui/ui/button'
 
 const ConversationScrollContext = React.createContext<{ scrollToBottom: () => void } | null>(null)
 

@@ -28,7 +28,7 @@ import { isTaskStatusDone } from '../../../shared/taskStatus'
 import { CalendarTaskCard } from './CalendarTaskCard'
 import { TaskContextMenu } from './TaskContextMenu'
 import { CalendarTaskHoverCard } from './CalendarTaskHoverCard'
-import { DragSource } from './ui/drag-source'
+import { DragSource } from '@xingular/ui/ui/drag-source'
 import {
   buildCalendarEvents,
   type CalendarEventInput,
@@ -45,7 +45,7 @@ import {
 import { useCalendarDragAutoScroll } from '../hooks/useCalendarDragAutoScroll'
 import type { TaskOpenOptions } from '../lib/taskOpenOptions'
 import { getWorkspaceOpenOptions } from '../lib/workspaceOpen'
-import { WorkspaceTextFade } from './ui/workspace-text-fade'
+import { WorkspaceTextFade } from '@xingular/ui/ui/workspace-text-fade'
 
 interface CalendarMonthViewProps {
   selectedDate: string

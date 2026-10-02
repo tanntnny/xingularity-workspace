@@ -2,42 +2,10 @@ import { addDays } from 'date-fns'
 import { type DateRange } from 'react-day-picker'
 import { type ReactElement, type ReactNode, useState } from 'react'
 
-import { AlertCircle, CheckCircle2, ChevronDown, Circle, Clock } from '../ui/icons'
-import {
-  Button,
-  Calendar,
-  CalendarDateEditPopover,
-  CalendarTimeEditPopover,
-  Checkbox,
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-  DatePicker,
-  DatePickerISO,
-  Field,
-  Input,
-  Label,
-  ResponsivePicker,
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectSeparator,
-  SelectTrigger,
-  SelectValue,
-  SelectionCounter,
-  SelectionCheckbox,
-  SelectionPopover,
-  StatusChipSelect,
-  Switch,
-  Textarea,
-  WorkspaceTextFade
-} from '../ui'
-import type { StatusChipOption } from '../ui/status-chip-select'
+import { AlertCircle, CheckCircle2, ChevronDown, Circle, Clock } from '@xingular/ui/ui/icons'
+import { Button, Checkbox, Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, Field, Input, Label, ResponsivePicker, Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue, SelectionCounter, SelectionCheckbox, SelectionPopover, StatusChipSelect, Switch, Textarea, WorkspaceTextFade } from '@xingular/ui'
+import { Calendar, CalendarDateEditPopover, CalendarTimeEditPopover, DatePicker, DatePickerISO } from '../ui'
+import type { StatusChipOption } from '@xingular/ui/ui/status-chip-select'
 
 export type DesignAuditFormsTabId = 'inputs' | 'selection' | 'dates'
 

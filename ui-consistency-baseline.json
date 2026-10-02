@@ -1,0 +1,120 @@
+{
+  "src/renderer/src/components/ai-elements/prompt-input.tsx": {
+    "arbitrary-size": 1
+  },
+  "src/renderer/src/components/CalendarDayView.tsx": {
+    "raw-control": 2,
+    "arbitrary-size": 2
+  },
+  "src/renderer/src/components/CalendarTaskCard.tsx": {
+    "arbitrary-size": 1
+  },
+  "src/renderer/src/components/CalendarWeekView.tsx": {
+    "raw-control": 3
+  },
+  "src/renderer/src/components/CommandPalette.tsx": {
+    "arbitrary-size": 2
+  },
+  "src/renderer/src/components/design-audit/DesignAuditFoundations.tsx": {
+    "arbitrary-size": 1
+  },
+  "src/renderer/src/components/design-audit/DesignAuditOverlays.tsx": {
+    "raw-control": 2
+  },
+  "src/renderer/src/components/Editor.tsx": {
+    "arbitrary-size": 1
+  },
+  "src/renderer/src/components/InlineEditableText.tsx": {
+    "raw-control": 1
+  },
+  "src/renderer/src/components/MarkdownCodeBlockView.tsx": {
+    "raw-control": 1
+  },
+  "src/renderer/src/components/NoteBacklinksPanel.tsx": {
+    "raw-control": 1
+  },
+  "src/renderer/src/components/NotebookCardBrowser.tsx": {
+    "raw-control": 2
+  },
+  "src/renderer/src/components/NoteExportDialog.tsx": {
+    "raw-control": 1
+  },
+  "src/renderer/src/components/NoteOutlinePanel.tsx": {
+    "raw-control": 1,
+    "arbitrary-size": 1
+  },
+  "src/renderer/src/components/NotesTreeView.tsx": {
+    "raw-control": 2
+  },
+  "src/renderer/src/components/ProjectActivityPanel.tsx": {
+    "arbitrary-size": 3
+  },
+  "src/renderer/src/components/ProjectIconPicker.tsx": {
+    "raw-control": 1
+  },
+  "src/renderer/src/components/ProjectMilestonesPanel.tsx": {
+    "arbitrary-size": 5
+  },
+  "src/renderer/src/components/ProjectResourcesPanel.tsx": {
+    "hex-colour": 2,
+    "arbitrary-size": 3
+  },
+  "src/renderer/src/components/ResourceFiltersPopover.tsx": {
+    "arbitrary-size": 1
+  },
+  "src/renderer/src/components/ResourceLabelsEditor.tsx": {
+    "arbitrary-size": 1
+  },
+  "src/renderer/src/components/scheduling/SchedulePropertiesPanel.tsx": {
+    "hex-colour": 4
+  },
+  "src/renderer/src/components/scheduling/SchedulingPythonTrustPopover.tsx": {
+    "raw-control": 1
+  },
+  "src/renderer/src/components/TagPickerPopover.tsx": {
+    "raw-control": 1
+  },
+  "src/renderer/src/components/TaskContextMenu.tsx": {
+    "raw-control": 3
+  },
+  "src/renderer/src/components/TaskFiltersPopover.tsx": {
+    "arbitrary-size": 1
+  },
+  "src/renderer/src/components/TaskPropertiesPanel.tsx": {
+    "raw-control": 1
+  },
+  "src/renderer/src/components/TaskTable.tsx": {
+    "arbitrary-size": 1
+  },
+  "src/renderer/src/components/TaskTagSummary.tsx": {
+    "arbitrary-size": 1
+  },
+  "src/renderer/src/components/ui/calendar-time-edit-popover.tsx": {
+    "raw-control": 2
+  },
+  "src/renderer/src/components/ui/column-folder-picker.tsx": {
+    "raw-control": 2
+  },
+  "src/renderer/src/components/UnscheduledTaskList.tsx": {
+    "raw-control": 1
+  },
+  "src/renderer/src/components/VaultSwapperDialog.tsx": {
+    "arbitrary-size": 1
+  },
+  "src/renderer/src/pages/ExcalidrawPage.tsx": {
+    "raw-control": 2
+  },
+  "src/renderer/src/pages/ProjectsWorkspacePage.tsx": {
+    "raw-control": 2,
+    "arbitrary-size": 1
+  },
+  "src/renderer/src/pages/StickyNotePage.tsx": {
+    "hex-colour": 18
+  },
+  "src/renderer/src/pages/VaultSyncPage.tsx": {
+    "arbitrary-size": 1
+  },
+  "src/renderer/src/pages/WorkspaceHomePage.tsx": {
+    "raw-control": 3
+  }
+}

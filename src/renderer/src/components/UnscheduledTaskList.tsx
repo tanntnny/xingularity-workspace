@@ -1,5 +1,5 @@
 import { DragEvent, ReactElement, useEffect, useMemo, useState } from 'react'
-import { CalendarPlus, Plus } from './ui/icons'
+import { CalendarPlus, Plus } from '@xingular/ui/ui/icons'
 import {
   CalendarTask,
   CalendarTaskType,
@@ -13,11 +13,11 @@ import { isTaskDone, isTaskStatusDone } from '../../../shared/taskStatus'
 import { CalendarTaskCard } from './CalendarTaskCard'
 import { CalendarTaskHoverCard } from './CalendarTaskHoverCard'
 import { TaskContextMenu } from './TaskContextMenu'
-import { DragSource } from './ui/drag-source'
-import { DropZone } from './ui/drop-zone'
-import { WorkspacePanelSectionHeader } from './ui/workspace-panel-section'
-import { WorkspaceIconButton } from './ui/document-workspace'
-import { TooltipButton } from './ui/tooltip'
+import { DragSource } from '@xingular/ui/ui/drag-source'
+import { DropZone } from '@xingular/ui/ui/drop-zone'
+import { WorkspacePanelSectionHeader } from '@xingular/ui/ui/workspace-panel-section'
+import { WorkspaceIconButton } from '@xingular/ui/ui/document-workspace'
+import { TooltipButton } from '@xingular/ui/ui/tooltip'
 import {
   clearCalendarTaskDragSession,
   getCalendarTaskDragSession,

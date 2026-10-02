@@ -11,7 +11,7 @@ import {
   useRef,
   useState
 } from 'react'
-import { ExcalidrawFileIcon, Plus, Trash2 } from '../components/ui/icons'
+import { ExcalidrawFileIcon, Plus, Trash2 } from '@xingular/ui/ui/icons'
 import { Excalidraw, serializeAsJSON, THEME } from '@excalidraw/excalidraw'
 import '@excalidraw/excalidraw/index.css'
 import type {
@@ -26,13 +26,13 @@ import {
   WorkspaceHeaderActions,
   WorkspaceHeaderActionDivider,
   WorkspaceHeaderActionGroup
-} from '../components/ui/document-workspace'
+} from '@xingular/ui/ui/document-workspace'
 import {
   WorkspacePanelSection,
   WorkspacePanelSectionHeader
-} from '../components/ui/workspace-panel-section'
-import { EmptyState } from '../components/ui/empty-state'
-import { WorkspaceTextFade } from '../components/ui/workspace-text-fade'
+} from '@xingular/ui/ui/workspace-panel-section'
+import { EmptyState } from '@xingular/ui/ui/empty-state'
+import { WorkspaceTextFade } from '@xingular/ui/ui/workspace-text-fade'
 import { isDeleteShortcut } from '../lib/isDeleteShortcut'
 
 type ExcalidrawTheme = typeof THEME.DARK

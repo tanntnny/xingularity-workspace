@@ -11,8 +11,8 @@ import {
   BreadcrumbLabel,
   BreadcrumbList,
   BreadcrumbSeparator
-} from './ui/breadcrumb'
-import { Popover, PopoverContent, PopoverTrigger } from './ui/popover'
+} from '@xingular/ui/ui/breadcrumb'
+import { Popover, PopoverContent, PopoverTrigger } from '@xingular/ui/ui/popover'
 
 export type WorkspaceViewIdentityUpdate = {
   name?: string

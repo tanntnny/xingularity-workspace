@@ -1,15 +1,15 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { ActionButtonGroup, ButtonGroup } from '../src/renderer/src/components/ui/button-group'
-import { Button, buttonVariants } from '../src/renderer/src/components/ui/button'
-import { Maximize } from '../src/renderer/src/components/ui/icons'
-import { Input } from '../src/renderer/src/components/ui/input'
+import { ActionButtonGroup, ButtonGroup } from '@xingular/ui/ui/button-group'
+import { Button, buttonVariants } from '@xingular/ui/ui/button'
+import { Maximize } from '@xingular/ui/ui/icons'
+import { Input } from '@xingular/ui/ui/input'
 import {
   WorkspaceActionButton,
   WorkspaceHeaderActionGroup,
   WorkspaceHeaderActions
-} from '../src/renderer/src/components/ui/document-workspace'
+} from '@xingular/ui/ui/document-workspace'
 import {
   Dialog,
   DialogActionButton,
@@ -18,7 +18,7 @@ import {
   DialogShell,
   DialogShellFooter,
   DialogShellHeader
-} from '../src/renderer/src/components/ui/dialog'
+} from '@xingular/ui/ui/dialog'
 
 describe('ActionButtonGroup', () => {
   it('adds compact horizontal padding to ButtonGroup child buttons', () => {

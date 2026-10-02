@@ -1,22 +1,7 @@
 import { ReactElement, KeyboardEvent, ReactNode, useEffect, useRef, useState } from 'react'
-import {
-  Button,
-  Field,
-  Input,
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-  SelectionPopover,
-  Switch,
-  TabToggleGroup,
-  TabToggleGroupItem
-} from '../components/ui'
-import { WorkspacePageLayout, WorkspaceReadingWidth } from '../components/workspace'
-import { WorkspaceHeaderSecondaryActions } from '../components/ui/document-workspace'
+import { Button, Field, Input, Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue, SelectionPopover, Switch, TabToggleGroup, TabToggleGroupItem } from '@xingular/ui'
+import { WorkspacePageLayout, WorkspaceReadingWidth } from '@xingular/ui/workspace'
+import { WorkspaceHeaderSecondaryActions } from '@xingular/ui/ui/document-workspace'
 import { WorkspaceMcpSettings } from '../components/settings/WorkspaceMcpSettings'
 import { SettingsRow, SettingsSection } from '../components/settings'
 import { KeyboardShortcutsSettings } from '../components/settings/KeyboardShortcutsSettings'

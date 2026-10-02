@@ -6,6 +6,7 @@ import {
   useContext,
   useMemo
 } from 'react'
+import { KeyboardPlatformProvider } from '@xingular/ui/platform'
 import type { RendererVaultApi } from '../../../shared/types'
 
 export type AppPlatformKind = 'desktop' | 'mobile' | 'web'
@@ -121,7 +122,15 @@ const AppPlatformContext = createContext<AppPlatform>(FALLBACK_PLATFORM)
 
 export function AppPlatformProvider({ children }: { children: ReactNode }): ReactElement {
   const platform = useMemo(() => resolveAppPlatform(), [])
-  return createElement(AppPlatformContext.Provider, { value: platform }, children)
+  return createElement(
+    AppPlatformContext.Provider,
+    { value: platform },
+    createElement(
+      KeyboardPlatformProvider,
+      { platform: platform.api?.ui.platform ?? 'win32' },
+      children
+    )
+  )
 }
 
 export function useAppPlatform(): AppPlatform {

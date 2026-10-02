@@ -60,11 +60,11 @@ import {
   TrendingDown,
   XCircle,
   type FilledIcon
-} from '../components/ui/icons'
+} from '@xingular/ui/ui/icons'
 import { NoteShapeIcon } from '../components/NoteShapeIcon'
 import { ProjectUpdateStatusIcon } from '../components/ProjectUpdateStatusIcon'
-import type { StatusChipItem } from '../components/ui/status-chip'
-import type { StatusChipOption } from '../components/ui/status-chip-select'
+import type { StatusChipItem } from '@xingular/ui/ui/status-chip'
+import type { StatusChipOption } from '@xingular/ui/ui/status-chip-select'
 import { getTagColorIndex } from '../utils/tagColor'
 import { getProjectMilestoneStatus, type ProjectMilestoneStatus } from './projectMilestones'
 import { TASK_STATUS_META, getTaskStatus } from './taskStatus'

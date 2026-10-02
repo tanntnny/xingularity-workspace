@@ -13,7 +13,7 @@ import type {
   KeyboardShortcutChord,
   KeyboardShortcutOverrides
 } from '../../../../shared/types'
-import { Button, Input, Shortcut } from '../ui'
+import { Button, Input, Shortcut } from '@xingular/ui'
 import { SettingsRow, SettingsSection } from './SettingsSection'
 
 interface KeyboardShortcutsSettingsProps {

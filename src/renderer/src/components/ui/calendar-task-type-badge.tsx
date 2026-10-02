@@ -2,7 +2,7 @@ import * as React from 'react'
 
 import type { CalendarTaskType } from '../../../../shared/types'
 import { getCalendarTaskTypeChipItem } from '../../lib/statusChipMeta'
-import { StatusChip } from './status-chip'
+import { StatusChip } from '@xingular/ui/ui/status-chip'
 
 export interface CalendarTaskTypeBadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
   taskType?: CalendarTaskType

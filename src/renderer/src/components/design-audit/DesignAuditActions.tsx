@@ -1,19 +1,9 @@
 import * as React from 'react'
 
-import {
-  ActionButtonGroup,
-  Button,
-  ButtonGroup,
-  Kbd,
-  Shortcut,
-  TabToggleGroup,
-  TabToggleGroupItem,
-  ToggleGroup,
-  ToggleGroupItem
-} from '../ui'
-import type { ButtonProps } from '../ui'
-import { ArrowRight, Check, Link2, Plus, Settings2 } from '../ui/icons'
-import { WorkspaceTextFade } from '../ui/workspace-text-fade'
+import { ActionButtonGroup, Button, ButtonGroup, Kbd, Shortcut, TabToggleGroup, TabToggleGroupItem, ToggleGroup, ToggleGroupItem } from '@xingular/ui'
+import type { ButtonProps } from '@xingular/ui'
+import { ArrowRight, Check, Link2, Plus, Settings2 } from '@xingular/ui/ui/icons'
+import { WorkspaceTextFade } from '@xingular/ui/ui/workspace-text-fade'
 
 export type DesignAuditActionsTabId = 'button' | 'button-groups' | 'toggle-groups' | 'keyboard'
 

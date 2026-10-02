@@ -1,8 +1,8 @@
 import * as React from 'react'
 
 import type { NoteOutlineItem } from '../lib/noteOutline'
-import { cn } from '../lib/utils'
-import { TooltipButton } from './ui/tooltip'
+import { cn } from '@xingular/ui/lib/utils'
+import { TooltipButton } from '@xingular/ui/ui/tooltip'
 
 interface NoteOutlinePanelProps {
   items: readonly NoteOutlineItem[]

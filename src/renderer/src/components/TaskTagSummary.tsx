@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react'
-import { Badge } from './ui/badge'
+import { Badge } from '@xingular/ui/ui/badge'
 import { TagChip } from './TagChip'
-import { cn } from '../lib/utils'
+import { cn } from '@xingular/ui/lib/utils'
 
 interface TaskTagSummaryProps {
   tags: string[]

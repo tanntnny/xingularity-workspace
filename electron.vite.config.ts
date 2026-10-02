@@ -1,6 +1,7 @@
 import { resolve } from 'path'
 import { defineConfig } from 'electron-vite'
 import react from '@vitejs/plugin-react'
+import { xingularUi } from '../Xingular UI/vite.mjs'
 
 export default defineConfig({
   main: {},
@@ -12,6 +13,6 @@ export default defineConfig({
         '@tabler-icon-data': resolve('node_modules/@tabler/icons')
       }
     },
-    plugins: [react()]
+    plugins: [react(), xingularUi()]
   }
 })

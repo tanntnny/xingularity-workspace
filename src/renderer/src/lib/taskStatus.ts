@@ -1,5 +1,5 @@
 import type { TaskStatus } from '../../../shared/types'
-import type { UiTone } from './uiTone'
+import type { UiTone } from '@xingular/ui/lib/uiTone'
 
 export type TaskStatusVisual =
   | 'pending-dash'

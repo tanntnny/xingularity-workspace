@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react'
-import { Badge, TabToggleGroup, TabToggleGroupItem } from '../ui'
+import { Badge, TabToggleGroup, TabToggleGroupItem } from '@xingular/ui'
 import type { SchedulingView } from './types'
 
 const SCHEDULING_VIEW_OPTIONS: readonly {

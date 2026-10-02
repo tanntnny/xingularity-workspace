@@ -1,9 +1,9 @@
 import type { ReactElement } from 'react'
 import type { NoteListItem, NoteVimKeyMapping, Project } from '../../../shared/types'
 import { Editor } from './Editor'
-import { Button } from './ui/button'
-import { Plus } from './ui/icons'
-import { StatusChip } from './ui/status-chip'
+import { Button } from '@xingular/ui/ui/button'
+import { Plus } from '@xingular/ui/ui/icons'
+import { StatusChip } from '@xingular/ui/ui/status-chip'
 import { PROJECT_UPDATE_CHIP_ITEMS } from '../lib/statusChipMeta'
 import { getLatestProjectUpdate } from '../lib/projectUpdates'
 

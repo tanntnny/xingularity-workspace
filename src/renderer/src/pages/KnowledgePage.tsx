@@ -2,7 +2,7 @@ import { ReactElement, useEffect, useMemo, useRef, useState } from 'react'
 import { ReactFlow, ReactFlowProvider, useViewport } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import * as d3 from 'd3'
-import { EmptyState } from '../components/ui/empty-state'
+import { EmptyState } from '@xingular/ui/ui/empty-state'
 import type { SimulationLinkDatum, SimulationNodeDatum } from 'd3'
 import type { CalendarTask, NoteListItem, Project, ResourceRef } from '../../../shared/types'
 import {

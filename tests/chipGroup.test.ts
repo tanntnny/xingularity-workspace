@@ -2,7 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
-import { ChipGroup } from '../src/renderer/src/components/ui/chip-group'
+import { ChipGroup } from '@xingular/ui/ui/chip-group'
 import { CalendarDateEditPopover } from '../src/renderer/src/components/ui/calendar-date-edit-popover'
 import { CalendarTimeEditPopover } from '../src/renderer/src/components/ui/calendar-time-edit-popover'
 

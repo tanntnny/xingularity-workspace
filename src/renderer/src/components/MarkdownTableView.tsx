@@ -29,7 +29,7 @@ import {
   ContextMenuSeparator,
   ContextMenuShortcut,
   ContextMenuTrigger
-} from './ui/context-menu'
+} from '@xingular/ui/ui/context-menu'
 import {
   addMarkdownTableColumnAfter,
   addMarkdownTableColumnBefore,

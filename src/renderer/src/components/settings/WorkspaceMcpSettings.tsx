@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactElement } from 'react'
 import { useAppPlatform } from '../../platform'
-import { Button } from '../ui/button'
+import { Button } from '@xingular/ui/ui/button'
 import { SettingsSection, SettingsRow } from '../settings'
 import type { WorkspaceMcpStatus } from '../../../../shared/workspaceMcp'
 

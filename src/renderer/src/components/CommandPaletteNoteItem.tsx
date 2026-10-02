@@ -3,12 +3,12 @@ import { Fragment, type ComponentPropsWithoutRef, type ReactElement } from 'reac
 import type { FolderColorMap } from '../../../shared/folderColors'
 import { getCommandPaletteFolderBreadcrumbs } from '../lib/commandPaletteNoteRows'
 import type { CommandPaletteSearchHighlights } from '../lib/commandPaletteSearch'
-import { cn } from '../lib/utils'
-import { ChevronRight, FileText } from './ui/icons'
+import { cn } from '@xingular/ui/lib/utils'
+import { ChevronRight, FileText } from '@xingular/ui/ui/icons'
 import { NotebookFolderIcon } from './ui/notebook-folder-icon'
-import { CommandItem } from './ui/command'
+import { CommandItem } from '@xingular/ui/ui/command'
 import { CommandPaletteMatchText } from './CommandPaletteMatchText'
-import { WorkspaceTextFade } from './ui/workspace-text-fade'
+import { WorkspaceTextFade } from '@xingular/ui/ui/workspace-text-fade'
 
 const paletteItemIconClass =
   'mr-2 flex h-8 w-8 shrink-0 items-center justify-center text-primary transition-colors group-data-[selected=true]:text-primary'

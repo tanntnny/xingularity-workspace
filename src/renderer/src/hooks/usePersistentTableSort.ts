@@ -1,7 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react'
 
-import { isTableSortState, type TableSortState } from '../lib/tableSort'
-import { usePersistentState } from './usePersistentState'
+import { isTableSortState, type TableSortState } from '@xingular/ui/lib/tableSort'
+import { usePersistentState } from '@xingular/ui/hooks/usePersistentState'
 
 export function usePersistentTableSort(
   storageKey: string,

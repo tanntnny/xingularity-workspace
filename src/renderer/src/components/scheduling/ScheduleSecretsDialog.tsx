@@ -1,29 +1,5 @@
 import { useState, type FormEvent, type ReactElement } from 'react'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  Button,
-  Checkbox,
-  Check,
-  Dialog,
-  DialogActionButton,
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogShell,
-  DialogShellFooter,
-  DialogShellHeader,
-  Input,
-  Label,
-  Trash2,
-  WorkspaceTextFade
-} from '../ui'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, Button, Checkbox, Check, Dialog, DialogActionButton, DialogBody, DialogContent, DialogDescription, DialogShell, DialogShellFooter, DialogShellHeader, Input, Label, Trash2, WorkspaceTextFade } from '@xingular/ui'
 import { getCommandEnterAriaKeyshortcuts, handleCommandEnterSubmit } from '../../lib/formShortcuts'
 
 const SECRET_NAME_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/

@@ -1,9 +1,9 @@
 import * as React from 'react'
-import { ChevronLeft, ChevronRight } from './icons'
+import { ChevronLeft, ChevronRight } from '@xingular/ui/ui/icons'
 import { DayPicker, type ChevronProps } from 'react-day-picker'
 
-import { cn } from '../../lib/utils'
-import { buttonVariants } from './button'
+import { cn } from '@xingular/ui/lib/utils'
+import { buttonVariants } from '@xingular/ui/ui/button'
 
 export type CalendarProps = React.ComponentProps<typeof DayPicker>
 

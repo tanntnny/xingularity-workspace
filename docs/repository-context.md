@@ -77,16 +77,17 @@ main/preload contract.
 
 ## Renderer and design-system map
 
-App-owned renderer primitives live in src/renderer/src/components/ui.
-Workspace shell and page composition helpers live in
-src/renderer/src/components/workspace. The renderer is the source of truth for
-the app's shared UI; theme tokens and shell styles live in
-src/renderer/src/assets/main.css.
+Shared primitives, page compositions, the app shell, theme tokens, and shell styles
+live in the sibling Xingular UI package (../Xingular UI, imported as @xingular/ui) and
+are shared with Xingular Agent. src/renderer/src/components/ui holds only
+Workspace-specific primitives, and src/renderer/src/assets/main.css holds only
+Workspace feature styles.
 
-Before changing shared UI, read [design-system/overview.md](design-system/overview.md)
-and [ai/ui.yaml](ai/ui.yaml). Use existing primitives and workspace compositions
-before adding page-local controls. When shared shell, tokens, or primitives
-change, run the relevant renderer checks and npm run verify:icons for icon changes.
+Before changing shared UI, read the Xingular UI README,
+[design-system/overview.md](design-system/overview.md), and [ai/ui.yaml](ai/ui.yaml).
+Fix UI in the shared package, then run its checks and both apps' checks. npm run
+check:ui fails when feature code bypasses the shared layer; run npm run verify:icons
+for icon changes.
 
 ## Common commands
 
