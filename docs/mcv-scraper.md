@@ -1,7 +1,7 @@
 # MyCourseVille assignment sync
 
 `scripts/mcv-scraper.py` logs into the MyCourseVille assignments page, reads
-assignment rows, and prints Xingularity schedule actions. Each assignment uses
+assignment rows, and prints Xingular Workspace schedule actions. Each assignment uses
 the stable key `mcv:assignment:<remote-id>`, the `mcv` tag, and
 `taskType: "assignment"`. A completed/submitted assignment is emitted as a
 completed task update.

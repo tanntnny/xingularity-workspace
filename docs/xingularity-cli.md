@@ -1,4 +1,4 @@
-# Xingularity Vault CLI
+# Xingular Workspace Vault CLI
 
 The repository includes a JSON-only CLI for safe vault inspection and portable recovery workflows. Run it from the repository with `npm run xingularity -- ...`, or use the repository executable `./bin/xingularity ...`.
 

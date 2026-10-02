@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Scrape MyCourseVille assignments and emit Xingularity schedule actions.
+"""Scrape MyCourseVille assignments and emit Xingular Workspace schedule actions.
 
 Install prerequisites once:
     python3 -m pip install playwright

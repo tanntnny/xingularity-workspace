@@ -1,12 +1,12 @@
-# Xingularity User Guide
+# Xingular Workspace User Guide
 
-Xingularity is a desktop workspace for notes, projects, planning, automations, and agent-assisted work. The current build is local-first: your vault stays on disk on your machine, and the rest of the workspace runs inside the desktop app.
+Xingular Workspace is a desktop workspace for notes, projects, planning, automations, and agent-assisted work. The current build is local-first: your vault stays on disk on your machine, and the rest of the workspace runs inside the desktop app.
 
 ## Getting Started
 
 ### Open Or Create A Vault
 
-Your vault stores notebook content, standalone structured data files, and attachments. When you pick a vault location, Xingularity creates this structure if it does not already exist:
+Your vault stores notebook content, standalone structured data files, and attachments. When you pick a vault location, Xingular Workspace creates this structure if it does not already exist:
 
 ```text
 <your-vault>/
@@ -43,7 +43,7 @@ To change the vault location:
 
 On startup, the app attempts to restore the last opened vault automatically.
 
-If you open an older vault, Xingularity migrates it forward in place:
+If you open an older vault, Xingular Workspace migrates it forward in place:
 
 - `notes/` is copied into `notebooks/`
 
@@ -173,7 +173,7 @@ Each subscription can store:
 
 - notes
 
-Billing cycles can be monthly, quarterly, yearly, or custom. Xingularity normalizes each record into monthly recurring spend so totals, renewal summaries, and the spend treemap are comparable.
+Billing cycles can be monthly, quarterly, yearly, or custom. Xingular Workspace normalizes each record into monthly recurring spend so totals, renewal summaries, and the spend treemap are comparable.
 
 Subscription status values are:
 

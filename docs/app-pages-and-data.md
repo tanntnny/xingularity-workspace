@@ -1,10 +1,10 @@
-# Xingularity Pages And Data Models
+# Xingular Workspace Pages And Data Models
 
 This document describes the main product domains, page responsibilities, and shared data structures used by the app.
 
 ## Architecture Summary
 
-Xingularity is organized into three layers:
+Xingular Workspace is organized into three layers:
 
 - `src/main/`: Electron main-process services, vault access, indexing, schedules, reminders, persistence, and IPC handlers
 - `src/preload/`: secure renderer bridge that exposes the allowed API surface to the UI

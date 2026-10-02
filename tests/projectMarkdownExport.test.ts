@@ -205,7 +205,7 @@ describe('buildProjectMarkdown', () => {
         '',
         'Details',
         '',
-        '_Content truncated by Xingularity._',
+        '_Content truncated by Xingular Workspace._',
         ''
       ].join('\n')
     )

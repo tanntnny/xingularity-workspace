@@ -230,7 +230,7 @@ function buildExternalDocumentSection(
       lines.push('', '_Content unavailable._')
     }
     if (document.truncated) {
-      lines.push('', '_Content truncated by Xingularity._')
+      lines.push('', '_Content truncated by Xingular Workspace._')
     }
     if (index < sortedDocuments.length - 1) {
       lines.push('')

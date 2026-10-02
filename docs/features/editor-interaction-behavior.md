@@ -26,7 +26,7 @@ Enter delegates to CodeMirror's Markdown commands, including normal list continu
 
 All CodeMirror editors use a shared literal-tab indentation unit displayed at four columns. Tab adds one literal tab to each selected line, Shift-Tab removes one unit, and smart Backspace removes one unit at the start of an indented line. This applies to Markdown lists, task lists, blockquotes, fenced code, automatic Enter indentation, and schedule code editors. Vim indentation commands use the same unit. Existing source text is not normalized automatically; the command palette provides an explicit current-note conversion from eligible legacy two-space indentation to tabs. Fenced and indented code blocks, ambiguous mixed whitespace, and unrelated paragraph indentation remain unchanged by that conversion.
 
-Rendered Markdown uses the Xingularity dialect: Setext headings are disabled, so a dash-only line under text is not an underline; explicit `#` headings remain headings, and `---` remains a horizontal rule. Single underscore pairs underline text (`_text_`), asterisk pairs remain italic (`*text*`), and double underscores remain bold (`__text__`). Raw Markdown persistence and export preserve the original source syntax without migration.
+Rendered Markdown uses the Xingular Workspace dialect: Setext headings are disabled, so a dash-only line under text is not an underline; explicit `#` headings remain headings, and `---` remains a horizontal rule. Single underscore pairs underline text (`_text_`), asterisk pairs remain italic (`*text*`), and double underscores remain bold (`__text__`). Raw Markdown persistence and export preserve the original source syntax without migration.
 
 ## Live Preview contract
 

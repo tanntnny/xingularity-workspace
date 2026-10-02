@@ -8,7 +8,7 @@ Example: core unit suites covered existing notes/calendar/schedules, but new bac
 
 ## After change
 
-Targeted suites now cover vault protocol/diagnostics/transfer, reminders, calendar domain/provider adapter, structured watcher, unified search, plugin manifests, assistive suggestions, project planning, and the changed schedule review contract. Typecheck is run across node, web, and workspace-template projects.
+Targeted suites now cover vault protocol/diagnostics/transfer, reminders, calendar domain/provider adapter, structured watcher, unified search, plugin manifests, assistive suggestions, project planning, and the changed schedule review contract. Typecheck is run across node and web projects.
 
 ## Verification
 

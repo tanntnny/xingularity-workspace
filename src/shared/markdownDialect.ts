@@ -92,10 +92,10 @@ function transformChildren(node: MarkdownNode, source: string): void {
 }
 
 /**
- * Applies Xingularity's rendered Markdown conventions without changing the
+ * Applies Xingular Workspace's rendered Markdown conventions without changing the
  * canonical source text stored in notes or copied/exported as Markdown.
  */
-export function remarkXingularityMarkdown(): (tree: MarkdownNode, file: MarkdownFile) => void {
+export function remarkXingularMarkdown(): (tree: MarkdownNode, file: MarkdownFile) => void {
   return (tree, file) => {
     transformChildren(tree, String(file.value))
   }

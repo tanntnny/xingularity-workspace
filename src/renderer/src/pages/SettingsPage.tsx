@@ -17,6 +17,7 @@ import {
 } from '../components/ui'
 import { WorkspacePageLayout, WorkspaceReadingWidth } from '../components/workspace'
 import { WorkspaceHeaderSecondaryActions } from '../components/ui/document-workspace'
+import { WorkspaceMcpSettings } from '../components/settings/WorkspaceMcpSettings'
 import { SettingsRow, SettingsSection } from '../components/settings'
 import { KeyboardShortcutsSettings } from '../components/settings/KeyboardShortcutsSettings'
 import { VaultSyncSection, type VaultSyncSectionProps } from './VaultSyncPage'
@@ -657,7 +658,7 @@ export function SettingsPage({
             <SettingsSection
               heading="Google Drive connection"
               headingId="settings-google-drive-heading"
-              description="Uses a narrow selected-file scope. Drive remains the source of truth; Xingularity stores only metadata and relationships."
+              description="Uses a narrow selected-file scope. Drive remains the source of truth; Xingular Workspace stores only metadata and relationships."
             >
               <SettingsRow
                 label="Connection"
@@ -1105,6 +1106,7 @@ export function SettingsPage({
             heading="Agent"
             description="Connect your AI provider for command palette completion and agent workflows."
           >
+            <WorkspaceMcpSettings />
             <SettingsSection
               heading="Provider credentials"
               headingId="settings-agent-credentials-heading"

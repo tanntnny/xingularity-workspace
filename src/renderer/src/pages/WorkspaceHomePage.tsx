@@ -190,7 +190,7 @@ export function WorkspaceHomePage({
           <CardHeader className="p-3">
             <CardTitle className="text-base">Next commitments</CardTitle>
             <CardDescription>
-              Tasks remain in Xingularity; linked resources explain why they matter.
+              Tasks remain in Xingular Workspace; linked resources explain why they matter.
             </CardDescription>
           </CardHeader>
           <CardContent className="p-3 pt-0">

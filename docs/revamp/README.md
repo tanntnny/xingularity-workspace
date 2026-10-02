@@ -2,11 +2,11 @@
 
 Status: proposal and code-grounded audit
 Audit date: 2026-08-28
-Scope: the current working tree of Xingularity; this document set does not change application code.
+Scope: the current working tree of Xingular Workspace; this document set does not change application code.
 
 ## Executive recommendation
 
-Yes: Xingularity can become a strong sync notebook application, but the first product to build is **live vault reconciliation**, not a remote sync service.
+Yes: Xingular Workspace can become a strong sync notebook application, but the first product to build is **live vault reconciliation**, not a remote sync service.
 
 The vault already has the right broad direction—user content is stored as files, the app has a filesystem watcher, an index, portable manifests, diagnostics, and a three-way comparison helper. The missing layer is an authoritative change protocol that makes an app write, a Finder edit, and a command-line edit converge on the same state.
 

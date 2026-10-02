@@ -1,10 +1,10 @@
-# Xingularity App Features
+# Xingular Workspace App Features
 
-This document summarizes the current user-facing feature set of Xingularity based on the app code in `src/main/`, `src/shared/`, and `src/renderer/src/`.
+This document summarizes the current user-facing feature set of Xingular Workspace based on the app code in `src/main/`, `src/shared/`, and `src/renderer/src/`.
 
 ## Product Summary
 
-Xingularity is a local-first Electron workspace for:
+Xingular Workspace is a local-first Electron workspace for:
 
 - Markdown notes stored in a user-selected vault
 - project records with linked tasks

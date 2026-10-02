@@ -3,19 +3,19 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { describe, expect, it } from 'vitest'
-import { remarkXingularityMarkdown } from '../src/shared/markdownDialect'
+import { remarkXingularMarkdown } from '../src/shared/markdownDialect'
 
 function render(markdown: string): string {
   return renderToStaticMarkup(
     createElement(
       ReactMarkdown,
-      { remarkPlugins: [remarkGfm, remarkXingularityMarkdown] },
+      { remarkPlugins: [remarkGfm, remarkXingularMarkdown] },
       markdown
     )
   )
 }
 
-describe('Xingularity Markdown dialect', () => {
+describe('Xingular Workspace Markdown dialect', () => {
   it('renders single underscores as underline while preserving other emphasis styles', () => {
     const markup = render('_underlined_ *italic* __bold__')
 

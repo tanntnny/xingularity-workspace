@@ -120,7 +120,7 @@ export function TaskRecurrenceEditor({
             />
             <DialogBody>
               <DialogDescription className="mb-4">
-                The task stays as a normal record. Xingularity keeps the next future occurrences
+                The task stays as a normal record. Xingular Workspace keeps the next future occurrences
                 materialized and preserves completed or manually edited occurrences.
               </DialogDescription>
               <div className="space-y-4">

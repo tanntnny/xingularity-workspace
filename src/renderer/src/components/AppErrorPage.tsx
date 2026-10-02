@@ -48,7 +48,7 @@ export function AppErrorPage({ error, onReload }: AppErrorPageProps) {
           </Badge>
           <div className="grid gap-2">
             <h1 className="text-3xl font-semibold tracking-tight">
-              Xingularity could not continue.
+              Xingular Workspace could not continue.
             </h1>
             <p className="max-w-3xl text-sm leading-6 text-muted-foreground">
               A blocking error stopped the app. Reload to start a fresh renderer session. Copy the

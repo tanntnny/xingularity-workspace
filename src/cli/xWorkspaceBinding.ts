@@ -102,7 +102,7 @@ export class XWorkspaceBindingStore {
       if (error instanceof XWorkspaceError) throw error
       throw new XWorkspaceError(
         'vault-binding-invalid',
-        `Unable to read the X Workspace vault binding: ${describeError(error)}`
+        `Unable to read the Xingular Workspace vault binding: ${describeError(error)}`
       )
     }
   }
@@ -112,7 +112,7 @@ export class XWorkspaceBindingStore {
     if (!binding) {
       throw new XWorkspaceError(
         'vault-unbound',
-        'No X Workspace vault is bound. Run vault set or vault init first.'
+        'No Xingular Workspace vault is bound. Run vault set or vault init first.'
       )
     }
 
@@ -139,7 +139,7 @@ export class XWorkspaceBindingStore {
     if (current) {
       throw new XWorkspaceError(
         'vault-already-bound',
-        'An X Workspace vault is already bound. Reset it before choosing another vault.',
+        'An Xingular Workspace vault is already bound. Reset it before choosing another vault.',
         current
       )
     }
@@ -148,7 +148,7 @@ export class XWorkspaceBindingStore {
     if (!report.valid || !report.manifest || !report.checksum) {
       throw new XWorkspaceError(
         'vault-manifest-invalid',
-        'Only an existing vault with a valid X Workspace manifest can be bound.',
+        'Only an existing vault with a valid Xingular Workspace manifest can be bound.',
         report
       )
     }
@@ -166,7 +166,7 @@ export class XWorkspaceBindingStore {
     if (current) {
       throw new XWorkspaceError(
         'vault-already-bound',
-        'An X Workspace vault is already bound. Reset it before creating another vault.',
+        'An Xingular Workspace vault is already bound. Reset it before creating another vault.',
         current
       )
     }

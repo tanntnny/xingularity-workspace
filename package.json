@@ -1,21 +1,20 @@
 {
-  "name": "xingularity",
+  "name": "xingular-workspace",
   "version": "1.0.0",
   "private": true,
-  "description": "Xingularity — local-first desktop workspace for notes, projects, and automations",
+  "description": "Xingular Workspace — local-first desktop workspace for notes, projects, and automations",
   "bin": {
     "xingularity": "./bin/xingularity",
-    "x-workspace": "./bin/x-workspace"
+    "x-workspace": "./bin/x-workspace",
+    "xingular": "./bin/xingular",
+    "xingular-workspace": "./bin/xingular-workspace"
   },
   "main": "./out/main/index.js",
   "author": "example.com",
   "homepage": "https://electron-vite.org",
-  "workspaces": [
-    "packages/*"
-  ],
   "build": {
     "appId": "com.xingularity.app",
-    "productName": "Xingularity",
+    "productName": "Xingular Workspace",
     "directories": {
       "buildResources": "build"
     },
@@ -45,8 +44,7 @@
     "lint": "eslint --cache .",
     "typecheck:node": "tsc --noEmit -p tsconfig.node.json --composite false",
     "typecheck:web": "tsc --noEmit -p tsconfig.web.json --composite false",
-    "typecheck:workspace-template": "npm --workspace @xingularity/workspace-template run typecheck",
-    "typecheck": "npm run typecheck:node && npm run typecheck:web && npm run typecheck:workspace-template",
+    "typecheck": "npm run typecheck:node && npm run typecheck:web",
     "xingularity": "vite-node src/cli/xingularity.ts",
     "x-workspace": "vite-node src/cli/xWorkspace.ts",
     "build:cli": "vite build --config vite.cli.config.ts",
@@ -62,8 +60,10 @@
     "postinstall": "electron-builder install-app-deps",
     "build:unpack": "npm run build && electron-builder --dir",
     "build:win": "npm run sync:icons && npm run build && electron-builder --win",
-    "build:mac": "npm run sync:icons && electron-vite build && electron-builder --mac",
-    "build:linux": "npm run sync:icons && electron-vite build && electron-builder --linux"
+    "build:mac": "npm run sync:icons && npm run build:cli && electron-vite build && electron-builder --mac",
+    "build:linux": "npm run sync:icons && npm run build:cli && electron-vite build && electron-builder --linux",
+    "xingular": "vite-node src/cli/xingular.ts",
+    "xingular-workspace": "vite-node src/cli/xWorkspace.ts"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.1",
@@ -86,6 +86,7 @@
     "@fullcalendar/interaction": "^6.1.20",
     "@fullcalendar/react": "^6.1.20",
     "@mistralai/mistralai": "^1.15.1",
+    "@modelcontextprotocol/server": "^2.2.0",
     "@radix-ui/react-alert-dialog": "^1.1.15",
     "@radix-ui/react-checkbox": "^1.3.11",
     "@radix-ui/react-collapsible": "^1.1.12",
@@ -131,6 +132,7 @@
     "@electron-toolkit/eslint-config-prettier": "^3.0.0",
     "@electron-toolkit/eslint-config-ts": "^3.1.0",
     "@electron-toolkit/tsconfig": "^2.0.0",
+    "@modelcontextprotocol/client": "^2.2.0",
     "@playwright/test": "^1.58.2",
     "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^22.19.1",
@@ -151,5 +153,6 @@
     "typescript": "^5.9.3",
     "vite": "^7.2.6",
     "vitest": "^3.2.4"
-  }
+  },
+  "productName": "Xingular Workspace"
 }

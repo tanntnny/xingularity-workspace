@@ -1,7 +1,7 @@
 import * as React from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { remarkXingularityMarkdown } from '../../../../shared/markdownDialect'
+import { remarkXingularMarkdown } from '../../../../shared/markdownDialect'
 import { cn } from '../../lib/utils'
 import { Button } from '../ui/button'
 
@@ -45,7 +45,7 @@ export function MessageResponse({
       )}
       {...props}
     >
-      <ReactMarkdown remarkPlugins={[remarkGfm, remarkXingularityMarkdown]}>
+      <ReactMarkdown remarkPlugins={[remarkGfm, remarkXingularMarkdown]}>
         {children}
       </ReactMarkdown>
     </div>

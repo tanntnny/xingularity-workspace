@@ -2,7 +2,7 @@
 
 ## Design goal
 
-Make the vault a dependable local-first database whose canonical records remain ordinary files. Any supported actor—Xingularity, Finder, a terminal command, an editor, a backup tool, or a future sync provider—must use the same ownership, revision, validation, and conflict rules.
+Make the vault a dependable local-first database whose canonical records remain ordinary files. Any supported actor—Xingular Workspace, Finder, a terminal command, an editor, a backup tool, or a future sync provider—must use the same ownership, revision, validation, and conflict rules.
 
 The aggressive revamp is therefore a protocol revamp first and a folder-layout revamp second.
 

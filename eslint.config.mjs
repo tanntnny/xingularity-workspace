@@ -59,14 +59,5 @@ export default defineConfig(
       ]
     }
   },
-  {
-    files: ['packages/workspace-template/src/ui/**/*.{ts,tsx}'],
-    rules: {
-      '@typescript-eslint/explicit-function-return-type': 'off',
-      'react/prop-types': 'off',
-      'react-hooks/purity': 'off',
-      'react-refresh/only-export-components': 'off'
-    }
-  },
   eslintConfigPrettier
 )

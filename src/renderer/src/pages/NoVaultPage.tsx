@@ -44,7 +44,7 @@ export function NoVaultPage({
       <div className="flex flex-1 items-center justify-center px-3 py-12 sm:px-8">
         <div className="flex w-full max-w-2xl flex-col items-center text-center">
           <div className="flex size-16 items-center justify-center text-foreground">
-            <img src={appLogo} alt="Xingularity logo" className="size-16 object-contain" />
+            <img src={appLogo} alt="Xingular Workspace logo" className="size-16 object-contain" />
           </div>
           <h1 className="mt-2 text-3xl font-semibold leading-none tracking-tight">
             {supportsVaultPicker ? 'Select a vault first' : 'Workspace connection required'}

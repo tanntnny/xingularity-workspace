@@ -2591,7 +2591,7 @@ function App(): ReactElement {
           })
           pushToast(
             'warning',
-            'This note changed outside Xingularity. Review the disk version before saving again.'
+            'This note changed outside Xingular Workspace. Review the disk version before saving again.'
           )
         }
         pushNoteSaveTrace('persist:error', {
@@ -7111,7 +7111,7 @@ function App(): ReactElement {
           queueNoteConflict({
             workspaceTabId,
             path: event.path,
-            message: 'The open note was deleted outside Xingularity.',
+            message: 'The open note was deleted outside Xingular Workspace.',
             actualRevision: null
           })
           return
@@ -7141,7 +7141,7 @@ function App(): ReactElement {
             queueNoteConflict({
               workspaceTabId,
               path: event.path,
-              message: 'The open note changed outside Xingularity.',
+              message: 'The open note changed outside Xingular Workspace.',
               actualRevision: readResult.revision
             })
             return
@@ -7176,7 +7176,7 @@ function App(): ReactElement {
               queueNoteConflict({
                 workspaceTabId,
                 path: event.path,
-                message: 'The open note was deleted outside Xingularity.',
+                message: 'The open note was deleted outside Xingular Workspace.',
                 actualRevision: null
               })
               return
@@ -10872,7 +10872,7 @@ function App(): ReactElement {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Note changed outside Xingularity</AlertDialogTitle>
+            <AlertDialogTitle>Note changed outside Xingular Workspace</AlertDialogTitle>
             <AlertDialogDescription>
               {noteConflict?.message ?? 'The disk version changed after this note was opened.'} Your
               local draft is preserved. The external version remains canonical until you choose an

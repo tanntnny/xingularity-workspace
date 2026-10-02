@@ -32,7 +32,7 @@ export function createWindowErrorPageHtml(error: AppErrorEvent): string {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Xingularity Error</title>
+    <title>Xingular Workspace Error</title>
     <style>
       :root {
         color-scheme: dark;
@@ -186,7 +186,7 @@ export function createWindowErrorPageHtml(error: AppErrorEvent): string {
       <section class="panel">
         <div class="hero">
           <div class="badge">Fatal Application Error</div>
-          <h1>Xingularity could not continue.</h1>
+          <h1>Xingular Workspace could not continue.</h1>
           <p>The app hit a blocking failure before the normal workspace could recover.</p>
         </div>
         <div class="content">

@@ -4,15 +4,9 @@ const fs = require('node:fs')
 const path = require('node:path')
 
 const rootDir = path.resolve(__dirname, '..')
-const sourceRoots = [
-  path.join(rootDir, 'src'),
-  path.join(rootDir, 'packages', 'workspace-template', 'src'),
-  path.join(rootDir, 'packages', 'workspace-template', 'starter', 'src'),
-  path.join(rootDir, 'tests')
-]
+const sourceRoots = [path.join(rootDir, 'src'), path.join(rootDir, 'tests')]
 const registryFiles = new Set([
-  path.join(rootDir, 'src', 'renderer', 'src', 'components', 'ui', 'icons.tsx'),
-  path.join(rootDir, 'packages', 'workspace-template', 'src', 'ui', 'icons.tsx')
+  path.join(rootDir, 'src', 'renderer', 'src', 'components', 'ui', 'icons.tsx')
 ])
 const directTablerImportAllowlist = new Set([
   path.join(rootDir, 'src', 'renderer', 'src', 'lib', 'projectIconCatalog.ts'),
@@ -62,4 +56,4 @@ if (violations.length > 0) {
   process.exit(1)
 }
 
-console.log('All app and template icons use the shared Tabler icon registries.')
+console.log('All app icons use the shared Tabler icon registry.')

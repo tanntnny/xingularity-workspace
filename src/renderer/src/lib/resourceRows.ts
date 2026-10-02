@@ -206,7 +206,7 @@ function resourceProviderLabel(provider: string): string {
     case 'google-drive':
       return 'Google Drive'
     case 'xingularity':
-      return 'Xingularity'
+      return 'Xingular Workspace'
     case 'filesystem':
       return 'Filesystem'
     case 'web':

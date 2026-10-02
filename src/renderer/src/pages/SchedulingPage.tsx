@@ -827,7 +827,7 @@ export function SchedulingPage({ activeView, onViewChange }: SchedulingPageProps
           <AlertDialogHeader>
             <AlertDialogTitle>Trust this local Python automation?</AlertDialogTitle>
             <AlertDialogDescription>
-              Xingularity will run this Python code on your computer. It is not a security sandbox;
+              Xingular Workspace will run this Python code on your computer. It is not a security sandbox;
               the code may access local files, processes, and the network according to your OS user.
               Continue only if you trust the source.
             </AlertDialogDescription>

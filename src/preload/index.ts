@@ -29,6 +29,7 @@ import type {
 } from '../shared/vaultProtocol'
 
 const api: RendererVaultApi = {
+  mcp: { status: () => ipcRenderer.invoke('workspace-mcp:status'), bindCurrent: () => ipcRenderer.invoke('workspace-mcp:bind-current') },
   ui: {
     platform: process.platform,
     showNativeMenu: (items, position) =>

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { MessageResponse } from '../src/renderer/src/components/ai-elements/message'
 
 describe('AI Markdown responses', () => {
-  it('uses the Xingularity Markdown dialect', () => {
+  it('uses the Xingular Workspace Markdown dialect', () => {
     const markup = renderToStaticMarkup(
       createElement(MessageResponse, null, '_underlined_ *italic* __bold__')
     )

@@ -1,6 +1,6 @@
 # UX/UI Audit and Consistency Roadmap
 
-> Living audit for making Xingularity easier to use, easier to extend, and harder to make inconsistent.
+> Living audit for making Xingular Workspace easier to use, easier to extend, and harder to make inconsistent.
 
 ## Audit status
 
@@ -38,7 +38,7 @@ This document is intentionally broader than a visual polish list. A UI change is
 
 ### Systemic risks
 
-1. **The source-of-truth story is contradictory.** The design-system overview calls the workspace package the reusable source while also calling the renderer files the live reference. The synchronization script compares renderer files against the package, and the agent guide tells consumers to copy renderer files. This is maintainable only while every contributor already knows the unwritten direction of change.
+1. **UI ownership must remain explicit.** The renderer owns theme tokens, shared primitives, and workspace compositions. The design-system overview and repository context identify where shared changes belong so contributors can follow one direction of change.
 2. **Shared primitives exist, but page-local interaction styling still varies.** Controls use a mixture of shared variants, raw native elements, custom rounded classes, hardcoded heights, and one-off state treatments. This makes consistency regressions likely even when the right primitive already exists.
 3. **The shell is optimized for desktop density but has several fixed or minimum widths.** Tabs, panels, capture columns, property rows, tables, and action groups can compete for space at the compact-layout breakpoint around 1024px and below.
 4. **Feedback is available but not yet a complete product contract.** `pushToast(kind, message)` is widely used, while loading, pending, error recovery, inline validation, live announcements, undo, and mutation ownership vary by workflow.
@@ -109,21 +109,21 @@ Static findings are explicitly marked as such. A runtime check must be added bef
 
 **UXUI-001 — P1 · dependency · docs/governance**
 
-- **Finding:** The reusable package, renderer copy, and documentation do not describe one unambiguous direction of change.
+- **Status:** Resolved. The renderer is the single source of truth for the app's design system.
 
-- **Evidence:** [`docs/design-system/overview.md`](design-system/overview.md) describes [`packages/workspace-template`](../packages/workspace-template) as the reusable source while calling renderer files the live reference. [`docs/design-system/agent-workspace-template.md`](design-system/agent-workspace-template.md) tells agents to copy renderer CSS and primitives. [`scripts/verify-workspace-template-sync.cjs`](../scripts/verify-workspace-template-sync.cjs) compares renderer files against the package.
+- **Evidence:** [`docs/design-system/overview.md`](design-system/overview.md) and [`docs/repository-context.md`](repository-context.md) identify [`main.css`](../src/renderer/src/assets/main.css), [`components/ui`](../src/renderer/src/components/ui), and [`components/workspace`](../src/renderer/src/components/workspace) as the authoritative renderer sources.
 
-- **Recommendation:** Declare `packages/workspace-template` the canonical reusable source for shared tokens and primitives, declare renderer files the application copy, and require the existing sync check after shared changes. Keep app-only composition and behavior in the renderer.
+- **Recommendation:** Keep shared tokens, primitives, and shell compositions in their documented renderer ownership layers.
 
-- **Acceptance:** The overview, agent guide, package README, and contributor checklist all state the same direction; a contributor can identify where to edit and which command verifies parity without inference.
+- **Acceptance:** The overview, repository context, and contributor checklist state the same ownership; a contributor can identify where to edit and which app checks apply without inference.
 
-- **Verification:** Documentation review plus `npm --workspace @xingularity/workspace-template run verify:renderer-sync` after the ownership wording is updated.
+- **Verification:** Review the ownership documentation and run the relevant renderer checks after shared UI changes.
 
 **UXUI-002 — P1 · dependency · docs/governance**
 
 - **Finding:** Shared UI changes can be made without a documented decision record for whether a new token, primitive variant, domain component, or page-local composition is appropriate.
 
-- **Evidence:** The repository has migration guidance, but no single contribution template links a finding to an owner, acceptance criteria, and parity verification.
+- **Evidence:** The repository has migration guidance, but no single contribution template links a finding to an owner, acceptance criteria, and renderer verification.
 
 - **Recommendation:** Add the contribution checklist in this document to the design-system docs and pull-request template when implementation begins.
 
@@ -816,9 +816,9 @@ Use the smallest relevant check for each change:
 
 - `npm run test:run` for state helpers, interaction contracts, and pure behavior.
 
-- `npm run build` for cross-process/type/template integration.
+- `npm run build` for cross-process and renderer type integration.
 
-- `npm --workspace @xingularity/workspace-template run verify:renderer-sync` for shared primitive/style parity.
+- `npm run verify:icons` for shared icon registry changes.
 
 - Targeted Playwright specs for affected flows; do not run the full suite for routine page changes.
 
@@ -854,7 +854,7 @@ Before merging a new or changed UI surface, answer:
 
 - Which unit, component, e2e, visual, accessibility, or sync check protects the behavior?
 
-- If a shared primitive or token changed, was the workspace template synchronization check run?
+- If a shared primitive or token changed, were the relevant renderer checks run?
 
 ## Open decisions to resolve during implementation
 

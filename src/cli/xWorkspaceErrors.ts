@@ -1,4 +1,6 @@
 export type XWorkspaceErrorCode =
+  | 'unsafe-path'
+  | 'vault-binding-changed'
   | 'vault-unbound'
   | 'vault-already-bound'
   | 'vault-binding-invalid'

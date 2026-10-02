@@ -122,7 +122,7 @@ export function parseVaultCliArgs(
   if (tokens.shift() !== VAULT_CLI_COMMAND) {
     throw new VaultCliError(
       'invalid-command',
-      'Expected the command prefix: xingularity vault <status|validate|manifest|scan|backup|context|search|read|conflicts>',
+      'Expected the command prefix: xingular vault <status|validate|manifest|scan|backup|context|search|read|conflicts>',
       VAULT_CLI_EXIT_CODES.usage
     )
   }
@@ -958,7 +958,7 @@ async function executeBackup(
 
 function createHelpData(): Record<string, unknown> {
   return {
-    usage: 'xingularity vault <command> [--root <path>] [options] [--pretty]',
+    usage: 'xingular vault <command> [--root <path>] [options] [--pretty]',
     output: 'JSON on stdout for both successful and failed commands',
     commands: {
       status:

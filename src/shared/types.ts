@@ -1993,6 +1993,10 @@ export interface LegacyExcalidrawImportResult {
 }
 
 export interface RendererVaultApi {
+  mcp: {
+    status: () => Promise<import('./workspaceMcp').WorkspaceMcpStatus>
+    bindCurrent: () => Promise<import('./workspaceMcp').WorkspaceMcpStatus>
+  }
   ui: {
     platform: string
     showNativeMenu: (

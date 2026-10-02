@@ -426,12 +426,12 @@ export function AppSidebar({
         <div className="flex w-full min-w-0 items-center justify-center gap-3">
           <img
             src={appLogo}
-            alt="Xingularity logo"
+            alt="Xingular Workspace logo"
             className="size-9 shrink-0 rounded-lg border border-sidebar-border object-cover shadow-sm"
           />
           <div className="min-w-0 group-data-[collapsible=icon]:hidden">
             <h1 className="min-w-0 text-base font-bold leading-none tracking-tight">
-              <WorkspaceTextFade className="sidebar-brand-shimmer">Xingularity</WorkspaceTextFade>
+              <WorkspaceTextFade className="sidebar-brand-shimmer">Xingular Workspace</WorkspaceTextFade>
             </h1>
             <p className="mt-1 min-w-0 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
               <WorkspaceTextFade>Workspace</WorkspaceTextFade>

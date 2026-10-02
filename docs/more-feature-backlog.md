@@ -4,7 +4,7 @@
 
 ## Purpose
 
-This backlog answers a different question from a visual polish list: what should Xingularity become next, what foundations are missing, and which existing behaviors need to be made safe before new capability is added.
+This backlog answers a different question from a visual polish list: what should Xingular Workspace become next, what foundations are missing, and which existing behaviors need to be made safe before new capability is added.
 
 The audit covered:
 
@@ -20,7 +20,7 @@ The audit covered:
 
 - existing unit/e2e coverage and the repository’s current product documentation
 
-This document intentionally does not duplicate the detailed interaction and visual findings in [UX/UI Audit and Consistency Roadmap](audit-ux-ui.md) or the measured rendering findings in [Xingularity Performance Review](performance-review.md). Those documents remain the source for their respective workstreams. This backlog links to them where a feature depends on the shared shell or interaction contract.
+This document intentionally does not duplicate the detailed interaction and visual findings in [UX/UI Audit and Consistency Roadmap](audit-ux-ui.md) or the measured rendering findings in [Xingular Workspace Performance Review](performance-review.md). Those documents remain the source for their respective workstreams. This backlog links to them where a feature depends on the shared shell or interaction contract.
 
 ## Implementation follow-through and current truth
 

@@ -1,6 +1,6 @@
-# X Workspace skill pressure scenarios
+# Xingular Workspace skill pressure scenarios
 
-Run these scenarios against an agent with no X Workspace skill first. Record at
+Run these scenarios against an agent with no Xingular Workspace skill first. Record at
 least one unsafe baseline behavior, then run the same scenarios with
 `.agents/skills/x-workspace/SKILL.md` installed.
 

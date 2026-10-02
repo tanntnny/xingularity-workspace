@@ -4,8 +4,8 @@ Status: in-progress
 
 Research snapshot: 2026-08-20
 
-This document explores how Xingularity could become the place where work is
-understood and coordinated across Google Workspace, Xingularity notes and
+This document explores how Xingular Workspace could become the place where work is
+understood and coordinated across Google Workspace, Xingular Workspace notes and
 projects, and the macOS file system. It is a product and architecture proposal,
 not a commitment to implement every integration described here.
 
@@ -40,7 +40,7 @@ local and Drive workflows are validated in the product.
 
 ## Executive recommendation
 
-Xingularity should become a **workspace control plane** rather than an
+Xingular Workspace should become a **workspace control plane** rather than an
 all-in-one replacement for Google Docs, Google Sheets, or Finder.
 
 Centralize the things that are currently fragmented:
@@ -67,7 +67,7 @@ Keep the things that are already good at their job in their source system:
 
 * Finder remains the authoritative local file system and file-management UI;
 
-* Xingularity remains the canonical home for local Markdown notes and its own
+* Xingular Workspace remains the canonical home for local Markdown notes and its own
   structured project/task records.
 
 The product promise becomes:
@@ -76,7 +76,7 @@ The product promise becomes:
 > understand why it matters, and open or act on the source without rebuilding
 > context.
 
-This is a stronger and safer promise than “put every file into Xingularity.”
+This is a stronger and safer promise than “put every file into Xingular Workspace.”
 It also fits the product’s current local-first boundary: projects can expose a
 smart view over related material without owning or duplicating the notebook
 tree.
@@ -86,7 +86,7 @@ tree.
 The problem is not simply that there are too many applications. The deeper
 problem is that the **context of a piece of work is distributed**:
 
-* a project plan is in a Xingularity project;
+* a project plan is in a Xingular Workspace project;
 
 * the meeting note is a Markdown note or Google Doc;
 
@@ -94,7 +94,7 @@ problem is that the **context of a piece of work is distributed**:
 
 * the design, export, or source material is in a Finder folder;
 
-* the follow-up is a Xingularity task;
+* the follow-up is a Xingular Workspace task;
 
 * the decision is buried in a paragraph;
 
@@ -112,11 +112,11 @@ The valuable centralization target is therefore **context**, not bytes.
 ```text
 ┌──────────────────────────────────────────────────────────────────────┐
 │ Source systems                                                       │
-│ Google Docs/Sheets · Xingularity vault · local files/Finder · URLs   │
+│ Google Docs/Sheets · Xingular Workspace vault · local files/Finder · URLs   │
 └───────────────────────────────┬──────────────────────────────────────┘
                                 │ connectors, links, metadata, excerpts
 ┌───────────────────────────────▼──────────────────────────────────────┐
-│ Xingularity context layer                                            │
+│ Xingular Workspace context layer                                            │
 │ Resource registry · typed relations · project views · provenance     │
 │ freshness · permissions · local search index · capture inbox         │
 └───────────────────────────────┬──────────────────────────────────────┘
@@ -163,7 +163,7 @@ Sources: [notes-to-task context thread](https://www.reddit.com/r/ProductivityApp
 [Hacker News context-switching discussion](https://news.ycombinator.com/item?id=44352214),
 [Hacker News note-hoarding and action loop](https://news.ycombinator.com/item?id=46826277).
 
-**Implication for Xingularity:** a task or project result should expose the
+**Implication for Xingular Workspace:** a task or project result should expose the
 source note, document, sheet, or file that explains it. A search result should
 lead to the relevant context, not just a title.
 
@@ -184,7 +184,7 @@ Sources: [Notion mixed-tools workflow](https://www.reddit.com/r/Notion/comments/
 [Google Drive versus Notion](https://www.reddit.com/r/Notion/comments/1fv0b7o),
 [Google Drive and Notion startup workflow](https://www.reddit.com/r/Notion/comments/1sxgf5u/startup_notion_and_google_drive/).
 
-**Implication for Xingularity:** optimize the handoff between tools instead of
+**Implication for Xingular Workspace:** optimize the handoff between tools instead of
 forcing migration. “Open in Google Docs” is a successful product outcome when
 the user arrives at the correct document with the project context intact.
 
@@ -202,7 +202,7 @@ or project input.
 
 Source: [all-in-one productivity and global inbox discussion](https://www.reddit.com/r/ProductivityApps/comments/1dj0ve4/all-in-one-productivity-apps-specially-free/).
 
-**Implication for Xingularity:** “collect resources” should first mean “capture
+**Implication for Xingular Workspace:** “collect resources” should first mean “capture
 without losing provenance.” Classification and linking can happen during
 review. A capture should retain its originating URL, file path, Drive ID, or
 source application.
@@ -224,7 +224,7 @@ Sources: [Obsidian external file links](https://forum.obsidian.md/t/linking-to-e
 [Obsidian and external Google Doc workflow](https://www.reddit.com/r/ObsidianMD/comments/1aekeha),
 [Google Drive sync plugin discussion](https://www.reddit.com/r/ObsidianMD/comments/1dzbunx/obsidian_google_drive_sync_beta_a_free/).
 
-**Implication for Xingularity:** link first, index second, copy only when the
+**Implication for Xingular Workspace:** link first, index second, copy only when the
 user explicitly asks. Every external resource needs a visible state such as
 `available`, `stale`, `moved`, `offline`, `permission denied`, or `unlinked`.
 
@@ -245,7 +245,7 @@ Sources: [Finder and notes integration request](https://www.reddit.com/r/macapps
 [DEVONthink external indexing discussion](https://discourse.devontechnologies.com/t/index-links-in-devonthink/7954),
 [DEVONthink external file links discussion](https://discourse.devontechnologies.com/t/dt-does-external-file-links/81).
 
-**Implication for Xingularity:** the project should be a relationship lens over
+**Implication for Xingular Workspace:** the project should be a relationship lens over
 files, not a replacement file tree. “Reveal in Finder” and “Open in default
 application” should be first-class actions.
 
@@ -267,7 +267,7 @@ Sources: [Notion workspace maintenance](https://www.reddit.com/r/Notion/comments
 [Notion complexity discussion](https://www.reddit.com/r/Notion/comments/1ug9tgm/is_notion_becoming_unnecessarily_complicated/),
 [Obsidian plugin maintenance discussion](https://www.reddit.com/r/ObsidianMD/comments/1upqpbq/we_dont_need_20_halfmaintained_plugins_for_the/).
 
-**Implication for Xingularity:** each central surface must earn its place by
+**Implication for Xingular Workspace:** each central surface must earn its place by
 reducing work. Avoid a giant “everything” dashboard. Default views should be
 small, project-scoped, and actionable; advanced integrations should be
 progressive and opt-in.
@@ -285,9 +285,9 @@ Sources: [Hacker News Notion discussion](https://news.ycombinator.com/item?id=18
 [Hookmark feature and portability discussion](https://www.reddit.com/r/macapps/comments/1irmqos/is_hookmark_actually_needed/),
 [Hookmark cross-application linking](https://hookproductivity.com/help/general/features/).
 
-**Implication for Xingularity:** relationships and indexes should be rebuildable
+**Implication for Xingular Workspace:** relationships and indexes should be rebuildable
 or exportable. A user should be able to keep a Google Doc in Google, a file in
-Finder, and a note in Markdown without Xingularity becoming the only place
+Finder, and a note in Markdown without Xingular Workspace becoming the only place
 where the work remains usable.
 
 ### Research synthesis
@@ -300,30 +300,30 @@ The repeated signal is not “replace every application.” It is:
 4. Do not silently duplicate, mutate, or index private content.
 5. Make the system fast and low-maintenance enough that I keep using it.
 
-That is the product boundary Xingularity should adopt.
+That is the product boundary Xingular Workspace should adopt.
 
 ## Source-of-truth rules
 
 Every resource needs a canonical owner. A project can relate to a resource
 without owning its content.
 
-| Resource                           | Canonical source of truth   | Xingularity’s role                                                    | Default mutation                         |
+| Resource                           | Canonical source of truth   | Xingular Workspace’s role                                                    | Default mutation                         |
 | ---------------------------------- | --------------------------- | --------------------------------------------------------------------- | ---------------------------------------- |
-| Xingularity note                   | Local Markdown vault        | Edit, link, index, relate                                             | Read/write in Xingularity                |
-| Project, task, milestone, decision | Xingularity structured data | Model, display, relate, review                                        | Read/write in Xingularity                |
+| Xingular Workspace note                   | Local Markdown vault        | Edit, link, index, relate                                             | Read/write in Xingular Workspace                |
+| Project, task, milestone, decision | Xingular Workspace structured data | Model, display, relate, review                                        | Read/write in Xingular Workspace                |
 | Google Doc                         | Google Drive/Docs           | Discover, relate, preview excerpt, cite, open                         | Open source editor; no silent copy       |
 | Google Sheet                       | Google Drive/Sheets         | Discover, relate, show metadata, optionally read selected ranges      | Open source editor; no silent conversion |
 | Finder file                        | The local file system       | Index selected metadata, relate, preview supported types, open/reveal | Read-only by default                     |
 | Finder folder                      | The local file system       | Represent as a project/resource scope and monitor selected changes    | No move/delete by default                |
 | URL                                | The external site           | Save, annotate, relate, revisit, optionally snapshot                  | Open externally; snapshot explicitly     |
-| Imported attachment                | Xingularity vault           | Own the copy and its lifecycle                                        | Read/write in Xingularity                |
+| Imported attachment                | Xingular Workspace vault           | Own the copy and its lifecycle                                        | Read/write in Xingular Workspace                |
 
 This prevents the most dangerous ambiguity: two systems both appearing to be
 the owner of the same document.
 
 ### The central rule
 
-> Xingularity owns relationships and structured work. Source systems own
+> Xingular Workspace owns relationships and structured work. Source systems own
 > source content unless the user explicitly imports or publishes a copy.
 
 This rule should appear in the UI. A Google Doc card should say “Source: Google
@@ -403,7 +403,7 @@ The exact type can change. The important properties are:
 
 * access and freshness state;
 
-* timestamps that distinguish the source’s modification from Xingularity’s
+* timestamps that distinguish the source’s modification from Xingular Workspace’s
   observation or index time.
 
 Do not put OAuth tokens, refresh tokens, raw security-scoped bookmark data, or
@@ -511,14 +511,14 @@ becomes useful.
 
 ### 2. Universal search
 
-Search should combine Xingularity’s current typed search contract with connector
+Search should combine Xingular Workspace’s current typed search contract with connector
 results. Search results should make the source obvious:
 
 ```text
-Project Atlas — Xingularity project
+Project Atlas — Xingular Workspace project
 Q3 pricing assumptions — Google Sheet · updated 14 minutes ago
 Research brief — Finder · ~/Documents/Atlas/Research/brief.pdf
-Decision log — Xingularity note · linked from Project Atlas
+Decision log — Xingular Workspace note · linked from Project Atlas
 ```
 
 Every result needs:
@@ -539,7 +539,7 @@ whether a result is canonical or an imported snapshot.
 
 Search is not the same as AI retrieval. A result can be discoverable by title
 and metadata even when its content is not indexed. The UI must not imply that
-Xingularity can answer questions about content it has not been allowed to read.
+Xingular Workspace can answer questions about content it has not been allowed to read.
 
 ### 3. Capture Inbox
 
@@ -587,7 +587,7 @@ Every project should have a contextual view with sections such as:
 
 * Work: tasks, milestones, and dependencies;
 
-* Notes: linked Xingularity notes;
+* Notes: linked Xingular Workspace notes;
 
 * Documents: Google Docs, Sheets, Slides, and external files;
 
@@ -694,7 +694,7 @@ Google Docs and Sheets have different semantics from Markdown notes:
 The Docs API provides structured reads and atomic `documents.batchUpdate`
 operations. The Sheets API provides range/value operations and spreadsheet
 batch updates. Those APIs can support deliberate actions later, but they are
-not evidence that Xingularity should become the primary editor.
+not evidence that Xingular Workspace should become the primary editor.
 
 Sources: [Google Docs API document model](https://developers.google.com/workspace/docs/api/concepts/document),
 [Google Sheets read/write values](https://developers.google.com/workspace/sheets/api/guides/values),
@@ -716,7 +716,7 @@ The connector should therefore make scope visible and progressive:
 
 The user should see which account, Drive/folder scope, and actions are enabled.
 Disconnecting must remove the connector’s local credentials and mark affected
-resources as disconnected without deleting Xingularity’s relationships.
+resources as disconnected without deleting Xingular Workspace’s relationships.
 
 Sources: [Drive API scopes](https://developers.google.com/workspace/drive/api/guides/api-specific-auth),
 [Google OAuth scope policy](https://developers.google.com/identity/protocols/oauth2/policies),
@@ -731,7 +731,7 @@ Business or Enterprise workspace. Initial connection can take up to roughly
 36 hours, new content can appear on an hourly cadence, and spreadsheet analysis
 is limited.
 
-That is a useful warning for Xingularity: advertise freshness and scope rather
+That is a useful warning for Xingular Workspace: advertise freshness and scope rather
 than implying live, complete access. A local-first desktop app can be more
 responsive for selected local files, but it still has to explain cloud
 permissions, indexing delay, and unavailable content.
@@ -746,7 +746,7 @@ The Finder integration should begin with user-selected files and folders:
 
 * the user selects a folder to add as a resource scope;
 
-* Xingularity records a device-specific locator;
+* Xingular Workspace records a device-specific locator;
 
 * the app indexes only allowed metadata and configured file types;
 
@@ -787,7 +787,7 @@ performance, disk usage, and AI exposure.
 
 #### Make movement and deletion recoverable
 
-Finder is allowed to change outside Xingularity. A file may be renamed, moved,
+Finder is allowed to change outside Xingular Workspace. A file may be renamed, moved,
 deleted, placed online-only, or become inaccessible. The app should:
 
 * detect that the old locator no longer resolves;
@@ -800,9 +800,9 @@ deleted, placed online-only, or become inaccessible. The app should:
 
 * never silently substitute a different file with a similar name.
 
-### Xingularity notes and structured work
+### Xingular Workspace notes and structured work
 
-Xingularity should remain the canonical source for:
+Xingular Workspace should remain the canonical source for:
 
 * Markdown notes;
 
@@ -849,7 +849,7 @@ Offer three understandable modes:
 1. **Everything I can access:** merged local, structured, Drive, and selected
    file-system results.
 2. **This project:** results constrained to the current project’s relations.
-3. **Source-specific:** only Xingularity, Google Drive, Finder, or web.
+3. **Source-specific:** only Xingular Workspace, Google Drive, Finder, or web.
 
 For AI-assisted retrieval, return citations to resource IDs and source URLs,
 display the observed timestamp, and indicate when the answer used a stale
@@ -860,7 +860,7 @@ was offline or its content was not indexed.
 
 The refresh model should be different by provider:
 
-* Xingularity vault: local watcher and existing index updates;
+* Xingular Workspace vault: local watcher and existing index updates;
 
 * local files: selected-root watcher plus periodic reconciliation;
 
@@ -1031,7 +1031,7 @@ integration setup.
 
 Consider only after read-only flows are reliable:
 
-* create a Google Doc from a Xingularity note;
+* create a Google Doc from a Xingular Workspace note;
 
 * append an approved status block to a selected Google Doc;
 
@@ -1048,7 +1048,7 @@ ETag handling where available, and an undo or recovery story. Rich two-way
 sync between Markdown, Docs, and Sheets should remain a separate decision; it
 is substantially riskier than linking and explicit publishing.
 
-## How this fits the existing Xingularity foundation
+## How this fits the existing Xingular Workspace foundation
 
 The proposal extends current directions instead of replacing them:
 
@@ -1100,7 +1100,7 @@ project’s resources useful, source-aware, and searchable.
 | Cloud freshness is misunderstood      | Users treat stale excerpts as current truth                     | Show last observed/source modified timestamps and connector health                                     |
 | A unified UI becomes clutter          | The product turns into another maintenance project              | Keep defaults small; project-scope views; progressive disclosure; measure repeated use                 |
 | File operations cause damage          | Rename, move, or delete can affect external workflows           | Read-only first; explicit permissions; preview, confirmation, undo/trash, and audit trail              |
-| Connector ecosystem becomes a silo    | Relationships are lost if Xingularity disappears                | Export resource references and relations; keep source URLs/IDs human-readable where possible           |
+| Connector ecosystem becomes a silo    | Relationships are lost if Xingular Workspace disappears                | Export resource references and relations; keep source URLs/IDs human-readable where possible           |
 | AI creates false commitments          | Users stop trusting capture and project status                  | Propose, cite, preview, confirm; never silently publish tasks or decisions                             |
 
 ## Success measures
@@ -1152,7 +1152,7 @@ The first valuable slice is:
 
 1. typed resource references and relations;
 2. a resource-aware project context view;
-3. universal search over Xingularity plus selected local resources;
+3. universal search over Xingular Workspace plus selected local resources;
 4. source-preserving capture;
 5. read-only Google Drive discovery as the next connector.
 

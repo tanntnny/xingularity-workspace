@@ -1,5 +1,5 @@
 appId: com.xingularity.app
-productName: Xingularity
+productName: Xingular Workspace
 directories:
   buildResources: build
 afterSign: scripts/after-sign.cjs
@@ -12,8 +12,12 @@ files:
   - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
 asarUnpack:
   - resources/**
+  - bin/x-workspace
+  - bin/xingular-workspace
+  - out/cli/**
+  - node_modules/zod/**
 win:
-  executableName: xingularity
+  executableName: xingular-workspace
   icon: assets/workspace_letter.png
 nsis:
   artifactName: ${name}-${version}-setup.${ext}

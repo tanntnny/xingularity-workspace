@@ -51,7 +51,7 @@ async function createFixtureVault(
   return rootPath
 }
 
-test('opens an Excalidraw file with a visible canvas', async () => {
+test('uses a contrasting duotone pencil and opens an Excalidraw file with a visible canvas', async () => {
   const vaultRoot = await createFixtureVault()
   const userDataPath = await fs.mkdtemp(path.join(os.tmpdir(), 'xingularity-excalidraw-e2e-user-'))
   await fs.writeFile(
@@ -73,6 +73,80 @@ test('opens an Excalidraw file with a visible canvas', async () => {
 
     const drawingRow = page.getByTestId('note-tree-row:debug.excalidraw')
     await expect(drawingRow).toBeVisible({ timeout: 20_000 })
+
+    const drawingIcon = drawingRow.locator('svg.icon-tabler-excalidraw-file')
+    const pencilContrast = await drawingIcon.evaluate((svg) => {
+      const pencilBody = svg.querySelector<SVGPathElement>(
+        'path[fill^="url(#excalidraw-file-pencil-gradient-"]'
+      )
+      const pencilTip = svg.querySelector<SVGPathElement>('path[fill="#0891b2"]')
+      const pencilGradientId = pencilBody?.getAttribute('fill')?.match(/^url\(#(.+)\)$/)?.[1]
+      const pencilGradient = pencilGradientId ? document.getElementById(pencilGradientId) : null
+      if (!pencilBody || !pencilTip || !pencilGradient) {
+        throw new Error('Expected the drawing icon to render its duotone pencil')
+      }
+
+      const parseRgb = (color: string): [number, number, number, number] | null => {
+        const channels = color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/)
+        if (!channels) {
+          return null
+        }
+        return [
+          Number(channels[1]),
+          Number(channels[2]),
+          Number(channels[3]),
+          Number(channels[4] ?? 1)
+        ]
+      }
+
+      let backgroundColor = ''
+      let ancestor = svg.parentElement
+      while (ancestor) {
+        const color = window.getComputedStyle(ancestor).backgroundColor
+        if ((parseRgb(color)?.[3] ?? 0) > 0) {
+          backgroundColor = color
+          break
+        }
+        ancestor = ancestor.parentElement
+      }
+      backgroundColor ||= window.getComputedStyle(document.body).backgroundColor
+
+      const pencilColors = [
+        ...Array.from(pencilGradient.querySelectorAll('stop')).map(
+          (stop) => window.getComputedStyle(stop).stopColor
+        ),
+        window.getComputedStyle(pencilTip).fill
+      ]
+
+      const luminance = (color: string): number => {
+        const channels = parseRgb(color)
+        if (!channels) {
+          throw new Error(`Could not read computed color: ${color}`)
+        }
+        const linear = channels.slice(0, 3).map((channel) => {
+          const value = channel / 255
+          return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+        })
+        return linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722
+      }
+
+      const backgroundLuminance = luminance(backgroundColor)
+      const contrastRatios = pencilColors.map((color) => {
+        const pencilLuminance = luminance(color)
+        return (
+          (Math.max(pencilLuminance, backgroundLuminance) + 0.05) /
+          (Math.min(pencilLuminance, backgroundLuminance) + 0.05)
+        )
+      })
+      return { pencilColors, contrastRatios }
+    })
+    expect(pencilContrast.pencilColors).toEqual([
+      'rgb(34, 211, 238)',
+      'rgb(8, 145, 178)',
+      'rgb(8, 145, 178)'
+    ])
+    expect(Math.min(...pencilContrast.contrastRatios)).toBeGreaterThanOrEqual(3)
+
     await drawingRow.click()
 
     const canvas = page.locator('.excalidraw')

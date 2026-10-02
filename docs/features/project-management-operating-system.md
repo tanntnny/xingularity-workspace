@@ -2,7 +2,7 @@
 
 Status: proposed
 
-This document defines a project-management model for Xingularity that connects project context, commitments, decisions, and follow-through without turning the notebook into a duplicate task system.
+This document defines a project-management model for Xingular Workspace that connects project context, commitments, decisions, and follow-through without turning the notebook into a duplicate task system.
 
 Related foundations:
 

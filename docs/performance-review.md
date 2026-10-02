@@ -1,4 +1,4 @@
-# Xingularity Performance Review
+# Xingular Workspace Performance Review
 
 ## Scope and current status
 

@@ -23,7 +23,7 @@ type WorkspaceTab = {
 }
 
 const workspaceTopbarControlClass =
-  '[&_[role=group]]:rounded-[var(--radius-button-pill)] [&_button]:rounded-[var(--radius-button-pill)]'
+  '[&_[role=group]]:rounded-[var(--radius-button-pill)] [&_button]:h-[var(--compact-control-height)] [&_button]:rounded-[var(--radius-button-pill)]'
 
 const workspacePrimaryHeaderControlClass = [
   '[&_button]:border-0',

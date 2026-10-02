@@ -5,7 +5,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { extractNoteTitleFromMarkdown } from '../shared/noteDocument'
 import { splitNoteContent } from '../shared/noteContent'
-import { remarkXingularityMarkdown } from '../shared/markdownDialect'
+import { remarkXingularMarkdown } from '../shared/markdownDialect'
 import { NOTE_PDF_IMAGE_URI_PREFIX, NotePdfExportImage } from '../shared/types'
 
 const IMAGE_MIME_TYPES: Record<string, string> = {
@@ -177,7 +177,7 @@ function renderMarkdown(markdown: string, images: NotePdfExportImage[]): string 
     createElement(
       ReactMarkdown,
       {
-        remarkPlugins: [remarkGfm, remarkXingularityMarkdown],
+        remarkPlugins: [remarkGfm, remarkXingularMarkdown],
         urlTransform: transformFolderPdfUrl,
         components: {
           img: ({ alt, src }) => {

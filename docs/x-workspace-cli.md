@@ -1,7 +1,7 @@
-# X Workspace CLI
+# Xingular Workspace CLI
 
 `x-workspace` is a standalone, JSON-first command interface for the canonical
-Xingularity vault. It is intended for agents and scripts, and works with the
+Xingular Workspace vault. It is intended for agents and scripts, and works with the
 Electron app open or closed.
 
 ## Installation
@@ -123,7 +123,7 @@ Stdout contains one JSON envelope:
   "exitCode": 3,
   "error": {
     "code": "vault-unbound",
-    "message": "No X Workspace vault is bound. Run vault set or vault init first."
+    "message": "No Xingular Workspace vault is bound. Run vault set or vault init first."
   }
 }
 ```
@@ -148,3 +148,7 @@ explicitly with `vault repair-lock --confirm` after checking its owner metadata.
 The Electron app’s existing watcher and reconciliation path consumes CLI file
 changes as external changes, refreshes affected projections, and surfaces
 conflicts for open dirty notes.
+
+## Persistent MCP mode
+
+`x-workspace mcp [--allow-writes] [--expected-vault-id <id>]` serves the same bound workspace through MCP stdio. It is a persistent protocol process, unlike the one-shot JSON commands above. See [Xingular Workspace MCP](x-workspace-mcp.md) for tool coverage, binding UI, approval responsibility, identity pinning, and packaged launcher paths.

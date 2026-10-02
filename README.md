@@ -1,6 +1,6 @@
-# Xingularity
+# Xingular Workspace
 
-Xingularity is a local-first Electron desktop workspace for notebooks, projects, calendar planning, weekly reviews, automation schedules, and agent-assisted workflows.
+Xingular Workspace is a local-first Electron desktop workspace for notebooks, projects, calendar planning, weekly reviews, automation schedules, and agent-assisted workflows.
 
 The app keeps user-facing workspace data inside a user-selected vault on disk. The vault is organized around page domains such as notebooks, projects, calendar, weekly plan, schedules, and agent history, while internal metadata and indexes stay under `.xingularity/`.
 
@@ -36,7 +36,7 @@ Most pages use a shared three-column shell:
 
 ### Vault-backed content
 
-When a vault is created or opened, Xingularity ensures this structure exists:
+When a vault is created or opened, Xingular Workspace ensures this structure exists:
 
 ```text
 <vault-root>/
@@ -206,12 +206,12 @@ npm run xingularity -- vault search --root /path/to/vault --query "launch review
 - `npm run build:win`
 - `npm run build:linux`
 
-The macOS build uses [`scripts/after-sign.cjs`](/Users/tanny/Documents/Projects/Beacon/Xingularity/scripts/after-sign.cjs) and [`build/entitlements.mac.plist`](/Users/tanny/Documents/Projects/Beacon/Xingularity/build/entitlements.mac.plist) for bundle signing behavior.
+The macOS build uses [`scripts/after-sign.cjs`](/Users/tanny/Documents/Projects/Beacon/Xingular Workspace/scripts/after-sign.cjs) and [`build/entitlements.mac.plist`](/Users/tanny/Documents/Projects/Beacon/Xingular Workspace/build/entitlements.mac.plist) for bundle signing behavior.
 
 ## Additional Docs
 
-- [`docs/app-features.md`](/Users/tanny/Documents/Projects/Beacon/Xingularity/docs/app-features.md): user-facing feature summary
-- [`docs/app-pages-and-data.md`](/Users/tanny/Documents/Projects/Beacon/Xingularity/docs/app-pages-and-data.md): page and data model reference
-- [`docs/xingularity-user-guidance.md`](/Users/tanny/Documents/Projects/Beacon/Xingularity/docs/xingularity-user-guidance.md): workflow-oriented usage guide
-- [`docs/design-notes.md`](/Users/tanny/Documents/Projects/Beacon/Xingularity/docs/design-notes.md): implementation rationale, mainly for the vault and indexing layer
-- [`docs/xingularity-cli.md`](docs/xingularity-cli.md): CLI commands, context boundaries, and machine-readable output
+- [`docs/app-features.md`](/Users/tanny/Documents/Projects/Beacon/Xingular Workspace/docs/app-features.md): user-facing feature summary
+- [`docs/app-pages-and-data.md`](/Users/tanny/Documents/Projects/Beacon/Xingular Workspace/docs/app-pages-and-data.md): page and data model reference
+- [`docs/xingularity-user-guidance.md`](/Users/tanny/Documents/Projects/Beacon/Xingular Workspace/docs/xingularity-user-guidance.md): workflow-oriented usage guide
+- [`docs/design-notes.md`](/Users/tanny/Documents/Projects/Beacon/Xingular Workspace/docs/design-notes.md): implementation rationale, mainly for the vault and indexing layer
+- [`docs/xingular-cli.md`](docs/xingular-cli.md): CLI commands, context boundaries, and machine-readable output

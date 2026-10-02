@@ -6,7 +6,7 @@ Design and implement the **Subscriptions** page as the first page inside the new
 
 This page should:
 
-- fit naturally inside the existing Xingularity app shell
+- fit naturally inside the existing Xingular Workspace app shell
 - respect the persistent **left global sidebar**
 - prioritize a **treemap** as the main visual for recurring spend
 - support fast review, renewal awareness, and cancellation decisions
@@ -911,7 +911,7 @@ Later, add Finance section tabs/subnav without redesigning the page.
 
 ## 25) Final recommendation
 
-For Xingularity, the strongest v1 is:
+For Xingular Workspace, the strongest v1 is:
 
 - **one clean subscription management page**
 - **treemap as hero**

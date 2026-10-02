@@ -1,4 +1,4 @@
-# Xingularity Repository Context
+# Xingular Workspace Repository Context
 
 This document is the fast orientation map for repository work. Read it at the
 start of every task, then inspect the targeted source files, tests, and deeper
@@ -7,7 +7,7 @@ replacement for verifying behavior against code.
 
 ## Product and runtime
 
-Xingularity is a local-first Electron desktop workspace for notebooks,
+Xingular Workspace is a local-first Electron desktop workspace for notebooks,
 projects, calendar planning, weekly reviews, schedules, and agent-assisted
 workflows. User-facing workspace content lives in a user-selected local vault.
 The application uses Electron process isolation and exposes renderer
@@ -66,7 +66,7 @@ The primary context commands are:
     npm run xingularity -- vault context --root /path/to/vault --pretty
     npm run x-workspace -- context --pretty
 
-Read [xingularity-cli.md](xingularity-cli.md) and
+Read [xingular-cli.md](xingular-cli.md) and
 [x-workspace-cli.md](x-workspace-cli.md) before changing CLI output, context
 redaction, validation, exit codes, vault binding, or the shared x-workspace
 guidance. The new CLI uses the shared headless workspace service and preview /
@@ -79,15 +79,14 @@ main/preload contract.
 
 App-owned renderer primitives live in src/renderer/src/components/ui.
 Workspace shell and page composition helpers live in
-src/renderer/src/components/workspace. The reusable package is
-packages/workspace-template.
+src/renderer/src/components/workspace. The renderer is the source of truth for
+the app's shared UI; theme tokens and shell styles live in
+src/renderer/src/assets/main.css.
 
 Before changing shared UI, read [design-system/overview.md](design-system/overview.md)
 and [ai/ui.yaml](ai/ui.yaml). Use existing primitives and workspace compositions
 before adding page-local controls. When shared shell, tokens, or primitives
-change, verify the renderer/package parity with:
-
-    npm --workspace @xingularity/workspace-template run verify:renderer-sync
+change, run the relevant renderer checks and npm run verify:icons for icon changes.
 
 ## Common commands
 
@@ -115,7 +114,7 @@ repository.
 - [app-pages-and-data.md](app-pages-and-data.md): page responsibilities and data
   models
 - [design-notes.md](design-notes.md): vault and indexing rationale
-- [xingularity-cli.md](xingularity-cli.md): CLI contracts and context boundaries
+- [xingular-cli.md](xingular-cli.md): CLI contracts and context boundaries
 - [design-system/overview.md](design-system/overview.md): renderer primitives
   and reusable workspace layer
 - [features/editor-interaction-behavior.md](features/editor-interaction-behavior.md):
@@ -154,3 +153,7 @@ Update this document when any of the following changes:
 
 Keep transient branch status, work-in-progress findings, and exhaustive file
 inventories out of this document.
+
+## MCP integration
+
+`src/mcp/server.ts` exposes the bound vault through persistent stdio (`x-workspace mcp`); `src/main/workspacePlans.ts` shares preview/apply handling with the JSON CLI. Settings → Agent → MCP explicitly binds the current vault and supplies a read-only config through typed preload IPC. MCP works with Electron closed and never follows app vault switches implicitly. Packaged launchers and CLI output are unpacked for external Node clients. See [MCP contract and setup](x-workspace-mcp.md).

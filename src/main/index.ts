@@ -1,5 +1,7 @@
-import { app, BrowserWindow, protocol, systemPreferences } from 'electron'
+import './branding'
+import { app, BrowserWindow, Menu, protocol, systemPreferences } from 'electron'
 import { electronApp, optimizer } from '@electron-toolkit/utils'
+import { registerWorkspaceMcpIpc } from './workspaceMcpIpc'
 import { registerIpcHandlers } from './ipc'
 import { registerScheduleIpcHandlers } from './scheduleIpc'
 import { VaultRuntime } from './runtime'
@@ -77,6 +79,16 @@ process.on('unhandledRejection', (reason) => {
 
 // Register custom protocol to serve vault files
 app.whenReady().then(() => {
+  Menu.setApplicationMenu(
+    Menu.buildFromTemplate([
+      ...(process.platform === 'darwin' ? [{ role: 'appMenu' as const }] : []),
+      { role: 'fileMenu' },
+      { role: 'editMenu' },
+      { role: 'viewMenu' },
+      { role: 'windowMenu' }
+    ])
+  )
+
   if (process.platform === 'darwin') {
     systemPreferences.setUserDefault('ApplePressAndHoldEnabled', 'boolean', false)
   }
@@ -94,6 +106,7 @@ app.whenReady().then(() => {
   })
 
   registerIpcHandlers(runtime)
+  registerWorkspaceMcpIpc(runtime)
   registerScheduleIpcHandlers(scheduleService)
   registerWeeklyPlanIpcHandlers(weeklyPlanService)
   registerSubscriptionsIpcHandlers(subscriptionsService)
