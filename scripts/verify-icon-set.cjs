@@ -1,17 +1,15 @@
 /* eslint-disable @typescript-eslint/explicit-function-return-type, @typescript-eslint/no-require-imports */
 
+// Icons are Lucide and reach the app only through the shared registry in Xingular UI.
 const fs = require('node:fs')
 const path = require('node:path')
 
 const rootDir = path.resolve(__dirname, '..')
 const sourceRoots = [path.join(rootDir, 'src'), path.join(rootDir, 'tests')]
-const registryFiles = new Set([
-  path.resolve(rootDir, '..', 'Xingular UI', 'src', 'ui', 'icons.tsx')
-])
-const directTablerImportAllowlist = new Set([
-  path.join(rootDir, 'src', 'renderer', 'src', 'lib', 'projectIconCatalog.ts'),
-  path.join(rootDir, 'src', 'renderer', 'src', 'components', 'ui', 'project-icon.tsx')
-])
+const forbiddenImports = [
+  { pattern: /from\s+['"]lucide-react['"]/, message: 'imports lucide-react directly' },
+  { pattern: /@tabler\/icons/, message: 'references Tabler icons' }
+]
 
 const violations = []
 
@@ -28,18 +26,10 @@ function visit(directory) {
     }
 
     const source = fs.readFileSync(filePath, 'utf8')
-    if (source.includes('lucide-react')) {
-      violations.push(`${path.relative(rootDir, filePath)} still references lucide-react`)
-    }
-
-    if (
-      !registryFiles.has(filePath) &&
-      !directTablerImportAllowlist.has(filePath) &&
-      source.includes("from '@tabler/icons-react'")
-    ) {
-      violations.push(
-        `${path.relative(rootDir, filePath)} imports Tabler icons outside the registry`
-      )
+    for (const { pattern, message } of forbiddenImports) {
+      if (pattern.test(source)) {
+        violations.push(`${path.relative(rootDir, filePath)} ${message}`)
+      }
     }
   }
 }
@@ -49,11 +39,11 @@ for (const sourceRoot of sourceRoots) {
 }
 
 if (violations.length > 0) {
-  console.error('Icon-set verification failed:')
+  console.error('Icon-set verification failed (import icons from @xingular/ui):')
   for (const violation of violations) {
     console.error(`- ${violation}`)
   }
   process.exit(1)
 }
 
-console.log('All app icons use the shared Tabler icon registry.')
+console.log('All app icons use the shared Lucide icon registry.')

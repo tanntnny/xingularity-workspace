@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type ReactElement } from 'react'
-import type { ProjectIconStyle, ProjectIconVariant } from '../../../shared/types'
+import type { ProjectIconStyle } from '../../../shared/types'
 import { PROJECT_ICON_COLORS } from '../../../shared/projectIcons'
 import { cn } from '@xingular/ui/lib/utils'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator, Popover, PopoverContent, PopoverTrigger, ToggleGroup, ToggleGroupItem } from '@xingular/ui'
@@ -7,10 +7,6 @@ import { NoteShapeIcon } from './NoteShapeIcon'
 import { PROJECT_ICON_PICKER_RESULT_LIMIT, searchProjectIcons } from '../lib/projectIconCatalog'
 import { ProjectIconSvg } from './ui/project-icon'
 import { TooltipButton } from '@xingular/ui/ui/tooltip'
-
-function getIconVariantLabel(variant: ProjectIconVariant): string {
-  return variant === 'filled' ? 'Filled' : 'Outline'
-}
 
 export interface ProjectIconPickerProps {
   icon: ProjectIconStyle
@@ -31,23 +27,20 @@ export function ProjectIconPicker({
   const [query, setQuery] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
   const searchResult = useMemo(
-    () => searchProjectIcons(query, { glyph: icon.glyph, variant: icon.variant }),
-    [icon.glyph, icon.variant, query]
+    () => searchProjectIcons(query, { glyph: icon.glyph }),
+    [icon.glyph, query]
   )
   const trimmedQuery = query.trim()
 
-  const handleIconChange = (
-    glyph: ProjectIconStyle['glyph'],
-    variant: ProjectIconVariant
-  ): void => {
+  const handleIconChange = (glyph: ProjectIconStyle['glyph']): void => {
     if (!glyph) return
 
     onChange({
       ...icon,
-      set: 'tabler',
+      set: 'lucide',
       glyph,
       shape: undefined,
-      variant
+      variant: 'outlined'
     })
   }
 
@@ -143,18 +136,16 @@ export function ProjectIconPicker({
               >
                 <div className="grid grid-cols-6 gap-1 p-2">
                   {searchResult.entries.map((entry) => {
-                    const variantLabel = getIconVariantLabel(entry.variant)
-                    const isCurrent = entry.glyph === icon.glyph && entry.variant === icon.variant
+                    const isCurrent = entry.glyph === icon.glyph
 
                     return (
                       <CommandItem
-                        key={`${entry.glyph}:${entry.variant}`}
-                        value={`${entry.label} ${entry.glyph} ${entry.variant}`}
-                        onSelect={() => handleIconChange(entry.glyph, entry.variant)}
-                        aria-label={`${entry.label}, ${variantLabel}${isCurrent ? ', selected' : ''}`}
-                        title={`${entry.label} · ${variantLabel}`}
-                        data-testid={`${iconOptionTestIdPrefix}:${entry.glyph}:${entry.variant}`}
-                        data-icon-variant={entry.variant}
+                        key={entry.glyph}
+                        value={`${entry.label} ${entry.glyph}`}
+                        onSelect={() => handleIconChange(entry.glyph)}
+                        aria-label={`${entry.label}${isCurrent ? ', selected' : ''}`}
+                        title={entry.label}
+                        data-testid={`${iconOptionTestIdPrefix}:${entry.glyph}`}
                         data-current={isCurrent}
                         className={cn(
                           'flex size-10 cursor-pointer items-center justify-center rounded-md p-0 [&_svg]:size-5',
@@ -162,9 +153,8 @@ export function ProjectIconPicker({
                         )}
                       >
                         <ProjectIconSvg
-                          iconNode={entry.iconNode}
+                          icon={entry.icon}
                           glyph={entry.glyph}
-                          variant={entry.variant}
                           size={20}
                           aria-hidden="true"
                         />

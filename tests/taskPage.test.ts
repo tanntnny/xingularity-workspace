@@ -26,7 +26,7 @@ const project = {
   state: 'active' as const,
   updatedAt: '2026-08-12T00:00:00.000Z',
   icon: {
-    set: 'tabler' as const,
+    set: 'lucide' as const,
     glyph: 'rocket',
     variant: 'filled' as const,
     color: '#0ea5e9'

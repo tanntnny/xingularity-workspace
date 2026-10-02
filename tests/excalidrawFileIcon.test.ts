@@ -8,7 +8,7 @@ describe('ExcalidrawFileIcon', () => {
   it('renders the supplied artwork with the note-style grey palette', () => {
     const markup = renderToStaticMarkup(createElement(ExcalidrawFileIcon, { size: 36 }))
 
-    expect(markup).toContain('class="tabler-icon icon-tabler-excalidraw-file"')
+    expect(markup).toContain('class="xingular-icon xingular-icon-excalidraw-file"')
     expect(markup).toContain('viewBox="0 0 36 36"')
     expect(markup).toContain('stop-color="#f8f8f8"')
     expect(markup).toContain('stop-color="#ababab"')

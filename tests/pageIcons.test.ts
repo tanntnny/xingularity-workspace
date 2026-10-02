@@ -5,18 +5,18 @@ import type { AppPage } from '../src/renderer/src/navigation'
 import { APP_PAGE_ICONS, VaultIcon } from '../src/renderer/src/lib/pageIcons'
 
 const expectedIconClasses: Record<AppPage, string> = {
-  stickyNote: 'sticky-note-page',
-  knowledge: 'chart-dots-3',
-  notes: 'files',
-  projects: 'box',
-  tasks: 'list-check-filled',
-  resources: 'table',
-  subscriptions: 'brand-mastercard',
-  calendar: 'calendar-event',
-  schedules: 'bolt',
-  schedulingGuide: 'book-filled',
-  designAudit: 'shield-filled',
-  settings: 'settings-filled'
+  stickyNote: 'xingular-icon-sticky-note-page',
+  knowledge: 'lucide-chart-network',
+  notes: 'lucide-files',
+  projects: 'lucide-box',
+  tasks: 'lucide-list-todo',
+  resources: 'lucide-table',
+  subscriptions: 'xingular-brand-mastercard',
+  calendar: 'lucide-calendar-days',
+  schedules: 'lucide-zap',
+  schedulingGuide: 'lucide-book-open',
+  designAudit: 'lucide-shield',
+  settings: 'lucide-settings-2'
 }
 
 describe('shared page icon map', () => {
@@ -27,13 +27,13 @@ describe('shared page icon map', () => {
       const Icon = APP_PAGE_ICONS[page]
       const markup = renderToStaticMarkup(createElement(Icon, { 'aria-hidden': true }))
 
-      expect(markup, page).toContain(`tabler-icon-${className}`)
+      expect(markup, page).toContain(className)
     }
   })
 
   it('uses the project box icon for vault controls', () => {
     const markup = renderToStaticMarkup(createElement(VaultIcon, { 'aria-hidden': true }))
 
-    expect(markup).toContain('tabler-icon-box')
+    expect(markup).toContain('lucide-box')
   })
 })

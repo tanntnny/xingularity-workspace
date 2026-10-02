@@ -23,9 +23,7 @@ describe('task tag UI', () => {
     const markup = renderToStaticMarkup(createElement(TagChip, { tag: 'course-test-longer' }))
 
     expect(markup).toContain('stroke-width="2"')
-    expect(markup).toContain(
-      'd="M3 6v5.172a2 2 0 0 0 .586 1.414l7.71 7.71a2.41 2.41 0 0 0 3.408 0l5.592 -5.592a2.41 2.41 0 0 0 0 -3.408l-7.71 -7.71a2 2 0 0 0 -1.414 -.586h-5.172a3 3 0 0 0 -3 3"'
-    )
+    expect(markup).toContain('lucide-tag')
     expect(markup).toContain('course-test-longer')
     expect(markup).toContain('workspace-text-fade')
     expect(markup).toContain('rounded-[var(--radius-control)]')
@@ -63,9 +61,7 @@ describe('task tag UI', () => {
     expect(markup).toContain('bg-surface-subtle')
     expect(markup).toContain('hover:bg-surface-subtle-hover')
     expect(markup).toContain('focus-visible:bg-surface-subtle-hover')
-    expect(markup).toContain(
-      'd="M3 6v5.172a2 2 0 0 0 .586 1.414l7.71 7.71a2.41 2.41 0 0 0 3.408 0l5.592 -5.592a2.41 2.41 0 0 0 0 -3.408l-7.71 -7.71a2 2 0 0 0 -1.414 -.586h-5.172a3 3 0 0 0 -3 3"'
-    )
+    expect(markup).toContain('lucide-tag')
     expect(markup).not.toContain('release')
     expect(markup).not.toContain('project:alpha')
     expect(markup).not.toContain('aria-label="Add tag"')
@@ -141,7 +137,7 @@ describe('task tag UI', () => {
         project: {
           name: 'Launch project',
           icon: {
-            set: 'tabler',
+            set: 'lucide',
             glyph: 'rocket',
             variant: 'filled',
             color: '#0ea5e9'

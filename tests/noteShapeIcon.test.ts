@@ -5,9 +5,9 @@ import { describe, expect, it } from 'vitest'
 import { NoteShapeIcon } from '../src/renderer/src/components/NoteShapeIcon'
 
 const icon = {
-  set: 'tabler' as const,
+  set: 'lucide' as const,
   glyph: 'rocket',
-  variant: 'filled' as const,
+  variant: 'outlined' as const,
   color: '#38bdf8'
 }
 
@@ -31,15 +31,18 @@ describe('NoteShapeIcon', () => {
     expect(markup).toContain('--project-icon-color:#38bdf8')
   })
 
-  it('renders the selected Tabler icon variant', () => {
-    const filledMarkup = renderToStaticMarkup(createElement(NoteShapeIcon, { icon, size: 18 }))
-    const outlinedMarkup = renderToStaticMarkup(
-      createElement(NoteShapeIcon, {
-        icon: { ...icon, variant: 'outlined' },
-        size: 18
-      })
+  it('renders the Lucide icon named by the glyph', () => {
+    const markup = renderToStaticMarkup(createElement(NoteShapeIcon, { icon, size: 18 }))
+
+    expect(markup).toContain('lucide-rocket')
+    expect(markup).toContain('project-icon-rocket')
+  })
+
+  it('renders the default icon for a glyph Lucide does not have', () => {
+    const markup = renderToStaticMarkup(
+      createElement(NoteShapeIcon, { icon: { ...icon, glyph: '3d-cube-sphere' }, size: 18 })
     )
 
-    expect(outlinedMarkup).not.toBe(filledMarkup)
+    expect(markup).toContain('lucide-briefcase')
   })
 })

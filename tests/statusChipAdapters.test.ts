@@ -43,7 +43,7 @@ describe('semantic chip adapters', () => {
     expect(markup).toContain('hover:bg-muted')
     expect(markup).toContain('aria-label="Search tag release"')
     expect(markup).toContain('aria-label="Remove tag release"')
-    expect(markup).toContain('tabler-icon-x-filled')
+    expect(markup).toContain('lucide-x')
     expect(markup).not.toContain('>x</button>')
     expect(markup).not.toContain('border-')
     expect(markup).not.toContain('bg-secondary')

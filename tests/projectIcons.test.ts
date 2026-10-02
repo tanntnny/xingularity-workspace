@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
-  coerceFilledTablerProjectIcon,
   createRandomProjectIcon,
   normalizeProjectIcon,
-  PROJECT_ICON_COLORS
+  PROJECT_ICON_COLORS,
+  toLucideGlyph
 } from '../src/shared/projectIcons'
 
 describe('project icon helpers', () => {
@@ -11,8 +11,8 @@ describe('project icon helpers', () => {
     const first = createRandomProjectIcon('project-seed')
     const second = createRandomProjectIcon('project-seed')
     expect(first).toEqual(second)
-    expect(first.set).toBe('tabler')
-    expect(first.variant).toBe('filled')
+    expect(first.set).toBe('lucide')
+    expect(first.variant).toBe('outlined')
     expect(PROJECT_ICON_COLORS).toContain(first.color)
   })
 
@@ -33,34 +33,15 @@ describe('project icon helpers', () => {
         'alpha'
       )
     ).toEqual({
-      set: 'tabler',
+      set: 'lucide',
       glyph: 'folder-kanban',
       shape: undefined,
-      variant: 'filled',
+      variant: 'outlined',
       color: '#38bdf8'
     })
   })
 
-  it('coerces legacy project icons into filled Tabler icons for the picker', () => {
-    expect(
-      coerceFilledTablerProjectIcon(
-        {
-          shape: 'diamond',
-          variant: 'outlined',
-          color: '#38bdf8'
-        },
-        'alpha'
-      )
-    ).toEqual({
-      set: 'tabler',
-      glyph: 'folder-kanban',
-      shape: undefined,
-      variant: 'filled',
-      color: '#38bdf8'
-    })
-  })
-
-  it('normalizes legacy Lucide glyphs into canonical Tabler records', () => {
+  it('keeps Lucide glyphs as they are', () => {
     expect(
       normalizeProjectIcon(
         {
@@ -72,52 +53,42 @@ describe('project icon helpers', () => {
         'beta'
       )
     ).toEqual({
-      set: 'tabler',
+      set: 'lucide',
       glyph: 'sparkles',
       shape: undefined,
-      variant: 'filled',
+      variant: 'outlined',
       color: '#60a5fa'
     })
   })
 
-  it('preserves arbitrary filled Tabler glyph slugs', () => {
+  it('keeps a saved Tabler glyph whose name is the same in Lucide', () => {
     expect(
       normalizeProjectIcon(
-        {
-          set: 'tabler',
-          glyph: '3d-cube-sphere',
-          variant: 'filled',
-          color: '#38bdf8'
-        },
+        { set: 'tabler', glyph: 'rocket', variant: 'filled', color: '#38bdf8' },
         'gamma'
       )
     ).toEqual({
-      set: 'tabler',
-      glyph: '3d-cube-sphere',
-      shape: undefined,
-      variant: 'filled',
-      color: '#38bdf8'
-    })
-  })
-
-  it('preserves outlined Tabler icon variants', () => {
-    expect(
-      normalizeProjectIcon(
-        {
-          set: 'tabler',
-          glyph: 'access-point',
-          variant: 'outlined',
-          color: '#38bdf8'
-        },
-        'outlined-project'
-      )
-    ).toEqual({
-      set: 'tabler',
-      glyph: 'access-point',
+      set: 'lucide',
+      glyph: 'rocket',
       shape: undefined,
       variant: 'outlined',
       color: '#38bdf8'
     })
+  })
+
+  it('maps saved Tabler glyphs with different Lucide names', () => {
+    expect(
+      normalizeProjectIcon(
+        { set: 'tabler', glyph: 'device-desktop', variant: 'outlined', color: '#38bdf8' },
+        'delta'
+      ).glyph
+    ).toBe('monitor')
+    expect(toLucideGlyph('bulb-filled')).toBe('lightbulb')
+    expect(toLucideGlyph('heart-filled')).toBe('heart')
+  })
+
+  it('passes through a Tabler glyph with no known Lucide name', () => {
+    expect(toLucideGlyph('3d-cube-sphere')).toBe('3d-cube-sphere')
   })
 
   it('remaps low-contrast project colors deterministically', () => {

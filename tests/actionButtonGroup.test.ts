@@ -80,8 +80,8 @@ describe('ActionButtonGroup', () => {
   it('uses the outline maximize icon for full-page actions', () => {
     const markup = renderToStaticMarkup(createElement(Maximize, { 'aria-hidden': true }))
 
-    expect(markup).toContain('tabler-icon-maximize')
-    expect(markup).toContain('d="M4 8v-2a2 2 0 0 1 2 -2h2"')
+    expect(markup).toContain('lucide-maximize')
+    expect(markup).toContain('fill="none"')
   })
 
   it('renders a compact, labelled group for segmented toolbar actions', () => {

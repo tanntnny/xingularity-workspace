@@ -9,7 +9,7 @@ describe('WorkspaceIdentityEditor', () => {
     const markup = renderToStaticMarkup(
       createElement(WorkspaceIdentityEditor, {
         name: 'Launch planning',
-        icon: { set: 'tabler', glyph: 'list-check', variant: 'filled', color: '#38bdf8' },
+        icon: { set: 'lucide', glyph: 'list-check', variant: 'filled', color: '#38bdf8' },
         onNameChange: () => undefined,
         onNameCommit: () => undefined,
         onIconChange: () => undefined,

@@ -87,22 +87,22 @@ describe('milestone status chip metadata', () => {
       mutedTrigger: true
     })
     expect(renderOptionIcon(options, '__none__')).toContain(
-      'tabler-icon-diamonds shrink-0 text-milestone-unreached'
+      'lucide-diamond shrink-0 text-milestone-unreached'
     )
 
     expect(options[1]?.iconColorToken).toBe('var(--milestone-complete-icon)')
     expect(renderOptionIcon(options, 'milestone-complete')).toContain(
-      'tabler-icon-diamonds-filled shrink-0 text-milestone-complete'
+      'lucide-diamond shrink-0 text-milestone-complete'
     )
 
     expect(options[2]?.iconColorToken).toBe('var(--milestone-current-icon)')
     expect(renderOptionIcon(options, 'milestone-current')).toContain(
-      'tabler-icon-diamonds shrink-0 text-milestone-current'
+      'lucide-diamond shrink-0 text-milestone-current'
     )
 
     expect(options[3]?.iconColorToken).toBe('var(--milestone-unreached-icon)')
     expect(renderOptionIcon(options, 'milestone-unreached')).toContain(
-      'tabler-icon-diamonds shrink-0 text-milestone-unreached'
+      'lucide-diamond shrink-0 text-milestone-unreached'
     )
   })
 })

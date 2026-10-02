@@ -7,7 +7,7 @@ describe('FileText icon', () => {
   it('renders the shared higher-contrast grey gradient Markdown file artwork', () => {
     const markup = renderToStaticMarkup(createElement(FileText, { size: 30 }))
 
-    expect(markup).toContain('class="tabler-icon icon-tabler-markdown-file"')
+    expect(markup).toContain('class="xingular-icon xingular-icon-markdown-file"')
     expect(markup).toContain('viewBox="0 0 30 30"')
     expect(markup).toContain('<linearGradient')
     expect(markup).toContain('stop-color="#f8f8f8"')

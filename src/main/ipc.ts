@@ -473,7 +473,7 @@ const projectIconSchema = z.object({
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/)
 })
 const workspaceViewIconSchema = projectIconSchema.extend({
-  set: z.literal('tabler').optional(),
+  set: z.literal('lucide').optional(),
   variant: z.enum(['filled', 'outlined'])
 })
 

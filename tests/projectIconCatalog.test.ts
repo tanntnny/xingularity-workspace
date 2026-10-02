@@ -6,39 +6,45 @@ import {
   getProjectIconCatalogEntry,
   searchProjectIcons
 } from '../src/renderer/src/lib/projectIconCatalog'
+import { PROJECT_ICON_SYMBOLS } from '../src/shared/projectIcons'
 
 describe('project icon catalog', () => {
-  it('loads the full outline and filled catalog as SVG nodes', () => {
-    expect(PROJECT_ICON_CATALOG.length).toBeGreaterThan(6000)
+  it('loads the full Lucide catalog', () => {
+    expect(PROJECT_ICON_CATALOG.length).toBeGreaterThan(1500)
 
-    const outlinedRocket = getProjectIconCatalogEntry('rocket', 'outlined')
-    const filledRocket = getProjectIconCatalogEntry('rocket', 'filled')
+    const rocket = getProjectIconCatalogEntry('rocket')
 
-    expect(outlinedRocket.iconNode.length).toBeGreaterThan(0)
-    expect(filledRocket.iconNode.length).toBeGreaterThan(0)
-    expect(outlinedRocket.variant).toBe('outlined')
-    expect(filledRocket.variant).toBe('filled')
-    expect(outlinedRocket.iconNode).not.toBe(filledRocket.iconNode)
+    expect(rocket.glyph).toBe('rocket')
+    expect(rocket.label).toBe('Rocket')
+    expect(rocket.icon).toBeDefined()
+  })
+
+  it('keeps every canonical project icon available', () => {
+    for (const glyph of PROJECT_ICON_SYMBOLS) {
+      expect(getProjectIconCatalogEntry(glyph).glyph).toBe(glyph)
+    }
+  })
+
+  it('shows the default project icon for a glyph Lucide does not have', () => {
+    const entry = getProjectIconCatalogEntry('3d-cube-sphere')
+
+    expect(entry.glyph).toBe(PROJECT_ICON_SYMBOLS[0])
   })
 })
 
 describe('project icon search', () => {
   it('keeps the blank picker bounded and includes the current icon', () => {
-    const result = searchProjectIcons('', { glyph: 'rocket', variant: 'outlined' })
+    const result = searchProjectIcons('', { glyph: 'anchor' })
 
     expect(result.entries.length).toBeLessThanOrEqual(PROJECT_ICON_PICKER_RESULT_LIMIT)
     expect(result.isTruncated).toBe(false)
-    expect(
-      result.entries.some((entry) => entry.glyph === 'rocket' && entry.variant === 'outlined')
-    ).toBe(true)
+    expect(result.entries[0].glyph).toBe('anchor')
   })
 
   it('ranks exact icon names before broader matches', () => {
     const result = searchProjectIcons('rocket')
 
-    expect(result.entries.slice(0, 2).map((entry) => entry.glyph)).toEqual(['rocket', 'rocket'])
-    expect(result.entries.some((entry) => entry.variant === 'filled')).toBe(true)
-    expect(result.entries.some((entry) => entry.variant === 'outlined')).toBe(true)
+    expect(result.entries[0].glyph).toBe('rocket')
     expect(result.entries.some((entry) => entry.glyph === 'briefcase')).toBe(false)
   })
 

@@ -9,8 +9,7 @@ export default defineConfig({
   renderer: {
     resolve: {
       alias: {
-        '@renderer': resolve('src/renderer/src'),
-        '@tabler-icon-data': resolve('node_modules/@tabler/icons')
+        '@renderer': resolve('src/renderer/src')
       }
     },
     plugins: [react(), xingularUi()]

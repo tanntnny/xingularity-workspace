@@ -31,7 +31,7 @@
 
 - Use TypeScript throughout. Follow existing style: 2-space indentation, single quotes, and no semicolons.
 - Prefer React function components and hooks. Components/pages use PascalCase filenames like `SettingsPage.tsx`; utilities use camelCase like `calendarTasks.ts`.
-- For UI work, use the shared primitives and shell from `../Xingular UI` (`@xingular/ui`) before creating custom ones; Workspace-only primitives live in `src/renderer/src/components/ui`. `npm run check:ui` fails the build when feature code bypasses the shared layer.
+- For UI work, follow the Shared UI section below.
 - When adding or adjusting UI, normalize nearby styling details such as color, border treatment, and roundedness to match surrounding components.
 - Keep shared contracts in `src/shared/` and renderer-only helpers in `src/renderer/src/lib/`.
 - Keep comments sparse. Favor descriptive names over explanatory comments.
@@ -69,3 +69,19 @@
 
 - Panel Style: The fronter components always have ligher bg color
 - Consistency: The buttons, selection buttons, action buttons, and toggle group buttons, have to have consistent design like roundedness, height, font-size, border color, etc.
+
+## 3. Shared UI
+
+Workspace's tokens, primitives, icons, and app shell come from `../Xingular UI` (`@xingular/ui`),
+which Xingular Agent uses too. Read [`../AGENTS.md`](../AGENTS.md) and
+[`../Xingular UI/AGENTS.md`](../Xingular%20UI/AGENTS.md) before changing UI.
+
+- Before editing, ask whether the change should apply to Agent as well. If yes, or if it changes
+  how a control, token, icon, or the shell looks or behaves, make it in `../Xingular UI`.
+- `src/renderer/src/components/ui` holds only Workspace-specific primitives (calendar, date
+  picker, task badges, project and notebook icons, column folder picker). Do not add a copy or a
+  variant of a shared primitive there.
+- Icons are Lucide, imported from `@xingular/ui`. Do not import `lucide-react` directly; add a
+  missing icon to the shared registry. Project and note icons are stored as Lucide glyph names.
+- After a shared change, run this repo's checks and Xingular Agent's.
+- `npm run check:ui` and `npm run verify:icons` enforce these rules.

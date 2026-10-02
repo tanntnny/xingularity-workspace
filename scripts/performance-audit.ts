@@ -334,7 +334,7 @@ function createProject(index: number, updatedAt: string): Project {
     tags: ['performance', index % 2 === 0 ? 'active' : 'planning'],
     updatedAt,
     icon: {
-      set: 'tabler',
+      set: 'lucide',
       glyph: 'briefcase',
       variant: 'filled',
       color: '#38bdf8'

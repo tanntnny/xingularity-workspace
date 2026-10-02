@@ -13,6 +13,9 @@ Workspace's design system is the shared [`Xingular UI`](../../../Xingular%20UI/R
 - `src/renderer/src/components/ui` holds only Workspace-specific primitives built from the shared
   ones: calendar, date picker, task priority and type badges, project and notebook icons, and the
   column folder picker.
+- `Xingular UI/src/ui/icons.tsx` is the Lucide icon registry and `brand-icons.tsx` holds product
+  logos. Project and note icons are stored as Lucide glyph names; icons saved earlier under
+  Tabler are mapped on read by `normalizeProjectIcon` in `src/shared/projectIcons.ts`.
 - Behavioral shell and style rules live in [docs/ai/ui.yaml](../ai/ui.yaml).
 
 ## Import Rules

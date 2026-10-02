@@ -16,7 +16,7 @@ export const PROJECT_ICON_SHAPES: ProjectIconShape[] = [
   'hex'
 ]
 
-export const PROJECT_ICON_SETS: ProjectIconSet[] = ['tabler']
+export const PROJECT_ICON_SETS: ProjectIconSet[] = ['lucide']
 export const PROJECT_ICON_SYMBOLS: ProjectIconSymbol[] = [
   'briefcase',
   'folder-kanban',
@@ -35,7 +35,8 @@ export const PROJECT_ICON_SYMBOLS: ProjectIconSymbol[] = [
   'camera',
   'calendar'
 ]
-export const PROJECT_ICON_VARIANTS: ProjectIconVariant[] = ['filled', 'outlined']
+// Lucide has one style. The field stays in stored icons for compatibility.
+export const PROJECT_ICON_VARIANTS: ProjectIconVariant[] = ['outlined']
 
 export const PROJECT_ICON_COLORS: string[] = [
   '#38bdf8',
@@ -65,25 +66,11 @@ export function createRandomProjectIcon(seed: string): ProjectIconStyle {
   const glyph = PROJECT_ICON_SYMBOLS[hash % PROJECT_ICON_SYMBOLS.length]
 
   return {
-    set: 'tabler',
+    set: 'lucide',
     glyph,
     shape: undefined,
-    variant: 'filled',
+    variant: 'outlined',
     color: PROJECT_ICON_COLORS[Math.floor(hash / 13) % PROJECT_ICON_COLORS.length]
-  }
-}
-
-export function coerceFilledTablerProjectIcon(
-  icon: ProjectIconInput | null | undefined,
-  fallbackSeed: string
-): ProjectIconStyle {
-  const normalized = normalizeProjectIcon(icon, fallbackSeed)
-  return {
-    set: 'tabler',
-    glyph: normalized.glyph,
-    shape: undefined,
-    variant: 'filled',
-    color: normalized.color
   }
 }
 
@@ -102,24 +89,62 @@ export function normalizeProjectIcon(
     icon.set === 'lucide' ||
     (icon.set === undefined && PROJECT_ICON_SYMBOLS.includes(candidateGlyph as ProjectIconSymbol))
   const glyph = preservesSymbolGlyph
-    ? normalizeSymbolGlyph(candidateGlyph)
+    ? icon.set === 'tabler'
+      ? toLucideGlyph(normalizeSymbolGlyph(candidateGlyph))
+      : normalizeSymbolGlyph(candidateGlyph)
     : PROJECT_ICON_SYMBOLS[
         hashString(`${fallbackSeed}:${candidateGlyph ?? ''}`) % PROJECT_ICON_SYMBOLS.length
       ]
-  const variant: ProjectIconVariant =
-    icon.set === 'tabler' && icon.variant === 'outlined' ? 'outlined' : 'filled'
 
   return {
-    set: 'tabler',
+    set: 'lucide',
     glyph,
     shape: undefined,
-    variant,
+    variant: 'outlined',
     color: normalizeProjectIconColor(icon.color, fallbackSeed)
   }
 }
 
+// Icons saved before the move to Lucide carry Tabler glyph names. Names that are the same
+// in both sets pass through; these are the common ones that differ.
+const TABLER_TO_LUCIDE_GLYPHS: Record<string, string> = {
+  adjustments: 'sliders-horizontal',
+  'alert-circle': 'circle-alert',
+  'alert-triangle': 'triangle-alert',
+  bolt: 'zap',
+  'brand-github': 'git-branch',
+  bulb: 'lightbulb',
+  'chart-dots': 'chart-scatter',
+  checklist: 'list-checks',
+  'circle-check': 'circle-check',
+  'device-desktop': 'monitor',
+  'device-laptop': 'laptop',
+  'device-mobile': 'smartphone',
+  'device-speaker': 'megaphone',
+  dots: 'ellipsis',
+  flask: 'flask-conical',
+  home: 'house',
+  'layout-dashboard': 'layout-dashboard',
+  'layout-grid': 'layout-grid',
+  'layout-kanban': 'folder-kanban',
+  'list-check': 'list-checks',
+  'mood-smile': 'smile',
+  notes: 'notebook-text',
+  photo: 'image',
+  school: 'graduation-cap',
+  'shopping-cart': 'shopping-cart',
+  tool: 'wrench',
+  trash: 'trash-2',
+  world: 'globe'
+}
+
+export function toLucideGlyph(tablerGlyph: string): ProjectIconSymbol {
+  const base = tablerGlyph.replace(/-filled$/, '')
+  return TABLER_TO_LUCIDE_GLYPHS[base] ?? base
+}
+
 export function resolveProjectIconSet(): ProjectIconSet {
-  return 'tabler'
+  return 'lucide'
 }
 
 export function resolveProjectIconGlyph(

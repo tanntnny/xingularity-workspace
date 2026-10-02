@@ -232,7 +232,7 @@ describe('Scheduling page UI', () => {
     expect(markup).toContain('data-testid="scheduling-breadcrumb"')
     expect(markup).toContain('data-testid="scheduling-breadcrumb:scheduling"')
     expect(markup).toContain('>Scheduling</span>')
-    expect(markup).toContain('tabler-icon-bolt')
+    expect(markup).toContain('lucide-zap')
     expect(markup).not.toContain('List of Automation')
     expect(markup).not.toContain('>Automation</span>')
     expect(markup).not.toContain('>History</span>')

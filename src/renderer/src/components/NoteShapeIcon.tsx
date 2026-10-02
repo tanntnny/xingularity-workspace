@@ -22,7 +22,7 @@ export function NoteShapeIcon({
   className,
   surface = 'none'
 }: NoteShapeIconProps): ReactElement {
-  const catalogEntry = getProjectIconCatalogEntry(resolveProjectIconGlyph(icon), icon.variant)
+  const catalogEntry = getProjectIconCatalogEntry(resolveProjectIconGlyph(icon))
   const glyphSize =
     surface === 'subtle'
       ? typeof size === 'number'
@@ -48,9 +48,8 @@ export function NoteShapeIcon({
       style={iconStyle}
     >
       <ProjectIconSvg
-        iconNode={catalogEntry.iconNode}
+        icon={catalogEntry.icon}
         glyph={catalogEntry.glyph}
-        variant={catalogEntry.variant}
         size={glyphSize}
         style={{
           color: 'var(--project-icon-color)'

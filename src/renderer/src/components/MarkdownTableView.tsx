@@ -11,17 +11,17 @@ import {
   type ReactElement
 } from 'react'
 import {
-  IconColumnInsertLeft,
-  IconColumnInsertRight,
-  IconColumnRemove,
-  IconCopy,
-  IconCut,
-  IconEraser,
-  IconRowInsertBottom,
-  IconRowInsertTop,
-  IconRowRemove,
-  IconTableOff
-} from '@tabler/icons-react'
+  ColumnInsertLeft,
+  ColumnInsertRight,
+  ColumnRemove,
+  Copy,
+  Cut,
+  Eraser,
+  RowInsertBottom,
+  RowInsertTop,
+  RowRemove,
+  TableOff
+} from '@xingular/ui/ui/icons'
 import {
   ContextMenu,
   ContextMenuContent,
@@ -705,25 +705,25 @@ export function MarkdownTableView({
         </div>
       </ContextMenuTrigger>
       <ContextMenuContent data-testid="note-live-table-context-menu">
-        {renderMenuItem('copy', 'Copy', <IconCopy aria-hidden="true" />, false, '⌘C')}
-        {renderMenuItem('cut', 'Cut', <IconCut aria-hidden="true" />, false, '⌘X')}
-        {renderMenuItem('clear', 'Clear contents', <IconEraser aria-hidden="true" />, false, 'Del')}
+        {renderMenuItem('copy', 'Copy', <Copy aria-hidden="true" />, false, '⌘C')}
+        {renderMenuItem('cut', 'Cut', <Cut aria-hidden="true" />, false, '⌘X')}
+        {renderMenuItem('clear', 'Clear contents', <Eraser aria-hidden="true" />, false, 'Del')}
         <ContextMenuSeparator />
         {renderMenuItem(
           'add-row-before',
           'Add row above',
-          <IconRowInsertTop aria-hidden="true" />,
+          <RowInsertTop aria-hidden="true" />,
           bounds.top === 0
         )}
         {renderMenuItem(
           'add-row-after',
           'Add row below',
-          <IconRowInsertBottom aria-hidden="true" />
+          <RowInsertBottom aria-hidden="true" />
         )}
         {renderMenuItem(
           'delete-rows',
           'Delete selected rows',
-          <IconRowRemove aria-hidden="true" />,
+          <RowRemove aria-hidden="true" />,
           !canDeleteRows,
           undefined,
           true
@@ -732,17 +732,17 @@ export function MarkdownTableView({
         {renderMenuItem(
           'add-column-before',
           'Add column left',
-          <IconColumnInsertLeft aria-hidden="true" />
+          <ColumnInsertLeft aria-hidden="true" />
         )}
         {renderMenuItem(
           'add-column-after',
           'Add column right',
-          <IconColumnInsertRight aria-hidden="true" />
+          <ColumnInsertRight aria-hidden="true" />
         )}
         {renderMenuItem(
           'delete-columns',
           'Delete selected columns',
-          <IconColumnRemove aria-hidden="true" />,
+          <ColumnRemove aria-hidden="true" />,
           !canDeleteColumns,
           undefined,
           true
@@ -751,7 +751,7 @@ export function MarkdownTableView({
         {renderMenuItem(
           'remove-table',
           'Remove table',
-          <IconTableOff aria-hidden="true" />,
+          <TableOff aria-hidden="true" />,
           false,
           undefined,
           true

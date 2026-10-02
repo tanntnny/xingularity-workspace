@@ -37,7 +37,7 @@ describe('workspace views', () => {
         id: 'tasks-view',
         name: '  Planning  ',
         source: 'tasks',
-        icon: { set: 'tabler', glyph: 'calendar', variant: 'outlined', color: '#38bdf8' },
+        icon: { set: 'lucide', glyph: 'calendar', variant: 'outlined', color: '#38bdf8' },
         config: {
           searchQuery: '  launch ',
           statuses: ['pending', 'not-a-status'],

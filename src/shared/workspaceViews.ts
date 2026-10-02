@@ -47,7 +47,7 @@ export function createWorkspaceView(
   const name = getUniqueWorkspaceViewName(source, existingViews)
   const icon = normalizeProjectIcon(
     {
-      set: 'tabler',
+      set: 'lucide',
       glyph: source === 'tasks' ? 'list-check' : 'table',
       variant: 'filled',
       color: source === 'tasks' ? '#38bdf8' : '#22d3ee'
@@ -237,7 +237,7 @@ function normalizeWorkspaceViewIcon(
   id: string
 ): ReturnType<typeof normalizeProjectIcon> {
   const fallback: ProjectIconInput = {
-    set: 'tabler',
+    set: 'lucide',
     glyph: source === 'tasks' ? 'list-check' : 'table',
     variant: 'filled',
     color: source === 'tasks' ? '#38bdf8' : '#22d3ee'

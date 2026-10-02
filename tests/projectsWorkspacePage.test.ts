@@ -158,7 +158,7 @@ describe('Projects workspace list UI', () => {
     expect(markup).toContain('aria-label="Remove Alpha Project from favorites"')
     expect(markup).toContain('>Alpha Project</span>')
     expect(markup).toMatch(/<span class="sr-only">Favorite<\/span>/)
-    expect(markup).toContain('tabler-icon-star-filled')
+    expect(markup).toMatch(/<svg[^>]*fill="currentColor"[^>]*lucide-star/)
     expect(markup).toContain('text-[var(--status-chip-project-favorite-favorite-icon)]')
   })
 
@@ -192,8 +192,8 @@ describe('Projects workspace list UI', () => {
     expect(markup).toMatch(/<span class="sr-only">Favorite<\/span>/)
     expect(markup).toContain('data-testid="all-project-favorite:project-1"')
     expect(markup).toContain('aria-label="Add Alpha Project to favorites"')
-    expect(markup).toContain('tabler-icon-star ')
-    expect(markup).not.toContain('tabler-icon-star-filled')
+    expect(markup).toMatch(/<svg[^>]*fill="none"[^>]*lucide-star/)
+    expect(markup).not.toMatch(/<svg[^>]*fill="currentColor"[^>]*lucide-star/)
   })
 
   it('renders the latest project update status in the Health column', () => {
@@ -235,7 +235,7 @@ describe('Projects workspace list UI', () => {
     expect(markup).toContain('>Health</span>')
     expect(markup).toContain('>No update</span>')
     expect(markup).toContain('data-testid="all-project-health:project-1"')
-    expect(markup).toContain('tabler-icon-circle-dashed')
+    expect(markup).toContain('lucide-circle-dashed')
     expect(markup).toContain('hover:bg-card-hover')
   })
 
@@ -267,14 +267,14 @@ describe('Projects workspace list UI', () => {
     expect(markup).toContain('data-testid="all-project-date-chip:updated:project-1"')
     expect(markup).toContain('aria-haspopup="dialog"')
     expect(markup).toContain('aria-label="End date: Aug 31"')
-    expect(markup).toContain('tabler-icon-calendar-check')
+    expect(markup).toContain('lucide-calendar-check')
     expect(markup).toContain('rounded-[var(--radius-button-pill)]')
     expect(markup).toContain('bg-transparent')
     expect(markup).toContain('hover:bg-surface-subtle-hover')
 
     const missingEndDateMarkup = renderProjectsList()
     expect(missingEndDateMarkup).toContain('Set end date')
-    expect(missingEndDateMarkup).toContain('tabler-icon-calendar-off')
+    expect(missingEndDateMarkup).toContain('lucide-calendar-off')
   })
 
   it('renders a semantic relative Updated label with exact accessible context', () => {
@@ -346,7 +346,7 @@ describe('Projects workspace list UI', () => {
       markup.indexOf('all-project-urgent-task:project-1')
     )
     expect(markup).toContain('text-muted-foreground')
-    expect(markup).toContain('tabler-icon-diamonds shrink-0 text-milestone-current')
+    expect(markup).toContain('lucide-diamond shrink-0 text-milestone-current')
     expect(markup).not.toContain('>1/2</span>')
 
     const completeMarkup = renderProjectsPage(
@@ -360,7 +360,7 @@ describe('Projects workspace list UI', () => {
     expect(completeMarkup).toContain('>Complete</span>')
     expect(completeMarkup).toContain('data-milestone-complete="true"')
     expect(completeMarkup).not.toContain('data-testid="all-project-urgent-task:project-1"')
-    expect(completeMarkup).toContain('tabler-icon-diamonds-filled shrink-0 text-milestone-complete')
+    expect(completeMarkup).toContain('lucide-diamond shrink-0 text-milestone-complete')
   })
 
   it('keeps the project hierarchy on one fixed fading text track', () => {
@@ -721,7 +721,7 @@ describe('Projects workspace list UI', () => {
     expect(propertiesMarkup).toContain('data-testid="project-property-start-date-group-clear"')
     expect(propertiesMarkup).toContain('data-testid="project-property-end-date-group-clear"')
     expect(propertiesMarkup).toContain('aria-label="Clear project start date"')
-    expect(propertiesMarkup).toContain('tabler-icon-x-filled')
+    expect(propertiesMarkup).toContain('lucide-x')
     expect(propertiesMarkup).toContain('p-1.5')
     expect(propertiesMarkup).not.toContain('Project start time')
     expect(emptyDatePropertiesMarkup).not.toContain(
@@ -783,7 +783,7 @@ describe('Projects workspace list UI', () => {
 
     expect(markup).toContain('data-testid="project-property-health-status"')
     expect(markup).toContain('>No update</span>')
-    expect(markup).toContain('tabler-icon-circle-dashed')
+    expect(markup).toContain('lucide-circle-dashed')
     expect(markup).toContain('bg-surface-subtle')
   })
 
@@ -932,9 +932,9 @@ describe('Projects workspace list UI', () => {
     expect(markup).toContain(`data-testid="project-resource-row:${docs.id}"`)
     expect(markup).toContain(`data-testid="project-resource-date-chip:last-checked:${docs.id}"`)
     expect(markup).toContain('aria-label="Last checked')
-    expect(markup).toContain('tabler-icon-calendar-check')
+    expect(markup).toContain('lucide-calendar-check')
     expect(markup).toContain('hover:bg-surface-subtle-hover')
-    expect(markup).toContain('tabler-icon-hexagon-filled')
+    expect(markup).toContain('lucide-hexagon')
     expect(markup).toContain('color-mix(in srgb')
     expect(markup).toContain('var(--project-icon-surface-strength)')
     expect(markup).toContain('var(--card)')
