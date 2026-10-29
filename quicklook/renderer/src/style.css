@@ -1,5 +1,0 @@
-@import '@xingular/ui/styles/index.css';
-
-html, body, #root { min-height: 100%; }
-body { background: var(--background); color: var(--foreground); }
-main { max-width: 56rem; margin: 0 auto; padding: 2rem; overflow-wrap: anywhere; }

@@ -14,8 +14,11 @@ interface Session {
 
 async function launch(): Promise<Session> {
   const userData = await fs.mkdtemp(path.join(os.tmpdir(), 'xworkspace-e2e-'))
+  // XWORKSPACE_APP points at a packaged build (dist/mac-arm64/.../MacOS/Xingular Workspace).
+  const packaged = process.env.XWORKSPACE_APP
   const app = await electron.launch({
-    args: ['.', `--user-data-dir=${userData}`],
+    ...(packaged ? { executablePath: packaged } : {}),
+    args: [...(packaged ? [] : ['.']), `--user-data-dir=${userData}`],
     cwd: process.cwd(),
     env: { ...process.env, CI: '1' }
   })

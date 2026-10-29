@@ -25,7 +25,7 @@ function loadSqlite(): SqliteModule {
   }) as typeof process.emitWarning
   try {
     const loaded = process.getBuiltinModule?.('node:sqlite') as SqliteModule | undefined
-    if (!loaded) throw new CoreError('operational-error', 'node:sqlite requires Node 22.5 or newer')
+    if (!loaded) throw new CoreError('operational-error', 'node:sqlite needs Node 22.13 or newer')
     sqliteModule = loaded
     return loaded
   } finally {

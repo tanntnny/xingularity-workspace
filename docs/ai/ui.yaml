@@ -1,58 +1,36 @@
 workspace_shell:
   appearance_defaults:
     color_theme: monotone
-    performance_mode: always_on
     scope:
       - main workspace area
-      - right sidebar
+      - right panel
     behavior:
-      - The workspace always uses opaque neutral surfaces with no native vibrancy, backdrop blur, or filter blur.
-      - Performance mode and color-theme controls are not user-selectable or persisted.
-      - Monotone accents use dark neutrals consistently across operating systems.
-      - Shared dialogs, alert dialogs, drawers, command palette, popovers, and Excalidraw chrome use opaque surfaces.
-      - On the Schedules page, clicking a schedule card in the right panel selects it only; the edit drawer opens from the icon-only workspace header action.
-      - The FullCalendar month grid keeps header and day cell backgrounds transparent so the workspace glass shell remains visible behind the calendar lattice.
-      - Calendar task completion indicators use `var(--primary-foreground)` for the check glyph so the icon stays light in light mode and dark in dark mode.
-      - The finance/subscriptions workspace keeps the page shell transparent and uses subtle glass surface wrappers for KPI cards, treemap, list container, and hover cards instead of opaque panel fills.
-      - The subscriptions page caps page-local surface and treemap tile corner radius at `rounded-lg` / 8px; avoid oversized 2xl/3xl/24px rounding there.
-      - Table sort/filter UI state persists per renderer in localStorage for project details tables, subscriptions tables/filters, and weekly plan priority sorting; keep the storage keys under the `beacon:` namespace and validate stored payloads before using them.
-      - The settings page also caps page-local card, preview, toggle, and accent chip corner radius at `rounded-lg`; avoid xl/2xl/full rounding there.
-      - Settings sections use icon navigation in the standard resizable and collapsible right sidebar, composed from `CollapsibleWorkspacePanelSection` and `WorkspaceListRail`. `WorkspaceSettingsContent` keeps the main content centered at `max-w-2xl` with independent scrolling. Project detail and workspace view switching use the shared Radix-backed `ToggleGroup` primitive with stock shadcn variants.
-      - Excalidraw UI chrome should inherit the fixed Monotone accent tokens: map its toolbar/button/popup/input/theme CSS variables to `--accent`, `--accent-soft`, `--accent-line`, `--text`, `--line`, and `--app-font-family`.
-      - Excalidraw also needs explicit overrides for remaining control clusters that bypass its base theme vars, especially `zoom-actions`, `undo-redo-buttons`, `sidebar-trigger` / library controls, `buttonList` option groups, dropdown selected rows, and right sidebar chrome.
-      - Excalidraw main surfaces remain opaque and must not introduce a parent backdrop blur or vibrancy layer.
-      - Excalidraw must also opt out of the shared `page-transition` route animation wrapper and extra padded/rounded inner page shell. Excalidraw caches pointer offset from its mount layout, and route transforms or shell padding can leave eraser/pointer overlays persistently shifted down-right.
-      - On this Electron shell, Excalidraw's generated eraser cursor hotspot can render slightly down-right of the true pointer; when the active tool is `eraser`, add a page-shell class and force the board canvases to use a native `crosshair` cursor instead of Excalidraw's generated cursor.
-      - The agent chat page and its `ai-elements` surfaces cap message bubbles, composer, empty states, pills, task cards, and chat-side controls at `rounded-lg`; keep the message field above a separate action row for attachment, connection, and send controls.
-      - The dashboard page also caps cards, chips, empty states, and rank badges at `rounded-lg`; avoid 2xl/full rounding there.
-      - The Knowledge page does not render the React Flow dotted background layer; keep the canvas visually clean behind its content.
-      - The desktop-only Sticky Note page lives under Inbox as a React Flow canvas with opaque workspace background and a floating toolbar built from WorkspaceIconButton controls; use the canvas workspace composition to match the document workspace outer margins, rounded bordered surface, inner padding, and footer spacing.
-      - Sticky Note cards use sharp corners without a border, six high-contrast paper colors, plain multiline text, a dedicated drag strip, free positioning, resize handles, a fixed 24px font size, and medium (500) text weight; do not add a right panel or connectors.
-      - Generic workspace surfaces and glass panels keep stable border colors on hover; button-like `workspace-subtle-control` elements and explicit button styles may shift their border to the accent color on hover.
-      - Document workspace header borders, header action dividers, and the right panel left border use `var(--sidebar-border)` to match the global sidebar line color and style.
-      - Global sidebar and workspace right panel both use shared `var(--sidebar-glass-opacity)` with a translucent `::after` overlay from `var(--sidebar-glass-overlay)`; no forced backdrop layer is rendered. Both side shadows use reduced-width `::before` strips at `z-index: 1` with subtle mirrored gradients, not element box shadows.
-      - Document workspace main surface keeps no outer shadow so it does not cast into the right panel; only its inset highlight remains.
-      - Focus mode hides both sidebar shadow strips because the global sidebar moves offcanvas while the right panel remains visible.
-      - Global sidebar glass styling remains managed separately from workspace shell styling.
-      - Shared workspace page and right-panel vertical scrollports keep the global scrollbar styling available; `scrollbar-none` remains reserved for horizontal tab and compact header controls.
-      - The global sidebar `XINGULARITY` / `Workspace` brand text uses a subtle looping shimmer sweep; keep it restrained and text-only.
-      - The global sidebar navigation uses compact collapsible section headers with uppercase labels and one plain icon per group; child destinations are text-only rows nested directly on a connected vertical indent rail with a solid line color, while footer settings remains a standalone menu row instead of its own section.
-      - Right panel section cards and selectable list cards use the shared `sidebar-menu-card right-panel-menu-card` styling so they match global sidebar menu cards, including visible sidebar-border outlines, accent hover/focus borders, active gradient via `data-active`, stronger click-origin accent ripple feedback on clickable cards, and no inherited 100% min-height section offset.
-      - Right-panel lists may reveal with item-by-item stagger on panel open; use `useStaggeredScrollReveal` for normal scroll lists and `right-panel-stagger-item` CSS delays for virtualized/static panel rows when that motion is still desired. The Notes tree explorer does not use staggered row reveal animation.
-      - Native `button` elements across the renderer use the same click-origin accent ripple animation as the global sidebar menu buttons; opt out only with `data-no-ripple`.
-      - Shared data tables opt out of the global button ripple at the table-shell level, so sortable headers and any table-embedded buttons do not show the click-wave animation.
-      - Calendar drag/drop highlights should fill the entire visible target area with square edges and an accent-tone fill: month-cell drop highlights stretch across the full day cell, and the unscheduled-task right-panel drop state stretches across the full task list area instead of only the current content height.
-      - The calendar task edit dialog hides the default top-right close control and does not render any close action in the footer; delete is the only footer action.
-      - Calendar scheduled tasks and right-panel unscheduled tasks share the `calendar-task-card-shell` visual contract for task surfaces and drag previews; keep the floating drag mirror/card consistent across both areas.
-      - Calendar task cards keep their per-task-type tinted surface and border. Priority values render through the shared `StatusChip` contract with a colored icon, normal foreground text, no default background/border, and an accent hover surface.
-      - Calendar scheduled tasks and right-panel unscheduled tasks share hover-card details and click-to-edit task dialog behavior.
-      - The shared calendar task edit dialog exposes title, priority, type, date, and time editing for both scheduled and unscheduled tasks.
-      - Calendar task type selectors share the same source of truth from `src/shared/types.ts`; current supported types are `meeting`, `assignment`, `review`, `personal`, `deep-work`, `errand`, `follow-up`, and `other`, each with matching calendar/day-view color styling.
-      - Semantic status, priority, task type, tag, project, capture, subscription, resource, and scheduling values use the shared `StatusChip`/`StatusChipSelect` primitives; utility counts and dates remain `Badge` metadata.
-      - Calendar task hover cards clamp like the subscriptions page hover cards: 288px width, 168px estimated height, 16px viewport margin, and 18px cursor offset.
-      - Calendar task moves update renderer state optimistically before vault persistence, so cross-area drops should not wait for disk writes or FullCalendar revert animation.
-      - Note editor surfaces share one compact vertical rhythm contract across compact and default density: body rows are 15px/22px with 1px vertical padding, list markers align to the resulting 24px row with a 4px marker gap, standard blocks use 4px outer spacing, separators use 8px spacing, and fenced code uses a 20px line-height. Heading sizes remain hierarchical while heading offsets use a tighter 16/14/12/10/8/6px scale. Visible non-list Markdown source markers use the normal foreground, while rendered and revealed list prefixes use the muted foreground.
-      - Note editor tables use accent-colored cell borders, rounded outer corners, and translucent accent-soft table headers; note editor code blocks, callouts, and embedded buttons use tighter 4px rounding. Fenced code blocks fill the editor row width and keep one bordered, rounded, padded shell with a copy control in both preview and active source states. Preview hides the fence markers and gives code its own horizontal scrollport so long lines never widen the page; entering the block only reveals the opening and closing fences while keeping the shell and copy control. Trailing empty body lines remain visible as code rows.
-      - Note editor blockquotes render as callouts by default: plain `>` quotes use the neutral note callout style, while Obsidian-style markers like `> [!NOTE]` / `> [!INFO]` / `> [!SUCCESS]` / `> [!WARNING]` / `> [!DANGER]` switch the variant color for border, background tint, and inner text. Variant detection accepts persisted escaped markers like `> \[!info]`, same-line body text after the marker, a trailing hard-break backslash, and maps `succes` to success. Only the first leading marker triggers variant detection, and the remaining quoted text becomes the callout body. Keep marker-only callouts visible so arrow-key navigation has an editable caret target.
-      - Note search transitions from an open note must flush and settle the current editor before setting a non-empty search query, because the search results view unmounts the editor.
-      - Opening the already-current note should be a no-op/focus action, not a cached-session reload, so same-note clicks cannot overwrite unsaved live editor content.
+      - The workspace uses opaque neutral surfaces with no native vibrancy, backdrop blur, or filter blur. Shared dialogs, alert dialogs, drawers, the search palette and popovers are opaque too.
+      - Monotone accents use dark neutrals consistently across operating systems. Color theme and performance mode are not user settings.
+      - Panel style - front components always use a lighter background than the surface behind them.
+      - Buttons, selection buttons, action buttons and toggle groups share roundedness, height, font size and border color through the shared primitives. Do not restyle them per page.
+      - Header create actions are `WorkspaceIconButton` with `variant="accent"`; the document header makes other buttons transparent.
+      - Document workspace header borders, header action dividers and the right panel left border use `var(--sidebar-border)`.
+      - The right panel appears only for a project's Overview and Activity views. Project lists, resources, tasks and settings use the full width.
+      - Vertical page and panel scrollports keep the global scrollbar styling; `scrollbar-none` is reserved for horizontal tab and compact header controls.
+      - Native `button` elements use the shared click-origin ripple; tables opt out at the table-shell level.
+      - Table sort and filter state persists per renderer in localStorage under the `xingularity:` prefix and is validated before use.
+      - Semantic status, priority, task type, tag, project and resource values use `StatusChip` / `StatusChipSelect`; counts and dates use `Badge`.
+  tasks_page:
+    behavior:
+      - The Tasks page has one view-type toggle (Table, Board, Calendar) that shares the search and filter controls. Grouping applies to Table only.
+      - Table groups and sorts rows; Board has one column per status in the order Backlog, Pending, In progress, Blocked, Completed, Canceled, and dragging a card changes its status.
+      - Calendar shows scheduled tasks by month, week or day with previous, next and Today controls. Dragging moves a task to another day.
+      - "Save as view" names the current type, filters, grouping and calendar range. A saved view in use follows later edits (debounced) and is listed under Task views in the sidebar.
+      - Task edits show immediately in the UI before the write and reload complete.
+      - Calendar task moves and task edits do not wait for disk writes.
+      - Task type selectors share one source of truth in `src/shared/types.ts`: meeting, assignment, review, personal, deep-work, errand, follow-up, other.
+      - The task edit dialog for a new task starts with an empty title and deletes the task if closed without one.
+  resources_page:
+    behavior:
+      - Resources are web links or local files and folders. Adding a local resource chooses a path with the native dialog; the file is never copied or changed.
+      - Missing or moved local resources show their state and can be refreshed.
+  settings_page:
+    behavior:
+      - Settings has General, Data, Shortcuts and Agent sections in a tab toggle at the top of the page.
+      - Cards, previews and toggles in Settings cap corner radius at `rounded-lg`.

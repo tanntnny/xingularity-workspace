@@ -16,19 +16,19 @@ describe('keyboard shortcut catalog', () => {
     expect(isMacKeyboardPlatform('Linux x86_64')).toBe(false)
   })
 
-  it('resolves the primary modifier and platform-specific tab cycling defaults', () => {
+  it('resolves the primary modifier per platform', () => {
     expect(
-      formatKeyboardShortcut(getKeyboardShortcut('quickSwitcher', {}, 'darwin'), 'darwin')
-    ).toBe('⌘K')
-    expect(formatKeyboardShortcut(getKeyboardShortcut('quickSwitcher', {}, 'win32'), 'win32')).toBe(
-      'Ctrl+K'
+      formatKeyboardShortcut(getKeyboardShortcut('toggleSidebar', {}, 'darwin'), 'darwin')
+    ).toBe('⌘B')
+    expect(formatKeyboardShortcut(getKeyboardShortcut('toggleSidebar', {}, 'win32'), 'win32')).toBe(
+      'Ctrl+B'
     )
     expect(
-      formatKeyboardShortcut(getKeyboardShortcut('previousWorkspaceTab', {}, 'darwin'), 'darwin')
-    ).toBe('⌘⇧[')
-    expect(
-      formatKeyboardShortcut(getKeyboardShortcut('previousWorkspaceTab', {}, 'linux'), 'linux')
-    ).toBe('Ctrl+Page Up')
+      formatKeyboardShortcut(getKeyboardShortcut('searchPalette', {}, 'darwin'), 'darwin')
+    ).toBe('⌘P')
+    expect(formatKeyboardShortcut(getKeyboardShortcut('openSettings', {}, 'linux'), 'linux')).toBe(
+      'Ctrl+,'
+    )
     expect(
       getKeyboardShortcutDisplayKeys({ code: 'ArrowUp', modifiers: ['shift'] }, 'darwin')
     ).toEqual(['shift', 'up'])
@@ -36,18 +36,18 @@ describe('keyboard shortcut catalog', () => {
   })
 
   it('matches logical primary modifiers on each supported platform', () => {
-    const quickSwitcher = getKeyboardShortcut('quickSwitcher', {}, 'darwin')
+    const toggleSidebar = getKeyboardShortcut('toggleSidebar', {}, 'darwin')
     expect(
       matchesKeyboardShortcut(
-        { code: 'KeyK', metaKey: true, ctrlKey: false, altKey: false, shiftKey: false },
-        quickSwitcher,
+        { code: 'KeyB', metaKey: true, ctrlKey: false, altKey: false, shiftKey: false },
+        toggleSidebar,
         'darwin'
       )
     ).toBe(true)
     expect(
       matchesKeyboardShortcut(
-        { code: 'KeyK', metaKey: false, ctrlKey: true, altKey: false, shiftKey: false },
-        getKeyboardShortcut('quickSwitcher', {}, 'win32'),
+        { code: 'KeyB', metaKey: false, ctrlKey: true, altKey: false, shiftKey: false },
+        getKeyboardShortcut('toggleSidebar', {}, 'win32'),
         'win32'
       )
     ).toBe(true)
@@ -56,13 +56,13 @@ describe('keyboard shortcut catalog', () => {
   it('rejects conflicting and reserved overrides', () => {
     expect(
       getKeyboardShortcutOverrideError(
-        { quickSwitcher: { code: 'KeyP', modifiers: ['primary'] } },
+        { toggleSidebar: { code: 'KeyP', modifiers: ['primary'] } },
         'darwin'
       )
     ).toContain('conflicts with Search workspace')
     expect(
       getKeyboardShortcutOverrideError(
-        { quickSwitcher: { code: 'Tab', modifiers: ['alt'] } },
+        { toggleSidebar: { code: 'Tab', modifiers: ['alt'] } },
         'darwin'
       )
     ).toContain('reserved system shortcut')
@@ -72,18 +72,18 @@ describe('keyboard shortcut catalog', () => {
     expect(
       normalizeKeyboardShortcutOverrides(
         {
-          quickSwitcher: { code: 'KeyJ', modifiers: ['primary'] },
+          toggleSidebar: { code: 'KeyJ', modifiers: ['primary'] },
           searchPalette: { code: 'KeyQ', modifiers: [] },
           unknown: { code: 'KeyA', modifiers: ['primary'] }
         },
         'darwin'
       )
-    ).toEqual({ quickSwitcher: { code: 'KeyJ', modifiers: ['primary'] } })
+    ).toEqual({ toggleSidebar: { code: 'KeyJ', modifiers: ['primary'] } })
 
     expect(
       normalizeKeyboardShortcutOverrides(
         {
-          quickSwitcher: { code: 'KeyJ', modifiers: ['primary', 'meta'] }
+          toggleSidebar: { code: 'KeyJ', modifiers: ['primary', 'meta'] }
         },
         'darwin'
       )

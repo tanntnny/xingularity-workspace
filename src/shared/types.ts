@@ -1324,26 +1324,8 @@ export interface KeyboardShortcutChord {
 export type KeyboardShortcutActionId =
   | 'searchPalette'
   | 'commandPalette'
-  | 'quickSwitcher'
-  | 'findInContext'
-  | 'createNote'
-  | 'createWorkspaceTab'
-  | 'closeWorkspaceTab'
-  | 'previousWorkspaceTab'
-  | 'nextWorkspaceTab'
   | 'toggleSidebar'
-  | 'undo'
-  | 'redo'
   | 'openSettings'
-  | 'selectWorkspaceTab1'
-  | 'selectWorkspaceTab2'
-  | 'selectWorkspaceTab3'
-  | 'selectWorkspaceTab4'
-  | 'selectWorkspaceTab5'
-  | 'selectWorkspaceTab6'
-  | 'selectWorkspaceTab7'
-  | 'selectWorkspaceTab8'
-  | 'selectWorkspaceTab9'
 
 export type KeyboardShortcutOverrides = Partial<
   Record<KeyboardShortcutActionId, KeyboardShortcutChord>

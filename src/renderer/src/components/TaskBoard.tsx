@@ -1,4 +1,5 @@
 import { useState, type DragEvent, type ReactElement } from 'react'
+import { Button } from '@xingular/ui/ui/button'
 import { cn } from '@xingular/ui/lib/utils'
 import type { TaskStatus } from '../../../shared/types'
 import { TASK_STATUS_VALUES } from '../../../shared/types'
@@ -73,9 +74,10 @@ export function TaskBoard({ rows, onOpenTask, onChangeStatus }: TaskBoardProps):
             </header>
             <div className="flex min-h-12 flex-col gap-2 overflow-y-auto">
               {column.map(({ task, projectLabel, priority }) => (
-                <button
+                <Button
                   key={task.id}
                   type="button"
+                  variant="outline"
                   draggable
                   data-testid={`task-board-card:${task.id}`}
                   onDragStart={(event) => {
@@ -83,7 +85,7 @@ export function TaskBoard({ rows, onOpenTask, onChangeStatus }: TaskBoardProps):
                     event.dataTransfer.effectAllowed = 'move'
                   }}
                   onClick={(event) => onOpenTask(task.id, getWorkspaceOpenOptions(event))}
-                  className="flex flex-col gap-1 rounded-md border border-border bg-background p-2 text-left text-sm transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="h-auto w-full flex-col items-start justify-start gap-1 whitespace-normal p-2 text-left text-sm"
                 >
                   <span className="line-clamp-2 font-medium">{task.title}</span>
                   <span className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
@@ -91,7 +93,7 @@ export function TaskBoard({ rows, onOpenTask, onChangeStatus }: TaskBoardProps):
                     {task.date ? <span>{task.date}</span> : null}
                     {priority !== 'medium' ? <span>{priority}</span> : null}
                   </span>
-                </button>
+                </Button>
               ))}
             </div>
           </section>

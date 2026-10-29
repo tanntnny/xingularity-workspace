@@ -9,24 +9,27 @@
 
 ## Project Structure & Module Organization
 
-- `src/main/`: Electron main-process code, IPC handlers, vault services, schedules, and persistence.
-- `src/preload/`: secure renderer bridge exposed to the UI.
-- `src/renderer/src/`: React app shell, pages, hooks, renderer utilities, and UI primitives.
-- `src/shared/`: cross-process types, IPC channel names, and pure helpers.
-- `tests/`: Vitest unit tests such as `calendarTasks.test.ts`.
-- `e2e/`: Playwright Electron flows such as `grid-page.spec.ts`.
-- `docs/`, `assets/`, `build/`, and `resources/`: product notes, images, icons, and packaging assets.
+- `src/core/`: the SQLite store, typed operations, MCP preview/apply plans, search, and export. No Electron imports; the CLI and MCP server are built from it.
+- `src/cli/` and `src/mcp/`: the `xworkspace` command and the MCP server.
+- `src/import/`: one-time import of a previous vault (`legacy/` holds frozen readers).
+- `src/main/`: Electron main process: store host, IPC, window, reminders.
+- `src/preload/`: secure renderer bridge (`window.workspaceApi`).
+- `src/renderer/src/`: React app shell (`App.tsx`, `app/`), pages, hooks, renderer utilities.
+- `src/shared/`: cross-process types, the workspace API contract, and pure helpers.
+- `tests/`: Vitest unit tests. `e2e/`: the Playwright Electron spec.
+- `docs/`, `assets/`, `build/`, and `resources/`: product docs, images, icons, and packaging assets.
 
 ## Build, Test, and Development Commands
 
-- `npm install`: install dependencies and native bindings.
-- `npm run dev`: start the Electron + Vite dev environment.
-- `npm run build`: run type checks, then produce a production build.
+- `npm install`: install dependencies.
+- `npm run dev`: start the Electron + Vite dev environment (own data folder).
+- `npm run build`: run type checks and UI checks, then produce a production build.
 - `npm run start`: preview the built app.
 - `npm run lint`: run ESLint.
 - `npm run format`: apply Prettier formatting.
 - `npm run test:run`: run Vitest once.
-- `npm run test:e2e`: build the app and run Playwright tests.
+- `npm run xworkspace -- <command>`: run the CLI from source.
+- `npm run test:e2e`: build the app and run the Playwright spec.
 
 ## Coding Style & Naming Conventions
 
@@ -45,7 +48,7 @@
 - Prefer `npm run lint` and `npm run test:run` for routine verification.
 - Only run Playwright or other heavy e2e coverage when the user explicitly asks for it, or when the change cannot be validated another way.
 - When Playwright is needed, run the smallest relevant spec or file scope instead of the full e2e suite.
-- Before opening a PR, run the most relevant commands for your change, for example: `npm run lint`, `npm run test:run`, or a targeted Playwright spec such as `npm run test:e2e -- e2e/grid-page.spec.ts` when explicitly needed.
+- Before opening a PR, run the most relevant commands for your change, for example: `npm run lint`, `npm run test:run`, or a targeted Playwright run such as `npx playwright test e2e/workspace.spec.ts` when explicitly needed.
 
 ## Commit & Pull Request Guidelines
 
@@ -55,6 +58,7 @@
 
 ## Security & Runtime Boundaries
 
+- Every write goes through `WorkspaceCore` operations in `src/core`; do not add a second writer to the database.
 - Keep filesystem, shell, and OS access in `src/main/` or `src/preload/`; do not call Node APIs directly from renderer components.
 - Respect Electron’s isolation model (`contextIsolation: true`, `nodeIntegration: false`) when adding new capabilities.
 
@@ -79,10 +83,10 @@ which Xingular Agent uses too. Read [`../AGENTS.md`](../AGENTS.md) and
 
 - Before editing, ask whether the change should apply to Agent as well. If yes, or if it changes
   how a control, token, icon, or the shell looks or behaves, make it in `../ui`.
-- `src/renderer/src/components/ui` holds only Workspace-specific primitives (calendar, date
-  picker, task badges, project and notebook icons, column folder picker). Do not add a copy or a
+- `src/renderer/src/components/ui` holds only Workspace-specific primitives (date and time
+  pickers for tasks and milestones). Do not add a copy or a
   variant of a shared primitive there.
 - Icons are Lucide, imported from `@xingular/ui`. Do not import `lucide-react` directly; add a
-  missing icon to the shared registry. Project and note icons are stored as Lucide glyph names.
+  missing icon to the shared registry. Project icons are stored as Lucide glyph names.
 - After a shared change, run this repo's checks and Xingular Agent's.
 - `npm run check:ui` and `npm run verify:icons` enforce these rules.

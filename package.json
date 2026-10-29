@@ -2,7 +2,7 @@
   "name": "xingular-workspace",
   "version": "1.0.0",
   "private": true,
-  "description": "Xingular Workspace \u2014 local-first desktop workspace for notes, projects, and automations",
+  "description": "Xingular Workspace \u2014 local-first desktop app for projects, tasks, and resources",
   "bin": {
     "xworkspace": "./bin/xworkspace",
     "x-workspace": "./bin/x-workspace",
@@ -11,42 +11,6 @@
   "main": "./out/main/index.js",
   "author": "example.com",
   "homepage": "https://electron-vite.org",
-  "build": {
-    "appId": "com.xingularity.app",
-    "afterPack": "scripts/after-pack-quicklook.cjs",
-    "files": [
-      "!outputs{,/**/*}",
-      "!artifacts{,/**/*}",
-      "!node_modules/@xingular/harness/outputs{,/**/*}",
-      "!node_modules/@xingular/harness/artifacts{,/**/*}",
-      "!node_modules/@xingular/harness/!(dist|builtin|docs|README.md|LICENSE|NOTICE.md|THIRD_PARTY_LICENSES.md|CHANGELOG.md|package.json){,/**/*}",
-      "!node_modules/@xingular/harness/docs/evidence{,/**/*}",
-      "!node_modules/@xingular/harness/dist/**/*.map",
-      "!node_modules/@xingular/harness/dist/**/*.test.*"
-    ],
-    "productName": "Xingular Workspace",
-    "directories": {
-      "buildResources": "build"
-    },
-    "mac": {
-      "target": [
-        "dir",
-        "dmg"
-      ],
-      "icon": "build/icon.png",
-      "identity": "-",
-      "hardenedRuntime": false
-    },
-    "win": {
-      "icon": "build/icon.png"
-    },
-    "linux": {
-      "icon": "build/icon.png"
-    },
-    "dmg": {
-      "sign": false
-    }
-  },
   "scripts": {
     "sync:icons": "node scripts/sync-icons.cjs",
     "verify:icons": "node scripts/verify-icon-set.cjs",
@@ -66,13 +30,17 @@
     "test": "vitest",
     "test:run": "vitest run",
     "test:e2e": "npm run sync:icons && electron-vite build && playwright test",
-    "postinstall": "electron-builder install-app-deps",
     "build:unpack": "npm run build && electron-builder --dir",
     "build:win": "npm run sync:icons && npm run build && electron-builder --win",
     "build:mac": "npm run sync:icons && npm run build:cli && electron-vite build && electron-builder --mac",
     "build:linux": "npm run sync:icons && npm run build:cli && electron-vite build && electron-builder --linux"
   },
   "dependencies": {
+    "gray-matter": "^4.0.3",
+    "rrule": "^2.8.1",
+    "zod": "^4.1.11"
+  },
+  "devDependencies": {
     "@codemirror/autocomplete": "^6.20.1",
     "@codemirror/commands": "^6.10.3",
     "@codemirror/lang-javascript": "^6.2.5",
@@ -82,9 +50,10 @@
     "@codemirror/search": "^6.6.0",
     "@codemirror/state": "^6.6.0",
     "@codemirror/view": "^6.40.0",
-    "@electron-toolkit/preload": "^3.0.2",
+    "@electron-toolkit/eslint-config-prettier": "^3.0.0",
+    "@electron-toolkit/eslint-config-ts": "^3.1.0",
+    "@electron-toolkit/tsconfig": "^2.0.0",
     "@electron-toolkit/utils": "^4.0.0",
-    "@excalidraw/excalidraw": "^0.18.0",
     "@fontsource-variable/inter": "^5.3.0",
     "@fontsource/fira-code": "^5.3.0",
     "@fontsource/ibm-plex-mono": "^5.3.0",
@@ -93,8 +62,9 @@
     "@fullcalendar/interaction": "^6.1.20",
     "@fullcalendar/react": "^6.1.20",
     "@lezer/highlight": "*",
-    "@mistralai/mistralai": "^1.15.1",
+    "@modelcontextprotocol/client": "^2.2.0",
     "@modelcontextprotocol/server": "^2.2.0",
+    "@playwright/test": "^1.58.2",
     "@radix-ui/react-alert-dialog": "^1.1.15",
     "@radix-ui/react-checkbox": "^1.3.11",
     "@radix-ui/react-collapsible": "^1.1.12",
@@ -109,50 +79,16 @@
     "@radix-ui/react-toggle-group": "^1.1.11",
     "@radix-ui/react-tooltip": "^1.2.8",
     "@replit/codemirror-vim": "^6.4.0",
-    "@tanstack/react-table": "^8.21.3",
-    "@univerjs/engine-formula": "1.2.0",
-    "@xingular/harness": "file:../agent-harness",
-    "@xyflow/react": "^12.10.2",
-    "better-sqlite3": "^12.4.1",
-    "chokidar": "^4.0.3",
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
-    "cmdk": "^1.1.1",
-    "d3": "^7.9.0",
-    "date-fns": "^4.1.0",
-    "gray-matter": "^4.0.3",
-    "katex": "^0.16.45",
-    "lucide-react": "^1.50.0",
-    "pdfjs-dist": "^5.4.624",
-    "react": "^19.2.1",
-    "react-arborist": "^3.4.3",
-    "react-day-picker": "^9.14.0",
-    "react-dom": "^19.2.1",
-    "react-markdown": "^10.1.0",
-    "react-resizable-panels": "^4.12.2",
-    "remark-gfm": "^4.0.1",
-    "rrule": "^2.8.1",
-    "simple-icons": "^16.28.0",
-    "sonner": "^2.0.7",
-    "tailwind-merge": "^3.5.0",
-    "zod": "^4.1.11",
-    "zustand": "^5.0.8",
-    "@univerjs/core": "1.2.0",
-    "@univerjs/sheets": "1.2.0",
-    "@univerjs/sheets-formula": "1.2.0"
-  },
-  "devDependencies": {
-    "@electron-toolkit/eslint-config-prettier": "^3.0.0",
-    "@electron-toolkit/eslint-config-ts": "^3.1.0",
-    "@electron-toolkit/tsconfig": "^2.0.0",
-    "@modelcontextprotocol/client": "^2.2.0",
-    "@playwright/test": "^1.58.2",
     "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^22.19.1",
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.1.1",
     "autoprefixer": "^10.4.27",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "cmdk": "^1.1.1",
+    "date-fns": "^4.1.0",
     "electron": "^39.2.6",
     "electron-builder": "^26.0.12",
     "electron-vite": "^5.0.0",
@@ -160,12 +96,25 @@
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.4.24",
+    "katex": "^0.16.45",
+    "lucide-react": "^1.50.0",
+    "pdfjs-dist": "^5.4.624",
     "postcss": "^8.5.6",
     "prettier": "^3.7.4",
+    "react": "^19.2.1",
+    "react-day-picker": "^9.14.0",
+    "react-dom": "^19.2.1",
+    "react-markdown": "^10.1.0",
+    "react-resizable-panels": "^4.12.2",
+    "remark-gfm": "^4.0.1",
+    "simple-icons": "^16.28.0",
+    "sonner": "^2.0.7",
+    "tailwind-merge": "^3.5.0",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.9.3",
     "vite": "^7.2.6",
-    "vitest": "^3.2.4"
+    "vitest": "^3.2.4",
+    "zustand": "^5.0.8"
   },
   "productName": "Xingular Workspace"
 }

@@ -8,26 +8,8 @@ import type {
 export const KEYBOARD_SHORTCUT_ACTION_IDS: readonly KeyboardShortcutActionId[] = [
   'searchPalette',
   'commandPalette',
-  'quickSwitcher',
-  'findInContext',
-  'createNote',
-  'createWorkspaceTab',
-  'closeWorkspaceTab',
-  'previousWorkspaceTab',
-  'nextWorkspaceTab',
   'toggleSidebar',
-  'undo',
-  'redo',
-  'openSettings',
-  'selectWorkspaceTab1',
-  'selectWorkspaceTab2',
-  'selectWorkspaceTab3',
-  'selectWorkspaceTab4',
-  'selectWorkspaceTab5',
-  'selectWorkspaceTab6',
-  'selectWorkspaceTab7',
-  'selectWorkspaceTab8',
-  'selectWorkspaceTab9'
+  'openSettings'
 ]
 
 export type KeyboardPlatform = 'darwin' | 'win32' | 'linux' | string
@@ -67,24 +49,11 @@ const sharedPrimary = (
   defaultOther: primary(code, ...modifiers)
 })
 
-const selectTabDefinitions = Array.from({ length: 9 }, (_, index) => {
-  const tabNumber = index + 1
-  const id = `selectWorkspaceTab${tabNumber}` as KeyboardShortcutActionId
-  return sharedPrimary(
-    id,
-    `Select workspace tab ${tabNumber}`,
-    `Activate the workspace tab in position ${tabNumber}.`,
-    `Digit${tabNumber}`,
-    [],
-    'allowed'
-  )
-})
-
 export const KEYBOARD_SHORTCUTS: readonly KeyboardShortcutDefinition[] = [
   sharedPrimary(
     'searchPalette',
     'Search workspace',
-    'Search notes, projects, resources, and other indexed workspace content.',
+    'Search projects, tasks, resources, and run commands.',
     'KeyP',
     [],
     'allowed'
@@ -92,79 +61,13 @@ export const KEYBOARD_SHORTCUTS: readonly KeyboardShortcutDefinition[] = [
   sharedPrimary(
     'commandPalette',
     'Open command palette',
-    'Open searchable commands and page actions.',
+    'Open the same palette, for people who expect Shift+P.',
     'KeyP',
     ['shift'],
     'allowed'
   ),
-  sharedPrimary(
-    'quickSwitcher',
-    'Quick Switcher',
-    'Jump to an available page or an open workspace tab.',
-    'KeyK'
-  ),
-  sharedPrimary(
-    'findInContext',
-    'Find in current context',
-    'Open note find or focus the active page search field.',
-    'KeyF',
-    [],
-    'allowed'
-  ),
-  sharedPrimary('createNote', 'Create note', 'Create a note in the active vault.', 'KeyN'),
-  sharedPrimary(
-    'createWorkspaceTab',
-    'Create workspace tab',
-    'Open a new workspace tab.',
-    'KeyT',
-    [],
-    'allowed'
-  ),
-  sharedPrimary(
-    'closeWorkspaceTab',
-    'Close workspace tab',
-    'Close the active workspace tab, preserving the app’s unsaved-change flow.',
-    'KeyW',
-    [],
-    'allowed'
-  ),
-  {
-    id: 'previousWorkspaceTab',
-    label: 'Previous workspace tab',
-    description: 'Activate the previous workspace tab.',
-    scope: 'Application',
-    editableBehavior: 'blocked',
-    defaultMac: primary('BracketLeft', 'shift'),
-    defaultOther: chord('PageUp', 'primary')
-  },
-  {
-    id: 'nextWorkspaceTab',
-    label: 'Next workspace tab',
-    description: 'Activate the next workspace tab.',
-    scope: 'Application',
-    editableBehavior: 'blocked',
-    defaultMac: primary('BracketRight', 'shift'),
-    defaultOther: chord('PageDown', 'primary')
-  },
   sharedPrimary('toggleSidebar', 'Toggle sidebar', 'Show or hide the left sidebar.', 'KeyB'),
-  sharedPrimary(
-    'undo',
-    'Undo app action',
-    'Undo the last app-level action.',
-    'KeyZ',
-    [],
-    'blocked'
-  ),
-  sharedPrimary(
-    'redo',
-    'Redo app action',
-    'Redo the last app-level action.',
-    'KeyZ',
-    ['shift'],
-    'blocked'
-  ),
-  sharedPrimary('openSettings', 'Open Settings', 'Navigate to Settings.', 'Comma'),
-  ...selectTabDefinitions
+  sharedPrimary('openSettings', 'Open Settings', 'Navigate to Settings.', 'Comma')
 ]
 
 export const LOCAL_KEYBOARD_SHORTCUTS = {

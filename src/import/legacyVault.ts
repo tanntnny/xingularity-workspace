@@ -7,6 +7,7 @@ import { ProjectStore } from './legacy/projectStore'
 import { ResourceStore } from './legacy/resourceStore'
 import { TaskStore } from './legacy/taskStore'
 import { getVaultCalendarTasksPath } from './legacy/vaultData'
+import { takeFormulaCellCount } from './legacy/sheetCalculation'
 import { isObjectWorkspace } from './legacy/workspaceFormat'
 import { validateTaskRelationships } from '../shared/projectPlanning'
 import { normalizeResourceInput, notebookPathFromResource } from '../shared/resourceDomain'
@@ -87,6 +88,7 @@ export async function importLegacyVault(
 
   const objectFormat = isObjectWorkspace(source)
   const warnings: string[] = []
+  takeFormulaCellCount()
   const [projectSnapshot, resourceSnapshot] = await Promise.all([
     new ProjectStore(source).read(),
     new ResourceStore(source).read()
@@ -101,6 +103,12 @@ export async function importLegacyVault(
       tasks = list
       warnings.push('Tasks were read from calendar/tasks.json, an older layout.')
     }
+  }
+  const formulaCells = takeFormulaCellCount()
+  if (formulaCells > 0) {
+    warnings.push(
+      `${formulaCells} spreadsheet formula cell${formulaCells === 1 ? '' : 's'} in the old vault were imported as their stored values.`
+    )
   }
   if (projectSnapshot.projects.length === 0 && tasks.length === 0) {
     warnings.push(

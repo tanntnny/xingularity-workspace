@@ -1,35 +1,39 @@
-# Xingular Workspace Overview
+# Xingular Workspace
 
-Xingular Workspace is a local-first desktop workspace for capturing knowledge, organizing active work, and handling recurring tasks. Workspace content lives in a local vault selected by the user.
+Xingular Workspace is a local desktop app for the work you actually track: **projects**, the
+**tasks** inside them, and the **resources** (links, files, folders) they depend on. It stays out of
+your way and is built to be used by people and by agents.
 
-## Core values and features
+## What it does
 
-### 1. Keep your workspace yours
+- **Projects** hold a description, milestones and a feed of status updates. A project's health,
+  progress and next milestone are derived from its tasks.
+- **Tasks** have status, priority, dates, reminders and optional repetition. The Tasks page shows
+  them as a **table**, a **board** or a **calendar**, and any arrangement can be saved as a named
+  view that appears in the sidebar.
+- **Resources** are web links and local files or folders. Each can belong to several projects.
+- **Agents** read and change the same data through the `xworkspace` command and an MCP server.
+  Xingular Agent connects to it; every change an agent proposes is shown for approval first.
 
-Choose where the vault lives and keep notes, attachments, and structured workspace records on your machine. The current app does not provide built-in cloud sync.
+## Principles
 
-### 2. Capture and connect knowledge
+- **One place for the data.** Everything lives in a single local database. The app, the command
+  line and agents all use it, and the app notices their changes within a second.
+- **Nothing leaves the machine.** There is no account, sync or cloud service.
+- **You can always leave.** `xworkspace export` writes plain JSON and one Markdown file per
+  project; `xworkspace backup` copies the database.
+- **Agents are guests.** They act through typed operations, writes carry who made them, and the
+  Agent settings page lists recent activity.
 
-Use Sticky Note for quick capture, Notebooks for Markdown notes, and Knowledge to explore relationships among notes and workspace items.
+## What it is not
 
-### 3. Turn plans into next actions
+It is not a notes app, a calendar, a spreadsheet or an automation runner. Earlier versions had
+those; the current version keeps only projects, tasks and resources. The previous vault can be
+imported once (projects, milestones, updates, tasks and resources) and is never modified.
 
-Organize work in Projects, track shared Tasks, and schedule work in Calendar.
+## Where to go next
 
-### 4. Keep resources and recurring costs visible
-
-Collect Resources and link them to projects. Track subscriptions, renewals, and recurring spend in one workspace.
-
-### 5. Automate routine work with control
-
-Create local schedules with scoped permissions, inspect run history, and review proposed changes when a job uses review-before-apply mode.
-
-## Current desktop surfaces
-
-The desktop sidebar groups Sticky Note under Inbox; Notebooks, Projects, Calendar, Tasks, Resources, and Knowledge under Workspace; Scheduling under Automation; and Subscriptions under Finance. Settings is available from the sidebar footer.
-
-Surface availability varies by platform. Scheduling and Sticky Note are desktop-only in the current page-availability logic; Knowledge and Subscriptions depend on platform capabilities outside desktop.
-
-## Product boundary
-
-The selected vault is the home for user workspace data. Some domain models and services remain in the codebase without a current top-level page. Dashboard, Grid, Weekly Plan, and Agent Chat are not active routes in the current renderer; their names should not be presented as available app pages. See the [feature reference](app-features.md) for status notes and the [pages and data reference](app-pages-and-data.md) for implementation details.
+- [User guide](user-guide.md)
+- [Architecture](architecture.md)
+- [`xworkspace` command](xworkspace-cli.md)
+- [Agent connection (MCP)](xworkspace-mcp.md)
