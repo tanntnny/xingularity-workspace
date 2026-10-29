@@ -7,8 +7,6 @@ export type { CalendarTaskTypeBadgeProps } from './calendar-task-type-badge'
 export { TaskPriorityBadge } from './task-priority-badge'
 export type { TaskPriorityBadgeProps } from './task-priority-badge'
 
-export { ProjectIconSvg } from './project-icon'
-export type { ProjectIconSvgProps } from './project-icon'
 export { NotebookFolderIcon } from './notebook-folder-icon'
 export type {
   NotebookFolderIconProps,

@@ -1,11 +1,11 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { FileText } from '@xingular/ui/ui/icons'
+import { MarkdownFileIcon } from '@xingular/ui/ui/icons'
 
-describe('FileText icon', () => {
+describe('MarkdownFileIcon', () => {
   it('renders the shared higher-contrast grey gradient Markdown file artwork', () => {
-    const markup = renderToStaticMarkup(createElement(FileText, { size: 30 }))
+    const markup = renderToStaticMarkup(createElement(MarkdownFileIcon, { size: 30 }))
 
     expect(markup).toContain('class="xingular-icon xingular-icon-markdown-file"')
     expect(markup).toContain('viewBox="0 0 30 30"')

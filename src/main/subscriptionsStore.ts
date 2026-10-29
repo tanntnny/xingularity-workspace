@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import type { SubscriptionRecord } from '../shared/types'
+import { isObjectWorkspace } from './workspaceFormat'
+import { WorkspaceObjectStore } from './workspaceObjectStore'
 import {
   normalizeSubscriptionTagsWithDetails,
   SUBSCRIPTION_TAG_MAX_COUNT,
@@ -71,6 +73,7 @@ export class SubscriptionsStore {
   }
 
   async read(): Promise<SubscriptionStoreReadResult> {
+    if (isObjectWorkspace(this.vaultRoot)) return { records: await new WorkspaceObjectStore(this.vaultRoot).readRecords<SubscriptionRecord>('subscriptions'), changed: false, migrationWarnings: [] }
     const current = await this.readJsonFile(this.filePath)
     if (current) {
       const normalized = normalizeState(current)
@@ -99,6 +102,7 @@ export class SubscriptionsStore {
   }
 
   async write(records: SubscriptionRecord[]): Promise<void> {
+    if (isObjectWorkspace(this.vaultRoot)) return new WorkspaceObjectStore(this.vaultRoot).writeRecords('subscriptions', records)
     const tempPath = `${this.filePath}.tmp-${process.pid}-${randomUUID()}`
     await fs.mkdir(path.dirname(this.filePath), { recursive: true })
     await fs.writeFile(tempPath, JSON.stringify(records, null, 2), 'utf-8')

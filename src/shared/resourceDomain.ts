@@ -13,6 +13,7 @@ import type {
   ResourceSourceOfTruth,
   ResourceState
 } from './types'
+import { isLinkedFolderUri } from './linkedFolders'
 
 export const RESOURCE_SCHEMA_VERSION = 1
 export const NOTEBOOK_RESOURCE_URI_PREFIX = 'xingularity://notebook/'
@@ -42,6 +43,7 @@ export const RESOURCE_KINDS: readonly ResourceKind[] = [
   'task',
   'local-file',
   'local-folder',
+  'linked-folder',
   'google-doc',
   'google-sheet',
   'google-slide',
@@ -131,6 +133,7 @@ export function inferResourceKind(
     return 'drive-file'
   }
   if (provider === 'xingularity') return isNotebookResourceUri(canonicalUri) ? 'notebook' : 'note'
+  if (isLinkedFolderUri(canonicalUri)) return 'linked-folder'
   return canonicalUri.endsWith('/') ? 'local-folder' : 'local-file'
 }
 
@@ -517,20 +520,26 @@ export function inferProviderFromUri(value: string): ResourceProvider {
   )
     return 'google-drive'
   if (/^https?:\/\//i.test(trimmed)) return 'web'
-  if (/^file:\/\//i.test(trimmed) || trimmed.startsWith('/') || /^[A-Za-z]:[\\/]/.test(trimmed))
+  if (
+    /^file:\/\//i.test(trimmed) ||
+    isLinkedFolderUri(trimmed) ||
+    trimmed.startsWith('/') ||
+    /^[A-Za-z]:[\\/]/.test(trimmed)
+  )
     return 'filesystem'
   return 'xingularity'
 }
 
 function normalizeCanonicalUri(value: string, provider: ResourceProvider): string {
   const trimmed = value.trim()
-  if (provider === 'filesystem' && !trimmed.startsWith('file://')) {
+  if (provider === 'filesystem' && !trimmed.startsWith('file://') && !isLinkedFolderUri(trimmed)) {
     return `file://${encodeURI(trimmed)}`
   }
   return trimmed
 }
 
 function titleFromCanonicalUri(value: string): string {
+  if (isLinkedFolderUri(value)) return 'Linked folder'
   if (isNotebookResourceUri(value)) {
     return (
       notebookPathFromResource({ type: 'notebook', canonicalUri: value })?.split('/').pop() ??

@@ -228,7 +228,7 @@ function InputSpecimen(): ReactElement {
             {(['default', 'control', 'pill'] as const).map((radius) => (
               <Field
                 key={radius}
-                label={`${radius[0].toUpperCase()}${radius.slice(1)} radius`}
+                label={radius === 'pill' ? 'Pill radius alias' : `${radius[0].toUpperCase()}${radius.slice(1)} radius`}
                 htmlFor={`design-audit-input-radius-${radius}`}
                 data-testid={`design-audit-variant:input:${radius}-radius`}
               >
@@ -249,7 +249,7 @@ function InputSpecimen(): ReactElement {
             {(['default', 'control', 'pill'] as const).map((focusRadius) => (
               <Field
                 key={focusRadius}
-                label={`${focusRadius[0].toUpperCase()}${focusRadius.slice(1)} focus radius`}
+                label={focusRadius === 'pill' ? 'Pill focus alias' : `${focusRadius[0].toUpperCase()}${focusRadius.slice(1)} focus radius`}
                 htmlFor={`design-audit-input-focus-${focusRadius}`}
                 data-testid={`design-audit-variant:input:focus-${focusRadius}`}
               >

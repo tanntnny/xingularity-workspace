@@ -119,6 +119,7 @@ export function ProjectJournalFeed<T extends ProjectJournalEntry>({
                         aria-label={`Actions for ${entryLabel} from ${formatJournalDate(entry.createdAt)}`}
                         data-testid={`${testIdPrefix}-menu:${entry.id}`}
                         borderless
+                        transparentOnHover
                         className="ml-auto"
                       />
                     </DropdownMenuTrigger>

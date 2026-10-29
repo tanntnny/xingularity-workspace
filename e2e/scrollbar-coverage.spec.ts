@@ -135,10 +135,13 @@ test('keeps page and panel scrollbars available across shared workspace scrollpo
 
     await page.getByTestId('sidebar-page:settings').click()
     await expect(page.getByTestId('settings-tabs')).toBeVisible()
-    await page.getByTestId('settings-tabs').getByRole('tab', { name: 'Editor' }).click()
+    await page
+      .getByTestId('settings-tabs')
+      .getByRole('button', { name: 'Editor', exact: true })
+      .click()
     await expect(page.getByRole('heading', { name: 'Editor' })).toBeVisible()
 
-    const mainScrollport = page.locator('main.document-workspace-main-content')
+    const mainScrollport = page.locator('[data-workspace-settings-content]')
     await expect
       .poll(async () =>
         mainScrollport.evaluate((element) => {

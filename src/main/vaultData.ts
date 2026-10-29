@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { isObjectWorkspace } from './workspaceFormat'
 
 export const VAULT_SYSTEM_DIRNAME = '.xingularity'
 export const LEGACY_VAULT_SYSTEM_DIRNAME = '.appmeta'
@@ -43,7 +44,7 @@ export async function ensureVaultSystemDir(rootPath: string): Promise<string> {
 }
 
 export function getVaultNotebooksDir(rootPath: string): string {
-  return path.join(rootPath, VAULT_NOTEBOOKS_DIRNAME)
+  return path.join(rootPath, isObjectWorkspace(rootPath) ? 'workspace' : VAULT_NOTEBOOKS_DIRNAME)
 }
 
 export function getVaultFleetingDir(rootPath: string): string {

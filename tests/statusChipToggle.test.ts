@@ -28,7 +28,7 @@ describe('StatusChipToggleGroup', () => {
     expect(markup).toContain('data-state="off"')
     expect(markup).toContain('aria-checked="false"')
     expect(markup).toContain('ui-compact-control')
-    expect(markup).toContain('rounded-[var(--radius-button-pill)]')
+    expect(markup).toContain('rounded-[var(--radius-button)]')
     expect(markup).toContain('border border-border')
     expect(markup).toContain('bg-surface-subtle')
     expect(markup).toContain('divide-x divide-foreground/30')

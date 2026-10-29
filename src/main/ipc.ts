@@ -25,6 +25,7 @@ import { isVaultRelativePath } from '../shared/projectFolders'
 import { FOLDER_COLOR_PALETTE } from '../shared/folderColors'
 import { isValidCalendarWeeklyHourHeight } from '../shared/calendarPreferences'
 import { handleIpc } from './errorReporting'
+import { registerWorkspaceObjectsIpc } from './workspaceObjectsIpc'
 import { VaultRuntime } from './runtime'
 import { loadMainWindowApp } from './window'
 import { listCondaEnvironments, validateCondaExecutable } from './pythonEnvironmentService'
@@ -168,6 +169,25 @@ const resourceUpdateSchema = z.object({
 const resourceProjectLinksSchema = z.object({
   resourceId: resourceIdSchema,
   projectIds: z.array(z.string().min(1).max(120)).max(50)
+})
+const linkProjectFolderSchema = z.object({
+  projectId: z.string().min(1).max(120),
+  folderPath: z.string().min(1).max(4000)
+})
+const applyLinkedFolderScanSchema = z.object({
+  root: z.string().min(1).max(4000),
+  approvals: z
+    .array(
+      z.object({
+        projectId: z.string().min(1).max(120),
+        folderPath: z.string().min(1).max(4000)
+      })
+    )
+    .max(200)
+})
+const unlinkLinkedFolderSchema = z.object({
+  resourceId: resourceIdSchema,
+  removeMarker: z.boolean().optional()
 })
 const projectNotebookResourceSchema = z.object({
   projectId: z.string().min(1).max(120),
@@ -519,10 +539,25 @@ const workspaceViewResourceSchema = workspaceViewBaseSchema.extend({
 })
 const workspaceViewSchema = z.discriminatedUnion('source', [
   workspaceViewTaskSchema,
-  workspaceViewResourceSchema
+  workspaceViewResourceSchema,
+  workspaceViewBaseSchema.extend({
+    source: z.enum(['projects', 'calendar', 'subscriptions', 'knowledge', 'stickyNote']),
+    config: z.object({
+      searchQuery: z.string().max(500),
+      sourceIds: z.array(z.string().max(200)).max(500),
+      fieldMapping: z.record(z.string().max(100), z.string().max(200)),
+      states: z.array(z.string().max(100)).max(100),
+      tags: z.array(z.string().max(100)).max(100),
+      groupBy: z.enum(['none', 'state', 'project']),
+      columns: z.array(z.string().max(100)).max(100),
+      sortState: workspaceViewSortSchema.nullable(),
+      calendarMode: z.enum(['month', 'week', 'day'])
+    })
+  })
 ])
 
 const projectCreateInputSchema = z.object({
+  folderPath: notebookPathSchema.optional(),
   name: z.string().trim().max(200).optional(),
   description: z.string().max(2000).optional(),
   icon: projectIconSchema.optional(),
@@ -806,6 +841,7 @@ const keyboardShortcutOverridesSchema = z
   })
 
 export function registerIpcHandlers(runtime: VaultRuntime): void {
+  registerWorkspaceObjectsIpc(runtime)
   handleIpc(IPC_CHANNELS.uiShowNativeMenu, async (event, request: unknown) => {
     const parsed = nativeMenuRequestSchema.parse(request)
     const window = BrowserWindow.fromWebContents(event.sender)
@@ -1143,6 +1179,40 @@ export function registerIpcHandlers(runtime: VaultRuntime): void {
 
   handleIpc(IPC_CHANNELS.resourcesReveal, async (_event, resourceId: unknown) => {
     await runtime.revealResource(resourceIdSchema.parse(resourceId))
+  })
+
+  handleIpc(IPC_CHANNELS.linkedFoldersList, async (_event, projectId: unknown) => {
+    return runtime.listLinkedFolders(resourceIdSchema.optional().parse(projectId))
+  })
+
+  handleIpc(IPC_CHANNELS.linkedFoldersLink, async (_event, input: unknown) => {
+    return runtime.linkProjectFolder(linkProjectFolderSchema.parse(input))
+  })
+
+  handleIpc(IPC_CHANNELS.linkedFoldersVerify, async (_event, resourceId: unknown) => {
+    return runtime.verifyLinkedFolder(resourceIdSchema.parse(resourceId))
+  })
+
+  handleIpc(
+    IPC_CHANNELS.linkedFoldersRelink,
+    async (_event, resourceId: unknown, folderPath: unknown) => {
+      return runtime.relinkLinkedFolder(
+        resourceIdSchema.parse(resourceId),
+        sourcePathSchema.parse(folderPath)
+      )
+    }
+  )
+
+  handleIpc(IPC_CHANNELS.linkedFoldersUnlink, async (_event, input: unknown) => {
+    return runtime.unlinkLinkedFolder(unlinkLinkedFolderSchema.parse(input))
+  })
+
+  handleIpc(IPC_CHANNELS.linkedFoldersScan, async (_event, root: unknown) => {
+    return runtime.scanLinkedFolders(z.string().min(1).max(4000).parse(root))
+  })
+
+  handleIpc(IPC_CHANNELS.linkedFoldersApplyScan, async (_event, input: unknown) => {
+    return runtime.applyLinkedFolderScan(applyLinkedFolderScanSchema.parse(input))
   })
 
   handleIpc(IPC_CHANNELS.resourcesPreviewWrite, async (_event, input: unknown) => {

@@ -8,6 +8,12 @@ Open **Settings → Agent → MCP** and choose **Bind current vault**. This expl
 
 For development, build `npm run build:cli` and use an absolute `bin/x-workspace` executable path. Packaged apps expose the launcher at `Resources/app.asar.unpacked/bin/x-workspace`, with the compiled CLI and Zod unpacked alongside it. The launcher needs Node 20 or newer; Xingular Agent supplies its own Node runtime.
 
+`npm run dev` uses a separate binding at `<dev userData>/x-workspace`. Its copied
+connection config includes `env.XINGULAR_WORKSPACE_CONFIG_DIR` so MCP clients
+resolve that binding instead of the installed app's binding. Keep this `env`
+entry when copying the development config. Switching or binding a vault in the
+development app does not change the production binding.
+
 ```json
 {
   "mcpServers": {
@@ -27,10 +33,10 @@ Read tools provide status, bounded context/search, notes, projects, tasks, proje
 
 Successful results contain `ok`, vault identity, retrieval time, a content revision, bounded data, source references, and truncation. Sources provide ids, titles, URIs, excerpts, and revisions. Credentials, settings, provider locators, transcript fields, and private URL details are excluded from structured metadata. Note content remains user content and may itself contain sensitive text.
 
-Every call validates the manifest and pinned identity. Canonical storage and nested notebook symlinks must stay within the bound vault. Unbound, missing, changed, or invalid vaults return errors rather than falling back to repository files.
+Every call validates the manifest and pinned identity. Symbolic links inside the vault are followed, as in the app, so a folder linked into `notebooks/` from outside the vault is readable and, with `--allow-writes` and approval, writable. Relative paths that climb out of the vault (`..`) are rejected. Unbound, missing, changed, or invalid vaults return errors rather than falling back to repository files.
 
 ## Changes
 
 Without `--allow-writes`, no mutation tools are registered. With it, `x_workspace_mutation_preview` accepts the same operation names and inputs as the one-shot CLI, returns the current record and proposed input, and leaves canonical data unchanged. `x_workspace_mutation_apply` consumes a token from the same MCP server session. Tokens expire after five minutes and bind the manifest and full workspace content fingerprint. The existing mutation lock and transaction service govern commits and recovery. Invalid or expired previews cannot apply; stale vault content requires a new preview. Clients must not retry an uncertain apply automatically.
 
-Shared plan handling lives in `src/main/workspacePlans.ts`; MCP registration is in `src/mcp/server.ts`; binding UI and IPC are in `WorkspaceMcpSettings.tsx` and `workspaceMcpIpc.ts`. `tests/workspaceMcp.test.ts` covers retrieval, malformed previews, read-only defaults, single-use/session token behavior, expiry, stale state, path escapes, identity changes, bounded output, and metadata redaction.
+Shared plan handling lives in `src/main/workspacePlans.ts`; MCP registration is in `src/mcp/server.ts`; binding UI and IPC are in `WorkspaceMcpSettings.tsx` and `workspaceMcpIpc.ts`. `tests/workspaceMcp.test.ts` covers retrieval, malformed previews, read-only defaults, single-use/session token behavior, expiry, stale state, path traversal, linked folders, identity changes, bounded output, and metadata redaction.

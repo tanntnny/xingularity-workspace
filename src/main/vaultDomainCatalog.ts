@@ -3,6 +3,8 @@ import { isExcalidrawPath } from '../shared/excalidrawFile'
 import type { VaultDomain, VaultDomainDefinition } from '../shared/vaultProtocol'
 
 const DOMAIN_DEFINITIONS: readonly VaultDomainDefinition[] = [
+  { id: 'sheets', canonicalRoots: ['workspace'], derivedPaths: [], parser: 'workspace-sheet-json', schemaVersion: 1, identity: 'record-id', editPolicy: 'structured-validate', transactionUnit: 'file', portable: true, onMalformed: 'quarantine' },
+  { id: 'views', canonicalRoots: ['views', 'templates'], derivedPaths: [], parser: 'workspace-view-json', schemaVersion: 1, identity: 'record-id', editPolicy: 'structured-validate', transactionUnit: 'file', portable: true, onMalformed: 'quarantine' },
   {
     id: 'notes',
     canonicalRoots: ['notebooks'],
@@ -77,7 +79,7 @@ const DOMAIN_DEFINITIONS: readonly VaultDomainDefinition[] = [
   },
   {
     id: 'calendar',
-    canonicalRoots: ['calendar/state.json'],
+    canonicalRoots: ['calendar/state.json', '.xingularity/calendar-settings.json'],
     derivedPaths: [
       'calendar/events.json',
       'calendar/links.json',
@@ -167,7 +169,7 @@ const DOMAIN_DEFINITIONS: readonly VaultDomainDefinition[] = [
   },
   {
     id: 'vault',
-    canonicalRoots: ['vault.json'],
+    canonicalRoots: ['vault.json', '.xingularity/workspace-format.json'],
     derivedPaths: ['migrations.json', 'index.sqlite', 'filemap.json'],
     parser: 'vault-config-json',
     schemaVersion: 1,
@@ -190,6 +192,13 @@ export function getVaultDomainDefinitions(): VaultDomainDefinition[] {
 export function getVaultDomainForPath(input: string): VaultDomain | null {
   const relPath = normalizeVaultRelativePath(input)
   if (!relPath) {
+    return null
+  }
+  if (relPath.startsWith('workspace/')) {
+    if (relPath.endsWith('/project.md')) return 'projects'
+    if (relPath.endsWith('.md')) return 'notes'
+    if (isExcalidrawPath(relPath)) return 'drawings'
+    if (relPath.endsWith('.sheet.json')) return 'sheets'
     return null
   }
 

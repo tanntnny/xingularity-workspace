@@ -28,6 +28,7 @@ import { WorkspaceReadingWidth } from '@xingular/ui/workspace'
 import type { NotebookOpenOptions } from '../lib/notebookOpen'
 
 interface EditorPageProps {
+  onAskSelection?: () => void
   editorRef?: RefObject<NoteEditorHandle | null>
   initialContent?: string | null
   initialScrollTop?: number
@@ -76,6 +77,7 @@ function NoteTitleArea({ children }: NoteTitleAreaProps): ReactElement {
 }
 
 export function EditorPage({
+  onAskSelection,
   editorRef,
   initialContent,
   initialScrollTop = 0,
@@ -232,6 +234,7 @@ export function EditorPage({
                 </NoteTitleArea>
                 <div data-testid="note-editor-content" className="h-full pb-8 pt-5">
                   <Editor
+                    onAskSelection={onAskSelection}
                     ref={editorRef}
                     findToolbarContainerRef={findToolbarContainerRef}
                     findScrollContainerRef={noteScrollRef}

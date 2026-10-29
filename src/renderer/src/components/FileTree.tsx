@@ -1,5 +1,5 @@
 import { ReactElement, ReactNode, useMemo } from 'react'
-import { FileText, Folder, Tag } from '@xingular/ui/ui/icons'
+import { MarkdownFileIcon, Folder, Tag } from '@xingular/ui/ui/icons'
 import { isNotePath, stripNoteExtension } from '../../../shared/noteDocument'
 import type { NoteListItem } from '../../../shared/types'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@xingular/ui/ui/context-menu'
@@ -144,7 +144,7 @@ export function FileTree({
         {sorted.length === 0 ? (
           <EmptyState
             className="border-0 bg-transparent px-2 py-3"
-            icon={FileText}
+            icon={MarkdownFileIcon}
             title="No notes yet"
             description="Create a note to begin writing."
           />

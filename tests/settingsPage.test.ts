@@ -2,6 +2,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { SettingsPage } from '../src/renderer/src/pages/SettingsPage'
+import { SettingsSectionsPanel } from '../src/renderer/src/components/settings/SettingsSectionsPanel'
 import type { VaultSyncSectionProps } from '../src/renderer/src/pages/VaultSyncPage'
 
 const syncHealth: VaultSyncSectionProps = {
@@ -49,7 +50,6 @@ const settingsProps = {
   keyboardShortcutPlatform: 'darwin',
   keyboardShortcutError: null,
   onUpdateKeyboardShortcutOverrides: async () => undefined,
-  onTabChange: () => undefined,
   vaultLocation: '/Users/demo/Vault',
   savedVaultCount: 1,
   onSaveProfile: () => undefined,
@@ -107,6 +107,64 @@ describe('settings page sync section', () => {
 })
 
 describe('settings page structure', () => {
+  it('keeps centered scrolling content separate from right-panel section navigation', () => {
+    const markup = renderToStaticMarkup(
+      createElement(SettingsPage, { ...settingsProps, initialTab: 'editor', syncHealth })
+    )
+
+    expect(markup).toContain('data-workspace-settings-content="true"')
+    expect(markup).toContain('overflow-y-auto overflow-x-hidden p-2')
+    expect(markup).toContain('mx-auto w-full min-w-0 max-w-2xl')
+    expect(markup).not.toContain('data-testid="settings-tabs"')
+    expect(markup).not.toContain('data-sidebar="sidebar"')
+    expect(markup).toContain('id="settings-tab-panel-editor" role="region" tabindex="0"')
+
+    const panelMarkup = renderToStaticMarkup(
+      createElement(SettingsSectionsPanel, {
+        activeTab: 'editor',
+        onTabChange: () => undefined,
+        syncAvailable: true
+      })
+    )
+    expect(panelMarkup).toContain('data-testid="settings-sections-panel"')
+    expect(panelMarkup).toContain('aria-label="Settings sections"')
+    expect(panelMarkup).toContain('Sections')
+    for (const section of [
+      'profile',
+      'workspace',
+      'sync',
+      'appearance',
+      'editor',
+      'keyboard',
+      'agent',
+      'developer'
+    ]) {
+      expect(panelMarkup).toContain(`id="settings-tab-${section}"`)
+      expect(panelMarkup).toContain(`aria-controls="settings-tab-panel-${section}"`)
+    }
+    expect(panelMarkup).toMatch(
+      /aria-current="page"[^>]*data-active="true"[^>]*id="settings-tab-editor"/
+    )
+    expect(panelMarkup).toContain('lucide-user-circle')
+    expect(panelMarkup).toContain('lucide-hard-drive')
+    expect(panelMarkup).toContain('lucide-keyboard')
+    expect(panelMarkup).toContain('lucide-bot')
+  })
+
+  it('omits Sync navigation and selects Profile when vault health is unavailable', () => {
+    const markup = renderToStaticMarkup(
+      createElement(SettingsSectionsPanel, {
+        activeTab: 'sync',
+        onTabChange: () => undefined,
+        syncAvailable: false
+      })
+    )
+    expect(markup).not.toContain('id="settings-tab-sync"')
+    expect(markup).toMatch(
+      /aria-current="page"[^>]*data-active="true"[^>]*id="settings-tab-profile"/
+    )
+  })
+
   it('renders category panels with aligned settings rows', () => {
     const profileMarkup = renderToStaticMarkup(
       createElement(SettingsPage, {

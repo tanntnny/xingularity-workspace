@@ -171,7 +171,7 @@ describe('x-workspace CLI', () => {
     const initialized = await runXWorkspace(['vault', 'init', root, '--confirm'], options)
     expect(initialized).toMatchObject({ ok: true, data: { bound: true } })
     await expect(fs.stat(path.join(root, '.xingularity', 'manifest.json'))).resolves.toBeTruthy()
-    await expect(fs.stat(path.join(root, 'notebooks'))).resolves.toBeTruthy()
+    await expect(fs.stat(path.join(root, 'workspace'))).resolves.toBeTruthy()
 
     const resetWithoutConfirmation = await runXWorkspace(['vault', 'reset'], options)
     expect(resetWithoutConfirmation).toMatchObject({

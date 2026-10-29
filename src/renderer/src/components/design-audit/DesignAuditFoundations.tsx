@@ -94,7 +94,7 @@ const SEMANTIC_USAGE_NOTES: Record<FoundationTokenGroupId, readonly SemanticUsag
     {
       title: 'Use radius by role',
       description:
-        'Surface, shell, dialog, button, pill, and control radii distinguish layers while keeping the system related.'
+        'Surface, shell, dialog, and button radii distinguish layers; pill and control aliases use the standard button radius, while true circles remain round.'
     },
     {
       title: 'Keep shell dimensions intentional',

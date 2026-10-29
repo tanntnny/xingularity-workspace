@@ -49,6 +49,9 @@ describe('Project meeting feed', () => {
     expect(markup).toContain('>Planning</span>')
     expect(markup).toContain('>Follow-up needed</span>')
     expect(markup).toContain('data-testid="project-meeting-menu:meeting-new"')
+    expect(markup).toContain('hover:bg-transparent')
+    expect(markup).toContain('focus-visible:bg-transparent')
+    expect(markup).toContain('focus-visible:ring-2')
   })
 
   it('renders an empty state when no meetings exist', () => {

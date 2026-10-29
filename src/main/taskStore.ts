@@ -1,6 +1,8 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import type { CalendarTask } from '../shared/types'
+import { isObjectWorkspace } from './workspaceFormat'
+import { WorkspaceObjectStore } from './workspaceObjectStore'
 import { getVaultTaskPath, getVaultTasksDir } from './vaultData'
 
 export class TaskStore {
@@ -11,6 +13,7 @@ export class TaskStore {
   }
 
   async hasCanonicalStorage(): Promise<boolean> {
+    if (isObjectWorkspace(this.vaultRoot)) return true
     try {
       return (await fs.stat(this.tasksDir)).isDirectory()
     } catch (error) {
@@ -22,6 +25,7 @@ export class TaskStore {
   }
 
   async read(): Promise<CalendarTask[]> {
+    if (isObjectWorkspace(this.vaultRoot)) return new WorkspaceObjectStore(this.vaultRoot).readRecords<CalendarTask>('tasks')
     try {
       const entries = await fs.readdir(this.tasksDir, { withFileTypes: true })
       const tasks: CalendarTask[] = []
@@ -52,6 +56,7 @@ export class TaskStore {
   }
 
   async writeAll(tasks: CalendarTask[]): Promise<void> {
+    if (isObjectWorkspace(this.vaultRoot)) return new WorkspaceObjectStore(this.vaultRoot).writeRecords('tasks', tasks)
     await fs.mkdir(this.tasksDir, { recursive: true })
     const existingEntries = await fs.readdir(this.tasksDir, { withFileTypes: true })
     const nextNames = new Set<string>()

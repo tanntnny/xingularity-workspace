@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 import { Button } from '@xingular/ui/ui/button'
-import { ExcalidrawFileIcon, FileText, Plus } from '@xingular/ui/ui/icons'
+import { ExcalidrawFileIcon, MarkdownFileIcon, Plus } from '@xingular/ui/ui/icons'
 import { EmptyState } from '@xingular/ui/ui/empty-state'
 import { stripNotebookFileExtension } from '../../../shared/excalidrawFile'
 import { APP_PAGE_ICONS } from '../lib/pageIcons'
@@ -45,7 +45,7 @@ export function NotebookEmptyState({
             <ul className="space-y-1" aria-label="Recent notebook files">
               {recentFiles.map((file) => {
                 const displayName = stripNotebookFileExtension(file.relPath.split('/').pop() ?? '')
-                const FileIcon = file.kind === 'excalidraw' ? ExcalidrawFileIcon : FileText
+                const FileIcon = file.kind === 'excalidraw' ? ExcalidrawFileIcon : MarkdownFileIcon
 
                 return (
                   <li key={file.relPath}>

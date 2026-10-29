@@ -50,5 +50,5 @@ export function getProjectNotebookResource(
 }
 
 export function getNotebookFolderName(path: string): string {
-  return path.split('/').filter(Boolean).pop() ?? 'Notebooks'
+  return path.split('/').filter(Boolean).pop() ?? 'Workspace'
 }

@@ -11,7 +11,7 @@ import {
   CircleAlert,
   Download,
   ExcalidrawFileIcon,
-  FileText,
+  MarkdownFileIcon,
   FolderOpen,
   Plus,
   RefreshCw,
@@ -29,14 +29,17 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
-  CommandList,
+  CommandPaletteBadge,
+  CommandPaletteDialog,
+  CommandPaletteList,
+  commandPaletteIconClassName as paletteItemIconClass,
   CommandSeparator,
   CommandShortcut
 } from '@xingular/ui/ui/command'
 import { CommandPaletteNoteItem } from './CommandPaletteNoteItem'
 import { CommandPaletteMatchText } from './CommandPaletteMatchText'
 import { NoteShapeIcon } from './NoteShapeIcon'
-import { Pallete, PalleteSearchBar } from '@xingular/ui/ui/pallete'
+import { PalleteSearchBar } from '@xingular/ui/ui/pallete'
 import { WorkspaceTextFade } from '@xingular/ui/ui/workspace-text-fade'
 import {
   createCommandPaletteCommandSearchIndex,
@@ -238,8 +241,6 @@ export function CommandPalette({
   onCreateVaultBackup,
   onConvertIndentationToTabs
 }: CommandPaletteProps): ReactElement | null {
-  const paletteItemIconClass =
-    'mr-2 flex h-8 w-8 shrink-0 items-center justify-center text-primary transition-colors group-data-[selected=true]:text-primary'
   const [query, setQuery] = useState('')
   const [hoveredResult, setHoveredResult] = useState<CommandPaletteSearchResult | null>(null)
   const [isWaitingForSearch, setIsWaitingForSearch] = useState(false)
@@ -442,7 +443,7 @@ export function CommandPalette({
                 void onConvertIndentationToTabs()
               },
               keywords: ['indent', 'indentation', 'tabs', 'spaces', 'markdown', 'note'],
-              icon: FileText,
+              icon: MarkdownFileIcon,
               disabled: !activeNotePath
             }
           ]
@@ -456,7 +457,7 @@ export function CommandPalette({
       },
       {
         value: '>go notes',
-        label: 'Go to Notebooks',
+        label: 'Go to Workspace',
         onSelect: () => onOpenPage('notes'),
         keywords: ['notes', 'notebooks', 'docs'],
         icon: APP_PAGE_ICONS.notes
@@ -936,10 +937,8 @@ export function CommandPalette({
   const passthroughCommandFilter = useCallback(() => 1, [])
 
   return (
-    <Pallete
+    <CommandPaletteDialog
       open={open}
-      aria-label="Command palette"
-      className="!top-[clamp(7rem,25vh,16rem)] !-translate-y-0 !p-3"
       onOpenChange={(nextOpen) => {
         if (!nextOpen) {
           onClose()
@@ -978,7 +977,7 @@ export function CommandPalette({
               onValueChange={setQuery}
             />
           </PalleteSearchBar>
-          <CommandList aria-busy={isSearchUpdating} className="max-h-[360px]">
+          <CommandPaletteList aria-busy={isSearchUpdating}>
             <CommandEmpty>
               {isQuickSwitcherMode
                 ? 'No matching pages or open tabs.'
@@ -1242,7 +1241,7 @@ export function CommandPalette({
                         ) : result.kind === 'resource' ? (
                           <APP_PAGE_ICONS.resources className="h-4 w-4" />
                         ) : (
-                          <FileText className="h-4 w-4" />
+                          <MarkdownFileIcon className="h-4 w-4" />
                         )}
                       </div>
                       <div className="min-w-0 flex-1">
@@ -1256,9 +1255,7 @@ export function CommandPalette({
                               ranges={result.highlights?.title}
                             />
                           </WorkspaceTextFade>
-                          <span className="shrink-0 rounded border border-border px-1.5 py-0.5 text-[10px] leading-none text-muted-foreground">
-                            {kindLabel}
-                          </span>
+                          <CommandPaletteBadge>{kindLabel}</CommandPaletteBadge>
                         </div>
                         <WorkspaceTextFade
                           className="text-xs text-muted-foreground"
@@ -1300,7 +1297,7 @@ export function CommandPalette({
                 })}
               </CommandGroup>
             ) : null}
-          </CommandList>
+          </CommandPaletteList>
         </Command>
 
         {/* Note Preview Panel */}
@@ -1314,7 +1311,7 @@ export function CommandPalette({
               ) : hoveredResult.kind === 'resource' ? (
                 <APP_PAGE_ICONS.resources className="h-4 w-4" />
               ) : (
-                <FileText className="h-4 w-4" />
+                <MarkdownFileIcon className="h-4 w-4" />
               )}
             </div>
             <div
@@ -1350,6 +1347,6 @@ export function CommandPalette({
           </div>
         )}
       </div>
-    </Pallete>
+    </CommandPaletteDialog>
   )
 }

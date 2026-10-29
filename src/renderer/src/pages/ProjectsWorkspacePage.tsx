@@ -10,6 +10,7 @@ import {
   type ReactElement,
   type SyntheticEvent
 } from 'react'
+import type { LinkedFolderStatus } from '../../../shared/linkedFolders'
 import type {
   CalendarTask,
   NoteListItem,
@@ -239,6 +240,9 @@ interface ProjectsWorkspacePageProps {
   onLocateResource?: (resourceId: string) => Promise<void>
   onRevealResource?: (resourceId: string) => Promise<void>
   onRefreshResource?: (resourceId: string) => Promise<void>
+  linkedFolders?: readonly LinkedFolderStatus[]
+  onChooseFolder?: () => Promise<string | null>
+  onLinkFolder?: (projectId: string, folderPath: string) => Promise<void>
   onPreviewResource?: (resourceId: string) => Promise<ResourcePreview>
   googleDriveEnabled?: boolean
   googleDriveConnected?: boolean
@@ -309,6 +313,9 @@ export function ProjectsWorkspacePage({
   onLocateResource,
   onRevealResource,
   onRefreshResource,
+  linkedFolders,
+  onChooseFolder,
+  onLinkFolder,
   onPreviewResource,
   googleDriveEnabled,
   googleDriveConnected,
@@ -502,6 +509,9 @@ export function ProjectsWorkspacePage({
               onLocateResource={onLocateResource}
               onRevealResource={onRevealResource}
               onRefreshResource={onRefreshResource}
+              linkedFolders={linkedFolders}
+              onChooseFolder={onChooseFolder}
+              onLinkFolder={onLinkFolder}
               onPreviewResource={onPreviewResource}
               googleDriveEnabled={googleDriveEnabled}
               googleDriveConnected={googleDriveConnected}
@@ -1960,7 +1970,7 @@ function ProjectMilestoneRow({
               hideFromPreview
               className={cn(
                 rowActionButtonClassName,
-                'pointer-events-auto absolute -left-6 top-1/2 z-20 flex size-7 -translate-y-1/2 items-center justify-center rounded-full border-0 p-0 opacity-0 transition-opacity group-hover/milestone-header:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[dragging=true]:opacity-100 motion-reduce:transition-none'
+                'pointer-events-auto absolute -left-6 top-1/2 z-20 flex size-7 -translate-y-1/2 items-center justify-center rounded-[var(--radius-button)] border-0 p-0 opacity-0 transition-opacity group-hover/milestone-header:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[dragging=true]:opacity-100 motion-reduce:transition-none'
               )}
               onPointerDown={stopRowInteraction}
               onClick={stopRowInteraction}

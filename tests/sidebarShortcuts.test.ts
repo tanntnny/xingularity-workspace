@@ -11,7 +11,7 @@ import { WorkspaceTabManager } from '@xingular/ui/ui/document-workspace'
 import { createWorkspaceView } from '../src/shared/workspaceViews'
 
 describe('sidebar shortcuts', () => {
-  it('renders recent pages in the Recents section', () => {
+  it('omits the Recents section from sidebar navigation', () => {
     const sidebarProps = {
       activePage: 'notes' as const,
       onChange: () => undefined,
@@ -19,32 +19,15 @@ describe('sidebar shortcuts', () => {
       onOpenVaultManager: () => undefined,
       notesCount: 0,
       projectsCount: 0,
-      calendarUndoneCount: 0,
-      recentPages: [
-        { id: 'note:notes/alpha.md', label: 'Alpha', icon: createElement(NotebookPen) },
-        { id: 'project:project-1', label: 'Project One', icon: createElement(NotebookPen) }
-      ],
-      activeRecentPageId: 'project:project-1',
-      onOpenRecentPage: () => undefined
+      calendarUndoneCount: 0
     }
     const markup = renderToStaticMarkup(
       createElement(SidebarProvider, null, createElement(AppSidebar, sidebarProps))
     )
 
-    expect(markup).toContain('>Recents</span>')
-    expect(markup).toContain('data-testid="sidebar-recent-page:note:notes/alpha.md"')
-    expect(markup).toContain('data-testid="sidebar-recent-page:project:project-1"')
-    expect(markup).toContain('>Alpha</span>')
-    expect(markup).toContain('>Project One</span>')
-    expect(markup.indexOf('>Recents</span>')).toBeLessThan(markup.indexOf('>Inbox</span>'))
-    expect(markup.indexOf('sidebar-recent-page:note:notes/alpha.md')).toBeLessThan(
-      markup.indexOf('sidebar-recent-page:project:project-1')
-    )
-
-    const activeRecentPage = markup.match(
-      /<button[^>]*data-testid="sidebar-recent-page:project:project-1"[^>]*>/
-    )?.[0]
-    expect(activeRecentPage).toContain('data-active="true"')
+    expect(markup).not.toContain('>Recents</span>')
+    expect(markup).not.toContain('sidebar-recent-page:')
+    expect(markup).toContain('>Inbox</span>')
   })
 
   it('uses the native sidebar composition and keeps macOS clearance at the app boundary', () => {
@@ -68,8 +51,10 @@ describe('sidebar shortcuts', () => {
 
     expect(markup).toContain('data-sidebar="content"')
     expect(markup).toContain('data-sidebar="group-label"')
-    expect(markup).toContain('text-left text-xs font-bold text-muted-foreground')
-    expect(markup).toContain('text-xs font-bold text-muted-foreground')
+    expect(markup).toContain(
+      'text-left text-xs font-bold uppercase tracking-wide text-muted-foreground'
+    )
+    expect(markup).toContain('text-xs font-bold uppercase tracking-wide text-muted-foreground')
     expect(markup).toContain('size-4')
     expect(markup).toContain('size-3')
     expect(markup).toContain('!size-3')
@@ -88,7 +73,7 @@ describe('sidebar shortcuts', () => {
     expect(commandPaletteButton).not.toContain('Search workspace...')
     expect(commandPaletteButton).toContain('aria-label="Search workspace"')
     expect(markup).toContain('text-muted-foreground')
-    expect(markup).toContain('hover:text-sidebar-accent-foreground')
+    expect(markup).not.toContain('hover:text-sidebar-accent-foreground')
     expect(markup).toContain('data-active="true"')
     expect(markup).toContain('>Personal Vault</span>')
     expect(markup.match(/lucide-box/g)).toHaveLength(2)
@@ -107,8 +92,9 @@ describe('sidebar shortcuts', () => {
     expect(inboxIndex).toBeGreaterThanOrEqual(0)
     expect(markup.indexOf('>Sticky Note</span>')).toBeGreaterThan(inboxIndex)
     expect(inboxIndex).toBeLessThan(workspaceIndex)
-    expect(markup.indexOf('>Notebooks</span>')).toBeGreaterThan(workspaceIndex)
-    expect(markup.indexOf('>Projects</span>')).toBeGreaterThan(markup.indexOf('>Notebooks</span>'))
+    const workspacePageIndex = markup.indexOf('data-testid="sidebar-page:notes"')
+    expect(workspacePageIndex).toBeGreaterThan(workspaceIndex)
+    expect(markup.indexOf('>Projects</span>')).toBeGreaterThan(workspacePageIndex)
     expect(markup.indexOf('>Calendar</span>')).toBeGreaterThan(markup.indexOf('>Projects</span>'))
     expect(markup.indexOf('>Tasks</span>')).toBeGreaterThan(markup.indexOf('>Calendar</span>'))
     expect(markup.indexOf('>Resources</span>')).toBeGreaterThan(markup.indexOf('>Tasks</span>'))
@@ -404,6 +390,11 @@ describe('sidebar shortcuts', () => {
     expect(markup).toContain('data-testid="workspace-tab-close:projects"')
     expect(markup).toContain('data-workspace-tab-close="true"')
     expect(markup).toContain('data-testid="workspace-tab-add"')
+    const addButtonMarkup =
+      markup.match(/<button\b(?=[^>]*data-testid="workspace-tab-add")[^>]*>/)?.[0] ?? ''
+    const addButtonClass = addButtonMarkup.match(/\bclass="([^"]*)"/)?.[1] ?? ''
+    expect(addButtonClass).toContain('rounded-sm')
+    expect(addButtonClass).not.toMatch(/(?:^|\s)border(?:-[^\s]+)?(?:$|\s)/)
     expect(markup).toContain('data-testid="workspace-tab-icon:notes"')
     expect(markup).toContain('data-testid="workspace-tab-label:notes"')
     expect(markup).toContain('workspace-tab-label-fade')

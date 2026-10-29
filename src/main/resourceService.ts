@@ -4,6 +4,7 @@ import path from 'node:path'
 import type {
   Project,
   ResourceHealth,
+  ResourceLocator,
   ResourceInput,
   ResourceLabel,
   ResourcePreview,
@@ -19,6 +20,12 @@ import {
   normalizeResourceInput,
   resourceHealthFromError
 } from '../shared/resourceDomain'
+import {
+  isLinkedFolderState,
+  linkedFolderUri,
+  resourceStateForLinkState,
+  type LinkedFolderState
+} from '../shared/linkedFolders'
 import { ResourceStore } from './resourceStore'
 import type { ResourceStoreSnapshot } from './resourceStore'
 import { withWorkspaceMutationLock } from './workspaceMutationLock'
@@ -26,6 +33,15 @@ import { withWorkspaceMutationLock } from './workspaceMutationLock'
 export interface ResourceServiceOptions {
   mutationLock?: boolean
   lockWaitMs?: number
+  /** Overrides the hostname-derived device id; tests use it to simulate a renamed machine. */
+  deviceId?: string
+}
+
+export interface LinkedFolderResourceInput {
+  projectId: string
+  linkId: string
+  title: string
+  folderPath: string
 }
 
 const TEXT_MIME_TYPES = new Set([
@@ -40,13 +56,14 @@ const MAX_PREVIEW_BYTES = 200_000
 
 export class ResourceService {
   private readonly vaultRoot: string
-  private readonly deviceId = `mac-${os.hostname()}`
+  private readonly deviceId: string
   private readonly store: ResourceStore
   private readonly mutationLockEnabled: boolean
   private readonly lockWaitMs: number
 
   constructor(vaultRoot: string, options: ResourceServiceOptions = {}) {
     this.vaultRoot = path.resolve(vaultRoot)
+    this.deviceId = options.deviceId ?? `mac-${os.hostname()}`
     this.store = new ResourceStore(vaultRoot)
     this.mutationLockEnabled = options.mutationLock ?? true
     this.lockWaitMs = options.lockWaitMs ?? 5_000
@@ -114,6 +131,117 @@ export class ResourceService {
     return this.store.upsert(resource)
   }
 
+  /** Vault side of a folder link: an opaque resource, the project relation, and this device's path. */
+  async addLinkedFolder(input: LinkedFolderResourceInput): Promise<ResourceRef> {
+    return this.withMutationLock(() => this.addLinkedFolderUnlocked(input))
+  }
+
+  private async addLinkedFolderUnlocked(input: LinkedFolderResourceInput): Promise<ResourceRef> {
+    const now = new Date().toISOString()
+    const resource = normalizeResourceInput(
+      {
+        type: 'external',
+        provider: 'filesystem',
+        kind: 'linked-folder',
+        canonicalUri: linkedFolderUri(input.linkId),
+        title: input.title,
+        sourceOfTruth: 'external',
+        access: 'read-write',
+        projectId: input.projectId
+      },
+      now
+    )
+    // The record is portable, so its state stays neutral; health is per device and lives on the locator.
+    const record: ResourceRef = { ...resource, state: 'available', lastSeenAt: now }
+    const stored = await this.store.upsert(record)
+    await this.setLinkedFolderLocatorUnlocked(stored.id, input.folderPath, 'unverified')
+    await this.relateUnlocked({
+      type: 'project_contains_resource',
+      fromId: input.projectId,
+      fromKind: 'project',
+      toId: stored.id,
+      toKind: 'resource'
+    })
+    const snapshot = await this.store.read()
+    return snapshot.resources.find((candidate) => candidate.id === stored.id) ?? stored
+  }
+
+  /** This device's locator for a linked folder, or null when it was linked on another machine. */
+  async linkedFolderLocator(resourceId: string): Promise<ResourceLocator | null> {
+    const snapshot = await this.store.read()
+    return this.locatorFor(snapshot, resourceId)
+  }
+
+  async linkedFolderPath(resourceId: string): Promise<string | null> {
+    return (await this.linkedFolderLocator(resourceId))?.path ?? null
+  }
+
+  async setLinkedFolderPath(resourceId: string, folderPath: string): Promise<ResourceRef> {
+    return this.withMutationLock(async () => {
+      const resource = await this.requireLinkedFolderUnlocked(resourceId)
+      await this.setLinkedFolderLocatorUnlocked(resourceId, folderPath, 'unverified')
+      return resource
+    })
+  }
+
+  /** Records the outcome of a marker check on this device's locator; an unchanged result is not rewritten. */
+  async setLinkedFolderHealth(resourceId: string, linkState: LinkedFolderState): Promise<void> {
+    return this.withMutationLock(async () => {
+      await this.requireLinkedFolderUnlocked(resourceId)
+      await this.setLinkedFolderHealthUnlocked(resourceId, linkState)
+    })
+  }
+
+  private async setLinkedFolderHealthUnlocked(
+    resourceId: string,
+    linkState: LinkedFolderState
+  ): Promise<void> {
+    const locator = this.locatorFor(await this.store.read(), resourceId)
+    if (!locator || locator.linkState === linkState) return
+    await this.store.setLocator({
+      ...locator,
+      linkState,
+      checkedAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    })
+  }
+
+  private async requireLinkedFolderUnlocked(resourceId: string): Promise<ResourceRef> {
+    const snapshot = await this.store.read()
+    const resource = snapshot.resources.find((candidate) => candidate.id === resourceId)
+    if (!resource) throw new Error(`Resource not found: ${resourceId}`)
+    if (resource.kind !== 'linked-folder') throw new Error('This resource is not a linked folder')
+    return resource
+  }
+
+  private async setLinkedFolderLocatorUnlocked(
+    resourceId: string,
+    folderPath: string,
+    linkState: LinkedFolderState
+  ): Promise<void> {
+    const resolved = path.resolve(folderPath)
+    const now = new Date().toISOString()
+    await this.store.setLocator({
+      resourceId,
+      deviceId: this.deviceId,
+      provider: 'filesystem',
+      path: resolved,
+      observedName: path.basename(resolved),
+      observedParent: path.dirname(resolved),
+      linkState,
+      checkedAt: now,
+      updatedAt: now
+    })
+  }
+
+  private locatorFor(snapshot: ResourceStoreSnapshot, resourceId: string): ResourceLocator | null {
+    return (
+      snapshot.locators.find(
+        (locator) => locator.resourceId === resourceId && locator.deviceId === this.deviceId
+      ) ?? null
+    )
+  }
+
   async update(
     resourceId: string,
     input: {
@@ -139,7 +267,10 @@ export class ResourceService {
     const existing = snapshot.resources.find((resource) => resource.id === resourceId)
     if (!existing) throw new Error(`Resource not found: ${resourceId}`)
 
-    const canonicalUri = input.canonicalUri?.trim() || existing.canonicalUri
+    const canonicalUri =
+      existing.kind === 'linked-folder'
+        ? existing.canonicalUri
+        : input.canonicalUri?.trim() || existing.canonicalUri
     const provider =
       existing.type === 'notebook' ? 'xingularity' : inferProviderFromUri(canonicalUri)
     const normalized = normalizeResourceInput({
@@ -165,7 +296,7 @@ export class ResourceService {
       ...normalized,
       id: resourceId,
       createdAt: existing.createdAt,
-      state: 'unindexed',
+      state: existing.kind === 'linked-folder' ? existing.state : 'unindexed',
       labels: input.labels ?? existing.labels,
       projectIds: input.projectIds ?? existing.projectIds
     })
@@ -179,6 +310,9 @@ export class ResourceService {
     const snapshot = await this.store.read()
     const existing = snapshot.resources.find((resource) => resource.id === input.resourceId)
     if (!existing) throw new Error(`Resource not found: ${input.resourceId}`)
+    if (existing.kind === 'linked-folder') {
+      throw new Error('A linked folder belongs to one project; unlink it and link it again instead')
+    }
 
     const projectIds = Array.from(new Set(input.projectIds.map((projectId) => projectId.trim())))
     const relationIds = new Set(
@@ -218,6 +352,9 @@ export class ResourceService {
     const resource = snapshot.resources.find((candidate) => candidate.id === resourceId)
     if (!resource) throw new Error(`Resource not found: ${resourceId}`)
     const checkedAt = new Date().toISOString()
+    if (resource.kind === 'linked-folder') {
+      return this.refreshLinkedFolderUnlocked(resource, snapshot, checkedAt)
+    }
     if (resource.provider === 'google-drive') {
       const next = await this.store.update(resourceId, {
         lastSeenAt: checkedAt,
@@ -290,6 +427,39 @@ export class ResourceService {
     }
   }
 
+  /** Presence check only: the marker is verified by LinkedFolderService, which owns the handshake. */
+  private async refreshLinkedFolderUnlocked(
+    resource: ResourceRef,
+    snapshot: ResourceStoreSnapshot,
+    checkedAt: string
+  ): Promise<ResourceHealth> {
+    const locator = this.locatorFor(snapshot, resource.id)
+    let linkState: LinkedFolderState = 'unbound'
+    let message: string | undefined
+
+    if (locator?.path) {
+      const previous = isLinkedFolderState(locator.linkState) ? locator.linkState : 'unverified'
+      try {
+        if (!(await fs.stat(locator.path)).isDirectory()) throw new Error('Not a folder')
+        linkState = previous === 'missing' || previous === 'unbound' ? 'unverified' : previous
+      } catch (error) {
+        linkState = 'missing'
+        message = error instanceof Error ? error.message : String(error)
+      }
+      await this.setLinkedFolderHealthUnlocked(resource.id, linkState)
+    } else {
+      message = 'This folder is not linked on this device'
+    }
+
+    return {
+      resourceId: resource.id,
+      state: resourceStateForLinkState(linkState),
+      checkedAt,
+      message,
+      locator: locator ?? undefined
+    }
+  }
+
   async locate(resourceId: string, nextPath: string): Promise<ResourceRef> {
     return this.withMutationLock(() => this.locateUnlocked(resourceId, nextPath))
   }
@@ -298,6 +468,14 @@ export class ResourceService {
     const snapshot = await this.store.read()
     const existing = snapshot.resources.find((resource) => resource.id === resourceId)
     if (!existing) throw new Error(`Resource not found: ${resourceId}`)
+    if (existing.kind === 'linked-folder') {
+      await this.setLinkedFolderLocatorUnlocked(
+        resourceId,
+        filePathFromUri(nextPath) ?? nextPath,
+        'unverified'
+      )
+      return existing
+    }
     const canonicalUri = nextPath.startsWith('file://')
       ? nextPath
       : `file://${encodeURI(path.resolve(nextPath))}`
@@ -332,7 +510,7 @@ export class ResourceService {
     const snapshot = await this.store.read()
     const resource = snapshot.resources.find((candidate) => candidate.id === resourceId)
     if (!resource) throw new Error(`Resource not found: ${resourceId}`)
-    if (resource.provider !== 'filesystem') {
+    if (resource.provider !== 'filesystem' || resource.kind === 'linked-folder') {
       return { resourceId, kind: resource.kind, mimeType: resource.mimeType, truncated: false }
     }
     const filePath = filePathFromUri(resource.canonicalUri)

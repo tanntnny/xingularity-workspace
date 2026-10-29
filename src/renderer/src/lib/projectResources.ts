@@ -1,4 +1,5 @@
 import type { Project, ResourceRef, ResourceRelation } from '../../../shared/types'
+import type { LinkedFolderStatus } from '../../../shared/linkedFolders'
 import { notebookPathFromResource } from '../../../shared/resourceDomain'
 
 export interface ProjectResourceRow {
@@ -40,6 +41,22 @@ export function getProjectResourceRows(
   return rows
 }
 
+/** Shows this device's path and health for a linked folder; the stored record is portable and holds neither. */
+export function applyLinkedFolderStatus(
+  row: ProjectResourceRow,
+  statuses: ReadonlyMap<string, LinkedFolderStatus>
+): ProjectResourceRow {
+  if (row.resource.kind !== 'linked-folder') return row
+  const status = statuses.get(row.resource.id)
+  return {
+    resource: {
+      ...row.resource,
+      canonicalUri: status?.path ?? 'Not linked on this device',
+      state: status?.state ?? row.resource.state
+    }
+  }
+}
+
 export function resourceTypeLabel(resource: Pick<ResourceRef, 'type'>): string {
   return resource.type === 'notebook' ? 'Notebook' : 'External'
 }
@@ -48,6 +65,7 @@ export function resourceProductLabel(
   resource: Pick<ResourceRef, 'type' | 'externalProduct' | 'provider' | 'kind'>
 ): string {
   if (resource.type === 'notebook') return 'Notebook folder'
+  if (resource.kind === 'linked-folder') return 'Project folder'
   if (resource.provider === 'filesystem') {
     return resource.kind === 'local-folder' ? 'Local folder' : 'Local file'
   }

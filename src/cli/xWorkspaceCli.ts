@@ -80,9 +80,17 @@ export function parseXWorkspaceArgs(argv: string[]): ParsedXWorkspaceArgs {
     'confidence',
     'created-by',
     'note',
-    'canonical-uri'
+    'canonical-uri',
+    'scan-root'
   ])
-  const knownBooleanFlags = new Set(['pretty', 'confirm', 'content', 'no-diagnostics', 'help'])
+  const knownBooleanFlags = new Set([
+    'pretty',
+    'confirm',
+    'content',
+    'no-diagnostics',
+    'help',
+    'remove-marker'
+  ])
 
   for (let index = 0; index < argv.length; index += 1) {
     const token = argv[index]
@@ -303,6 +311,46 @@ async function dispatchProject(
     return dispatchProjectChild(action, positionals.slice(1), flags, service, binding, bindingStore)
   }
   if (action === 'list') return service.listProjects()
+  if (action === 'folders') {
+    return service.listLinkedFolders(
+      stringFlag(flags, 'project-id') ?? stringFlag(flags, 'project') ?? positionals[1]
+    )
+  }
+  if (action === 'discover-folders') {
+    const root = stringFlag(flags, 'scan-root')
+    if (!root) {
+      throw new XWorkspaceError('invalid-input', 'project discover-folders requires --scan-root')
+    }
+    return service.discoverLinkedFolders(root)
+  }
+  if (action === 'link-folder' || action === 'unlink-folder') {
+    if (action === 'link-folder') {
+      const projectId =
+        stringFlag(flags, 'project-id') ?? stringFlag(flags, 'project') ?? positionals[1]
+      const folderPath = stringFlag(flags, 'path')
+      if (!projectId || !folderPath) {
+        throw new XWorkspaceError('invalid-input', 'project link-folder requires a project ID and --path')
+      }
+      return createPlan(
+        'project.folder.link',
+        mutationInput(flags, { projectId, folderPath }),
+        service,
+        bindingStore,
+        binding
+      )
+    }
+    const resourceId = stringFlag(flags, 'id') ?? positionals[1]
+    if (!resourceId) {
+      throw new XWorkspaceError('invalid-input', 'project unlink-folder requires a linked folder ID')
+    }
+    return createPlan(
+      'project.folder.unlink',
+      mutationInput(flags, { resourceId, removeMarker: flags.get('remove-marker') === true }),
+      service,
+      bindingStore,
+      binding
+    )
+  }
   if (action === 'get') {
     const projectId = stringFlag(flags, 'id') ?? positionals[1]
     if (!projectId) throw new XWorkspaceError('invalid-input', 'project get requires an ID')
@@ -320,7 +368,7 @@ async function dispatchProject(
   if (!operation || child)
     throw new XWorkspaceError(
       'invalid-command',
-      'Use project list, get, create, edit, archive, delete, or a project child command'
+      'Use project list, get, create, edit, archive, delete, folders, discover-folders, link-folder, unlink-folder, or a project child command'
     )
   const input = mutationInput(flags, projectInput(flags, positionals))
   return createPlan(operation, input, service, bindingStore, binding)

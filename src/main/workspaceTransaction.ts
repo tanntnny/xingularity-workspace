@@ -1,6 +1,8 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { writeFileAtomically } from './atomicFile'
+import { isObjectWorkspace } from './workspaceFormat'
+import { withObjectOperation } from './workspaceObjectTransaction'
 
 export type WorkspaceTransactionStatus = 'started' | 'committed' | 'failed'
 
@@ -66,7 +68,7 @@ export async function withWorkspaceTransaction<T>(
   await writeWorkspaceTransaction(rootPath, started)
 
   try {
-    const result = await action()
+    const result = await (isObjectWorkspace(rootPath) ? withObjectOperation(rootPath, action) : action())
     await writeWorkspaceTransactionBestEffort(rootPath, {
       ...started,
       status: 'committed',

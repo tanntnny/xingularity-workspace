@@ -2,6 +2,7 @@ import './branding'
 import { app, BrowserWindow, Menu, protocol, systemPreferences } from 'electron'
 import { electronApp, optimizer } from '@electron-toolkit/utils'
 import { registerWorkspaceMcpIpc } from './workspaceMcpIpc'
+import { registerAssistantIpc } from './assistantIpc'
 import { registerIpcHandlers } from './ipc'
 import { registerScheduleIpcHandlers } from './scheduleIpc'
 import { VaultRuntime } from './runtime'
@@ -106,6 +107,7 @@ app.whenReady().then(() => {
   })
 
   registerIpcHandlers(runtime)
+  registerAssistantIpc(runtime)
   registerWorkspaceMcpIpc(runtime)
   registerScheduleIpcHandlers(scheduleService)
   registerWeeklyPlanIpcHandlers(weeklyPlanService)

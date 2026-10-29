@@ -1,250 +1,58 @@
 # Xingular Workspace App Features
 
-This document summarizes the current user-facing feature set of Xingular Workspace based on the app code in `src/main/`, `src/shared/`, and `src/renderer/src/`.
+This reference describes the current renderer product. Page names and availability are checked against `src/renderer/src/navigation.ts`, `src/renderer/src/components/AppSidebar.tsx`, and `src/renderer/src/platform/pageAvailability.ts`.
 
-## Product Summary
+## Current surface and status
 
-Xingular Workspace is a local-first Electron workspace for:
+The desktop sidebar currently exposes Sticky Note, Notebooks, Projects, Calendar, Tasks, Resources, Knowledge, Scheduling, Subscriptions, and Settings. Scheduling and Sticky Note are desktop-only. On mobile and web, Knowledge and Subscriptions depend on platform capability; other available pages are listed in the page-availability source.
 
-- Markdown notes stored in a user-selected vault
-- project records with linked tasks
-- unified task management across Projects and Calendar
-- weekly planning
-- subscription spend tracking
-- automation schedules
-- agent chat and run history
-- visual knowledge and board-style views over workspace content
+The desktop route model also contains supporting Scheduling Guide and Design Audit screens. They are not core sidebar feature areas.
 
-The app is split between:
+Dashboard, Grid, Weekly Plan, and Agent Chat are not active renderer routes in the current working tree. Related grid state, weekly-planning services/data, and agent chat services/contracts remain in code; their presence does not make them current user-facing pages. The shared feature registry records backlog implementation statuses and is not the source of current route availability.
 
-- vault-backed content such as notes and attachments
-- app-managed structured state such as projects, tasks, weekly plans, schedules, and agent history
+## Core values and features
 
-## Navigation Model
+### 1. Keep your workspace yours
 
-The sidebar currently exposes these pages:
+Xingular Workspace uses a user-selected local vault for workspace content. Notes and attachments sit alongside structured project, task, calendar, resource, subscription, and schedule records. The app has no built-in cloud sync in the current build. Internal indexes and migration metadata are implementation details; see [Pages and data models](app-pages-and-data.md) for canonical paths and ownership.
 
-- Dashboard
-- Knowledge
-- Notes
-- Projects
-- Subscriptions
-- Grid
-- Calendar
-- Weekly Plan
-- Schedules
-- Agent Chat
-- Settings
+On the Workspace page, Project folders show the Project's chosen glyph and color. The Create menu lets users choose an icon for both manual and template-based Projects.
 
-It also includes:
+### 2. Capture and connect knowledge
 
-- profile greeting
-- command palette entry point
-- count badges for notes, projects, and incomplete calendar tasks
-- keyboard shortcuts for page switching
+- Sticky Note provides a movable, resizable desktop capture board with editable notes and color choices.
+- Notebooks store Markdown notes in user-managed folders, with tags, note mentions, attachments, export, favorites, and local full-text search.
+- Knowledge visualizes note mentions and structured relationships among projects, tasks, resources, and task dependencies.
+- Workspace search and the command palette help find notes, pages, and available actions.
 
-## Vault And Notes
+### 3. Turn plans into next actions
 
-Core note features:
+- Projects hold project details, status and progress context, linked tasks, milestones, updates, and resources.
+- Tasks can be searched, filtered, grouped, sorted, assigned to projects, and given dates and task metadata.
+- Calendar presents dated work and supports scheduled and unscheduled tasks, recurrence, and reminders.
 
-- create, open, rename, move, and delete notes
-- create nested folders in the notes tree
-- edit notes as structured documents backed by Markdown-compatible storage
-- auto-save note edits
-- import notes into the vault
-- export individual notes
-- favorite notes
-- full-text search over indexed note content
-- contextual search on the active page or across the workspace with `Cmd/Ctrl + F`
-- `[[note]]` mention linking between notes
-- note preview and outline support
-- attachment import from files or pasted buffers
+Tasks are shared across the Tasks, Projects, Calendar, and automation surfaces. A Weekly Plan page is not currently routed.
 
-Notes are shown in two ways:
+### 4. Keep resources and recurring costs visible
 
-- flat list and preview flows
-- tree view with folders and protected system folders
+- Resources can be searched, filtered, previewed or opened, and linked to projects. Provider-backed resource options depend on feature settings and configuration.
+- Subscriptions track providers, categories, billing cycles, renewal dates, status, usage review, tags, and notes. The page derives monthly and yearly spend summaries and renewal views.
 
-## User-Managed Notebook Tree
+### 5. Automate routine work with control
 
-The notes tree is entirely user-managed. Notebook folders and files are created, renamed,
-moved, and deleted as ordinary notebook content; projects do not create or own a
-managed notebook subtree, and notebook tags remain user-defined.
+The desktop Scheduling workspace supports JavaScript and Python jobs with manual, daily, interval, cron, and app-start triggers. Jobs use explicit capability permissions, expose run history and logs, and can either apply supported actions automatically or pause for review before applying them.
 
-## Projects
+## Supporting workspace capabilities
 
-Project management features include:
+The contextual [Workspace Assistant](features/workspace-assistant.md) reads selected
+Docs, Sheet ranges, Drawings, and filtered task/resource views. It streams answers
+and source-linked drafts in the right panel. The assistant cannot mutate objects;
+users review and insert drafts through native editors or explicitly create new
+objects and supported saved views. Settings → Agent configures the existing
+Mistral credential and device-local conversation retention.
 
-- create, open, favorite, rename, and delete projects
-- editable project description
-- linked task list with reassignment between projects
-- task statuses: `pending`, `in-progress`, `blocked`, `canceled`, `completed`
-- project icon customization using shape, variant, and color
-- export project summaries
-- notebooks remain independent of project records
+Settings cover profile, vault, appearance, editor, keyboard, sync, agent, and developer configuration. Workspace tabs and saved task/resource views let users keep related workspaces open and configure useful views. Provider integrations and external writes are conditional or experimental; their presence in code is not a promise of an enabled production connection.
 
-## Dashboard
+## Verification boundary
 
-The dashboard acts as a workspace summary page.
-
-It currently surfaces:
-
-- active project health counts
-- recent active projects
-- current weekly-plan priorities
-- today-focus style overview for the current week
-
-## Knowledge View
-
-The knowledge page provides a graph view of note relationships.
-
-Features include:
-
-- graph generated from notes and note mentions
-- force-directed visual layout
-- zoom and pan support
-- click-through from graph nodes to notes
-
-## Grid View
-
-The grid page provides a spatial board for arranging workspace items.
-
-Supported board content:
-
-- notes
-- projects
-- freeform text cards
-
-Board capabilities include:
-
-- draggable positioned items
-- viewport pan and zoom persistence
-- per-item size, z-index, and text style state
-
-## Calendar
-
-Calendar and task features include:
-
-- month-based calendar workspace
-- scheduled and unscheduled task lists
-- create, rename, delete, reschedule, and complete tasks
-- optional task time and multi-day ranges
-- task priority and task type metadata
-- reminder support on tasks
-- repeating tasks with custom RRULE rules and a rolling set of future occurrences
-- completed or manually edited occurrences remain independent; disabling a series keeps its materialized tasks
-- unified calendar rendering of tasks with project assignment
-
-## Weekly Plan
-
-Weekly planning features include:
-
-- create and browse weekly plan records
-- define week focus and date range
-- add ordered weekly priorities
-- mark priorities as `planned`, `in_progress`, or `done`
-- link priorities to projects or tasks
-- capture week review fields for wins, misses, blockers, and next week
-
-## Subscriptions
-
-The subscriptions page tracks recurring spend for tools, vendors, and services.
-
-Current capabilities:
-
-- create, edit, archive, and delete subscriptions
-- store provider, category, amount, billing cycle, renewal date, status, review flag, last-used date, tags, and notes
-- support monthly, quarterly, yearly, and custom billing intervals
-- normalize subscription amounts into monthly recurring spend
-- show monthly and yearly recurring totals
-- highlight subscriptions renewing within 30 days
-- calculate potential monthly savings from subscriptions flagged for review, unused, duplicate, or expensive
-- filter by category and status
-- sort the subscriptions table by name, category, amount, next renewal, or status
-- visualize active recurring spend in a category treemap
-- persist subscription records per vault
-
-## Schedules And Automations
-
-The schedules page supports local automations.
-
-Current capabilities:
-
-- create and edit jobs
-- enable or disable jobs
-- run jobs manually
-- inspect run history, logs, status, and proposed actions
-- apply or dismiss review-mode actions
-- use JavaScript or Python runtimes
-- configure triggers: manual, daily, every N minutes, cron, on app start
-- assign permissions for notes, tasks, projects, calendar actions, network, and secrets
-
-Currently modeled script actions include:
-
-- create task
-- update task
-- create note
-- append to note
-- create calendar event
-
-## Agent Chat And History
-
-Agent features are split across an interactive chat page and a run-history view.
-
-Agent chat supports:
-
-- persistent chat sessions
-- note and project mentions in prompts
-- resolved context summaries attached to prompts
-- streamed assistant responses
-- tool-step rendering, including approval-required steps
-- explicit tool approval flows
-
-Agent history supports:
-
-- persisted run records
-- run input, output, status, timing, model, and context inspection
-
-## Settings And Workspace Setup
-
-Settings currently support:
-
-- profile name
-- vault location management
-- app font family selection
-- Mistral API key storage
-- persisted UI state such as favorites and last-opened entities
-
-## Local-First Storage Model
-
-Current storage split:
-
-Vault-backed content:
-
-- `notebooks/**/*.md`
-- `attachments/**`
-- `settings.json`
-- `projects/<project-id>.json`
-- `calendar/tasks.json`
-- `weekly-plan/state.json`
-- `subscriptions/data.json`
-- `schedules/jobs.json`
-- `schedules/runs.json`
-- `agent/chats.json`
-- `agent/runs.json`
-- `excalidraw/sessions.json`
-- `vault.json`
-- `filemap.json`
-- `index.sqlite`
-
-App-managed state:
-
-- app settings
-- projects
-- calendar tasks
-- weekly plans
-- subscriptions
-- schedules and run records
-- agent chat sessions and run history
-
-All app-managed vault data uses standalone root-level files, except notebook content which stays under `notebooks/`.
+This document describes behavior exposed by the current application source. Backlog records and retained backend contracts are useful implementation context, but do not establish that a page is available. For storage ownership and domain contracts, use [Pages and data models](app-pages-and-data.md); for setup and workflows, use the [user guide](xingularity-user-guidance.md).

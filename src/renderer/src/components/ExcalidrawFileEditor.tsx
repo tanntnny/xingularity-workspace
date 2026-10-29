@@ -9,7 +9,9 @@ import {
   useRef,
   useState
 } from 'react'
-import { Excalidraw, serializeAsJSON, THEME } from '@excalidraw/excalidraw'
+import { CaptureUpdateAction, Excalidraw, serializeAsJSON, THEME } from '@excalidraw/excalidraw'
+import type { AssistantDraft } from '../../../shared/assistant'
+import { assistantExcalidrawElements } from '../lib/assistantDrawing'
 import '@excalidraw/excalidraw/index.css'
 import type {
   ExcalidrawMetadata,
@@ -39,6 +41,8 @@ interface ExcalidrawFileEditorProps {
 }
 
 export interface ExcalidrawFileEditorHandle {
+  captureAssistantSelection: () => { path: string; elements: readonly unknown[]; revision: string; selected: boolean } | null
+  insertAssistantElements: (path: string, revision: string, draft: Extract<AssistantDraft, { kind: 'drawing' }>) => void
   prepareForPathMutation: () => Promise<void>
   cancelPathMutation: () => void
 }
@@ -199,6 +203,20 @@ export const ExcalidrawFileEditor = forwardRef<
   useImperativeHandle(
     ref,
     () => ({
+      captureAssistantSelection: () => {
+        const api = apiRef.current
+        if (!api || !loadedNotePathRef.current) return null
+        const all = api.getSceneElements()
+        const selectedIds = api.getAppState().selectedElementIds
+        const selected = all.filter((element) => selectedIds[element.id])
+        return { path: loadedNotePathRef.current, elements: selected.length ? selected : all, revision: JSON.stringify(all), selected: selected.length > 0 }
+      },
+      insertAssistantElements: (path, revision, draft) => {
+        const api = apiRef.current
+        if (!api || loadedNotePathRef.current !== path || pathMutationPendingRef.current || JSON.stringify(api.getSceneElements()) !== revision) throw new Error('The drawing changed. Refresh the preview before inserting.')
+        const elements = assistantExcalidrawElements(draft)
+        api.updateScene({ elements: [...api.getSceneElements(), ...elements], captureUpdate: CaptureUpdateAction.IMMEDIATELY })
+      },
       prepareForPathMutation: async () => {
         skipCleanupSaveRef.current = true
         pathMutationPendingRef.current = true

@@ -57,6 +57,8 @@ export function normalizeExcalidrawFileDocument(
 
 export function normalizeExcalidrawMetadata(metadata: ExcalidrawMetadata): ExcalidrawMetadata {
   return {
+    ...(metadata.id ? { id: metadata.id } : {}),
+    ...(metadata.subtype ? { subtype: metadata.subtype } : {}),
     ...(metadata.title?.trim() ? { title: metadata.title.trim().slice(0, 200) } : {}),
     ...(metadata.description?.trim()
       ? { description: metadata.description.trim().slice(0, 2_000) }

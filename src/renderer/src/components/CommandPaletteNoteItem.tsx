@@ -4,14 +4,12 @@ import type { FolderColorMap } from '../../../shared/folderColors'
 import { getCommandPaletteFolderBreadcrumbs } from '../lib/commandPaletteNoteRows'
 import type { CommandPaletteSearchHighlights } from '../lib/commandPaletteSearch'
 import { cn } from '@xingular/ui/lib/utils'
-import { ChevronRight, FileText } from '@xingular/ui/ui/icons'
+import { ChevronRight, MarkdownFileIcon } from '@xingular/ui/ui/icons'
 import { NotebookFolderIcon } from './ui/notebook-folder-icon'
-import { CommandItem } from '@xingular/ui/ui/command'
+import { CommandItem, commandPaletteIconClassName as paletteItemIconClass } from '@xingular/ui/ui/command'
 import { CommandPaletteMatchText } from './CommandPaletteMatchText'
 import { WorkspaceTextFade } from '@xingular/ui/ui/workspace-text-fade'
 
-const paletteItemIconClass =
-  'mr-2 flex h-8 w-8 shrink-0 items-center justify-center text-primary transition-colors group-data-[selected=true]:text-primary'
 const paletteItemStatusClass =
   'ml-auto flex h-8 min-w-0 max-w-[45%] shrink-0 items-center text-muted-foreground transition-colors group-data-[selected=true]:text-foreground'
 
@@ -76,7 +74,7 @@ export function CommandPaletteNoteItemContent({
   return (
     <>
       <div className={paletteItemIconClass}>
-        <FileText className="h-4 w-4" aria-hidden="true" />
+        <MarkdownFileIcon className="h-4 w-4" aria-hidden="true" />
       </div>
       <div className="min-w-0 flex-1">
         <WorkspaceTextFade

@@ -4,6 +4,7 @@
 
 - At the start of every repository task, read [docs/repository-context.md](docs/repository-context.md) before broad exploration.
 - Use the context document to choose targeted files and docs, then verify behavior against relevant source code and tests.
+- Before changing product behavior or documentation, read [docs/README.md](docs/README.md), the relevant current implementation reference, and the feature or workflow docs covering the affected area.
 - Update the context document when process ownership, storage boundaries, product surfaces, required commands, design-system source-of-truth, or authoritative documentation changes.
 
 ## Project Structure & Module Organization

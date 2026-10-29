@@ -40,7 +40,9 @@ import { ResourceLabelsEditor } from './ResourceLabelsEditor'
 import { ResourceLabelChip } from './ResourceLabelChip'
 import { ResourceProjectsEditor } from './ResourceProjectsEditor'
 import { NoteShapeIcon } from './NoteShapeIcon'
+import type { LinkedFolderStatus } from '../../../shared/linkedFolders'
 import {
+  applyLinkedFolderStatus,
   getProjectResourceRows,
   isExternalHttpUrl,
   resourceLocationLabel,
@@ -166,6 +168,9 @@ export interface ProjectResourcesTableProps {
   onLocateResource?: (resourceId: string) => Promise<void>
   onRevealResource?: (resourceId: string) => Promise<void>
   onRefreshResource?: (resourceId: string) => Promise<void>
+  linkedFolders?: readonly LinkedFolderStatus[]
+  onChooseFolder?: () => Promise<string | null>
+  onLinkFolder?: (projectId: string, folderPath: string) => Promise<void>
   onPreviewResource?: (resourceId: string) => Promise<ResourcePreview>
   googleDriveEnabled?: boolean
   googleDriveConnected?: boolean
@@ -175,7 +180,7 @@ export interface ProjectResourcesTableProps {
 
 interface ProjectResourceActionHandlers {
   onOpen: () => void
-  onEdit: () => void
+  onEdit?: () => void
   onAttachGoogleDocs?: () => void
   onDetach?: () => void
   onLocate?: () => void
@@ -194,20 +199,22 @@ function getProjectResourceMenuItems(
       id: 'open',
       label: 'Open',
       icon:
-        resource.type === 'notebook' ? (
+        resource.type === 'notebook' || resource.kind === 'linked-folder' ? (
           <FolderOpen aria-hidden="true" />
         ) : (
           <Link aria-hidden="true" />
         ),
       onSelect: handlers.onOpen
-    },
-    {
+    }
+  ]
+  if (handlers.onEdit) {
+    primaryItems.push({
       id: 'edit',
       label: 'Edit resource',
       icon: <FileText aria-hidden="true" />,
       onSelect: handlers.onEdit
-    }
-  ]
+    })
+  }
   const integrationItems: ActionMenuItemDefinition[] = []
   const inspectionItems: ActionMenuItemDefinition[] = []
   const organizationItems: ActionMenuItemDefinition[] = []
@@ -262,7 +269,7 @@ function getProjectResourceMenuItems(
   if (handlers.onDetach) {
     organizationItems.push({
       id: 'detach',
-      label: 'Remove from project',
+      label: resource.kind === 'linked-folder' ? 'Unlink folder' : 'Remove from project',
       icon: <Unlink aria-hidden="true" />,
       onSelect: handlers.onDetach
     })
@@ -312,6 +319,9 @@ export function ProjectResourcesTable({
   onLocateResource,
   onRevealResource,
   onRefreshResource,
+  linkedFolders = [],
+  onChooseFolder,
+  onLinkFolder,
   onPreviewResource,
   googleDriveEnabled = false,
   googleDriveConnected = false,
@@ -367,10 +377,17 @@ export function ProjectResourcesTable({
       }),
     [globalResourceRows, resourceFilters]
   )
+  const linkedFolderById = useMemo(
+    () => new Map(linkedFolders.map((status) => [status.resourceId, status])),
+    [linkedFolders]
+  )
   const rows = useMemo(() => {
-    if (scope !== 'global') return allResourceRows
-    return filteredGlobalResourceRows.map(({ resource }) => ({ resource }))
-  }, [allResourceRows, filteredGlobalResourceRows, scope])
+    const baseRows =
+      scope !== 'global'
+        ? allResourceRows
+        : filteredGlobalResourceRows.map(({ resource }) => ({ resource }))
+    return baseRows.map((row) => applyLinkedFolderStatus(row, linkedFolderById))
+  }, [allResourceRows, filteredGlobalResourceRows, linkedFolderById, scope])
   useEffect(() => {
     const shouldOpenProjectDialog =
       scope === 'project' && project && addResourceRequestProjectId === project.id
@@ -489,7 +506,7 @@ export function ProjectResourcesTable({
 
   const getResourceActions = (row: ProjectResourceRow): ProjectResourceActionHandlers => ({
     onOpen: () => openResource(row),
-    onEdit: () => openEditDialog(row.resource),
+    onEdit: row.resource.kind === 'linked-folder' ? undefined : () => openEditDialog(row.resource),
     onAttachGoogleDocs:
       scope === 'project' &&
       project &&
@@ -515,7 +532,7 @@ export function ProjectResourcesTable({
       ? () => void run(row.resource.id, () => onRefreshResource(row.resource.id))
       : undefined,
     onPreview:
-      onPreviewResource && row.resource.type === 'external'
+      onPreviewResource && row.resource.type === 'external' && row.resource.kind !== 'linked-folder'
         ? () =>
             void run(row.resource.id, async () => {
               const result = await onPreviewResource(row.resource.id)
@@ -809,6 +826,8 @@ export function ProjectResourcesTable({
         onCreateResource={onCreateResource}
         onUpdateResource={onUpdateResource}
         onSetResourceProjectLinks={onSetResourceProjectLinks}
+        onChooseFolder={onChooseFolder}
+        onLinkFolder={onLinkFolder}
       />
       <Dialog open={googleDriveDialogOpen} onOpenChange={handleGoogleDriveDialogOpenChange}>
         <DialogContent className="max-w-lg" showCloseButton={false}>
@@ -1131,7 +1150,9 @@ function ResourceEditorDialog({
   onAddResource,
   onCreateResource,
   onUpdateResource,
-  onSetResourceProjectLinks
+  onSetResourceProjectLinks,
+  onChooseFolder,
+  onLinkFolder
 }: {
   open: boolean
   type: 'notebook' | 'external'
@@ -1147,6 +1168,8 @@ function ResourceEditorDialog({
   onCreateResource?: (input: ResourceInput) => Promise<void>
   onUpdateResource: (input: ResourceUpdateInput) => Promise<void>
   onSetResourceProjectLinks?: (input: { resourceId: string; projectIds: string[] }) => Promise<void>
+  onChooseFolder?: () => Promise<string | null>
+  onLinkFolder?: (projectId: string, folderPath: string) => Promise<void>
 }): ReactElement {
   const folders = useMemo(() => flattenNotebookFolders(noteTree), [noteTree])
   const initialNotebookPath = resource ? notebookPathFromResource(resource) : null
@@ -1225,7 +1248,8 @@ function ResourceEditorDialog({
       ...mappedNodes
     ]
   }, [folderColors, folders, initialNotebookPath, linkedNotebookPaths, noteTree])
-  const [selectedType, setSelectedType] = useState(type)
+  const [selectedType, setSelectedType] = useState<'notebook' | 'external' | 'folder'>(type)
+  const [folderPath, setFolderPath] = useState('')
   const [notebookPath, setNotebookPath] = useState(initialNotebookPath ?? '')
   const [externalUrl, setExternalUrl] = useState(resource?.canonicalUri ?? '')
   const [title, setTitle] = useState(resource?.title ?? '')
@@ -1239,6 +1263,7 @@ function ResourceEditorDialog({
   const [labelError, setLabelError] = useState<string | null>(null)
   const isEditing = Boolean(resource)
   const canChooseProjects = !project && projects.length > 0
+  const canLinkFolder = Boolean(project && onChooseFolder && onLinkFolder)
   const selectedFolder = folderOptions.find((folder) => folder.path === notebookPath)
   const selectedFolderHasDuplicateName = selectedFolder
     ? duplicateFolderNames.has(selectedFolder.name)
@@ -1247,6 +1272,7 @@ function ResourceEditorDialog({
   useEffect(() => {
     if (!open) return
     setSelectedType(type)
+    setFolderPath('')
     setNotebookPath(initialNotebookPath ?? '')
     setExternalUrl(resource?.canonicalUri ?? '')
     setTitle(resource?.title ?? '')
@@ -1285,6 +1311,15 @@ function ResourceEditorDialog({
     return labels
   }
 
+  const chooseFolder = async (): Promise<void> => {
+    try {
+      const chosen = await onChooseFolder?.()
+      if (chosen) setFolderPath(chosen)
+    } catch (chooseError) {
+      setError(chooseError instanceof Error ? chooseError.message : String(chooseError))
+    }
+  }
+
   const submit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault()
     setError(null)
@@ -1292,6 +1327,13 @@ function ResourceEditorDialog({
     try {
       const labels = getLabels()
       const projectIds = project ? [project.id] : selectedProjectIds
+      if (selectedType === 'folder') {
+        if (!project || !onLinkFolder) throw new Error('Open a project to link a folder')
+        if (!folderPath) throw new Error('Choose a folder')
+        await onLinkFolder(project.id, folderPath)
+        onOpenChange(false)
+        return
+      }
       if (selectedType === 'notebook') {
         if (!notebookPath) throw new Error('Choose a notebook folder')
         if (resource) {
@@ -1369,7 +1411,9 @@ function ResourceEditorDialog({
               {!isEditing ? (
                 <StatusChipToggleGroup
                   value={selectedType}
-                  onValueChange={(value) => setSelectedType(value as 'notebook' | 'external')}
+                  onValueChange={(value) =>
+                    setSelectedType(value as 'notebook' | 'external' | 'folder')
+                  }
                   aria-label="Resource type"
                   data-testid="project-resource-type-toggle"
                 >
@@ -1385,10 +1429,46 @@ function ResourceEditorDialog({
                   >
                     External URL
                   </StatusChipToggleItem>
+                  {canLinkFolder ? (
+                    <StatusChipToggleItem value="folder" data-testid="project-resource-type:folder">
+                      Project folder
+                    </StatusChipToggleItem>
+                  ) : null}
                 </StatusChipToggleGroup>
               ) : null}
 
-              {selectedType === 'notebook' ? (
+              {selectedType === 'folder' ? (
+                <div className="space-y-3">
+                  <div className="space-y-2">
+                    <label htmlFor="project-resource-folder" className="text-sm font-medium">
+                      Folder on this computer
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        id="project-resource-folder"
+                        value={folderPath}
+                        readOnly
+                        placeholder="No folder chosen"
+                        data-testid="project-resource-folder-path"
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => void chooseFolder()}
+                        data-testid="project-resource-folder-choose"
+                      >
+                        Choose folder
+                      </Button>
+                    </div>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Xingular writes <code>.xingular/project.json</code> and a{' '}
+                    <code>.gitignore</code> that ignores it into this folder, so apps started there
+                    can find this project. Nothing else in the folder changes, and the path stays on
+                    this computer.
+                  </p>
+                </div>
+              ) : selectedType === 'notebook' ? (
                 <div className="space-y-2">
                   <label htmlFor="project-resource-notebook" className="text-sm font-medium">
                     Notebook folder
@@ -1470,29 +1550,31 @@ function ResourceEditorDialog({
                 </div>
               )}
 
-              <div
-                role="group"
-                aria-label="Resource labels and projects"
-                data-testid="resource-dialog-properties"
-                className="flex min-w-0 flex-wrap items-center gap-2"
-              >
-                <ResourceLabelsEditor
-                  drafts={labelDrafts}
-                  onChange={setLabelDrafts}
-                  error={labelError}
-                  className="min-w-0 max-w-full"
-                  surface="pill"
-                />
-                {canChooseProjects ? (
-                  <ResourceProjectsEditor
-                    value={selectedProjectIds}
-                    projects={projects}
-                    onChange={setSelectedProjectIds}
+              {selectedType !== 'folder' ? (
+                <div
+                  role="group"
+                  aria-label="Resource labels and projects"
+                  data-testid="resource-dialog-properties"
+                  className="flex min-w-0 flex-wrap items-center gap-2"
+                >
+                  <ResourceLabelsEditor
+                    drafts={labelDrafts}
+                    onChange={setLabelDrafts}
+                    error={labelError}
                     className="min-w-0 max-w-full"
                     surface="pill"
                   />
-                ) : null}
-              </div>
+                  {canChooseProjects ? (
+                    <ResourceProjectsEditor
+                      value={selectedProjectIds}
+                      projects={projects}
+                      onChange={setSelectedProjectIds}
+                      className="min-w-0 max-w-full"
+                      surface="pill"
+                    />
+                  ) : null}
+                </div>
+              ) : null}
 
               {error ? <p className="text-sm text-destructive">{error}</p> : null}
             </DialogBody>
@@ -1500,12 +1582,19 @@ function ResourceEditorDialog({
               <DialogActionButton
                 type="submit"
                 icon={<Check />}
-                label={isEditing ? 'Save resource' : 'Add resource'}
+                label={
+                  isEditing
+                    ? 'Save resource'
+                    : selectedType === 'folder'
+                      ? 'Link folder'
+                      : 'Add resource'
+                }
                 shortcutKeys={['cmd', 'return']}
                 aria-keyshortcuts={getCommandEnterAriaKeyshortcuts()}
                 tone="accent"
                 disabled={
-                  selectedType === 'notebook' && (folderOptions.length === 0 || !notebookPath)
+                  (selectedType === 'notebook' && (folderOptions.length === 0 || !notebookPath)) ||
+                  (selectedType === 'folder' && !folderPath)
                 }
               />
             </DialogShellFooter>

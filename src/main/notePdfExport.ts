@@ -1,3 +1,4 @@
+import { MARKDOWN_PRINT_STYLES } from '@xingular/ui/editor/printTemplate'
 /* eslint-disable @typescript-eslint/no-require-imports */
 import fs from 'node:fs/promises'
 import path from 'node:path'
@@ -35,19 +36,7 @@ const FOLDER_PDF_STYLES = `
       blockquote { margin-left: 0; padding-left: 12px; border-left: 3px solid #000; }
 `
 
-const NOTE_PDF_STYLES = `
-      body { font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 14px; line-height: 1.55; }
-      h1, h2, h3, h4, h5, h6 { break-after: avoid; line-height: 1.25; }
-      h1 { font-size: 28px; }
-      h2 { font-size: 23px; }
-      h3 { font-size: 20px; }
-      p, li, blockquote { orphans: 3; widows: 3; }
-      pre { overflow-wrap: anywhere; white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-      code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-      table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-      th, td { border: 1px solid #000; padding: 6px; overflow-wrap: anywhere; vertical-align: top; }
-      blockquote { margin-left: 0; padding-left: 12px; border-left: 3px solid #000; }
-`
+const NOTE_PDF_STYLES = MARKDOWN_PRINT_STYLES
 
 export interface FolderPdfNote {
   relPath: string

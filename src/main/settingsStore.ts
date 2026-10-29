@@ -35,6 +35,9 @@ import {
 } from './vaultData'
 import { ProjectStore } from './projectStore'
 import { TaskStore } from './taskStore'
+import { isObjectWorkspace } from './workspaceFormat'
+import { WorkspaceObjectStore } from './workspaceObjectStore'
+import { commitObjectFiles, withObjectOperation } from './workspaceObjectTransaction'
 import { normalizeRecentNotebookPaths } from '../shared/recentNotebookFiles'
 import { normalizeRecentPageTargets, type RecentPageTarget } from '../shared/recentPages'
 import { migrateProjectResources, normalizeResourceRef } from '../shared/resourceDomain'
@@ -946,6 +949,11 @@ export class SettingsStore {
   // ── Vault-specific settings ───────────────────────────────────────────────
 
   async readVault(vaultRoot: string): Promise<AppSettings> {
+    if (isObjectWorkspace(vaultRoot)) return withWorkspaceMutationLock(vaultRoot, async () => {
+      const store = new WorkspaceObjectStore(vaultRoot)
+      const core = await this.readJsonFile<VaultCoreSettings>(getVaultSettingsPath(vaultRoot))
+      return normalizeSettings({ ...core, projects: await store.readProjects(), tasks: await store.readRecords<CalendarTask>('tasks'), calendarTasks: await store.readRecords<CalendarTask>('tasks'), workspaceViews: await store.readViews() ?? core?.workspaceViews ?? [], stickyNoteBoard: await store.readStickyNotes() ?? core?.stickyNoteBoard, lastVaultPath: vaultRoot })
+    })
     const settingsPath = getVaultSettingsPath(vaultRoot)
     const legacySettingsPath = getLegacyVaultSettingsPath(vaultRoot)
     const tasksPath = getVaultCalendarTasksPath(vaultRoot)
@@ -1100,6 +1108,12 @@ export class SettingsStore {
   }
 
   private async persistVaultFiles(vaultRoot: string, settings: AppSettings): Promise<void> {
+    if (isObjectWorkspace(vaultRoot)) {
+      await new ProjectStore(vaultRoot).writeAll(settings.projects)
+      await new TaskStore(vaultRoot).writeAll(settings.tasks ?? settings.calendarTasks)
+      await this.persistVaultCore(vaultRoot, settings)
+      return
+    }
     await Promise.all([
       this.persistVaultCore(vaultRoot, settings),
       new ProjectStore(vaultRoot).writeAll(settings.projects),
@@ -1112,6 +1126,14 @@ export class SettingsStore {
     settings: AppSettings,
     next: AppSettingsUpdate
   ): Promise<void> {
+    if (isObjectWorkspace(vaultRoot)) {
+      await withObjectOperation(vaultRoot, async () => {
+        if (next.projects !== undefined || next.projectIcons !== undefined) await new ProjectStore(vaultRoot).writeAll(settings.projects)
+        if (next.tasks !== undefined || next.calendarTasks !== undefined) await new TaskStore(vaultRoot).writeAll(settings.tasks ?? settings.calendarTasks)
+        if (Object.keys(next).some((key) => !['projects', 'projectIcons', 'tasks', 'calendarTasks'].includes(key))) await this.persistVaultCore(vaultRoot, settings)
+      })
+      return
+    }
     const updates: Array<Promise<void>> = []
     const writesProjects = next.projects !== undefined || next.projectIcons !== undefined
     const writesTasks = next.tasks !== undefined || next.calendarTasks !== undefined
@@ -1134,7 +1156,13 @@ export class SettingsStore {
   }
 
   private async persistVaultCore(vaultRoot: string, settings: AppSettings): Promise<void> {
-    const coreSettings: VaultCoreSettings = {
+    const objectWorkspace = isObjectWorkspace(vaultRoot)
+    if (objectWorkspace) {
+      const store = new WorkspaceObjectStore(vaultRoot)
+      await store.writeViews(settings.workspaceViews ?? [])
+      await store.writeStickyNotes(settings.stickyNoteBoard)
+    }
+    const coreSettings: Omit<VaultCoreSettings, 'workspaceViews' | 'stickyNoteBoard'> & Partial<Pick<VaultCoreSettings, 'workspaceViews' | 'stickyNoteBoard'>> = {
       isSidebarCollapsed: settings.isSidebarCollapsed,
       lastVaultPath: settings.lastVaultPath,
       lastOpenedNotePath: settings.lastOpenedNotePath,
@@ -1152,13 +1180,14 @@ export class SettingsStore {
       editorVimModeEnabled: settings.editorVimModeEnabled,
       editorVimKeyMappings: settings.editorVimKeyMappings,
       calendarWeeklyHourHeightPx: settings.calendarWeeklyHourHeightPx,
-      workspaceViews: settings.workspaceViews,
+      ...(objectWorkspace ? {} : { workspaceViews: settings.workspaceViews }),
       folderColors: settings.folderColors,
       featureFlags: settings.featureFlags,
       gridBoard: settings.gridBoard,
-      stickyNoteBoard: settings.stickyNoteBoard
+      ...(objectWorkspace ? {} : { stickyNoteBoard: settings.stickyNoteBoard })
     }
-    await this.writeJsonFile(getVaultSettingsPath(vaultRoot), coreSettings)
+    if (objectWorkspace) await commitObjectFiles(vaultRoot, { 'settings.json': JSON.stringify(coreSettings, null, 2) })
+    else await this.writeJsonFile(getVaultSettingsPath(vaultRoot), coreSettings)
   }
 
   private async cleanupLegacyVaultFiles(

@@ -26,6 +26,10 @@ import {
   getVaultTasksDir
 } from './vaultData'
 import { writeFileAtomically } from './atomicFile'
+import { isObjectWorkspace } from './workspaceFormat'
+import { WorkspaceObjectStore } from './workspaceObjectStore'
+import { commitObjectFiles, readOptionalFile, withObjectOperation } from './workspaceObjectTransaction'
+import { withWorkspaceMutationLock } from './workspaceMutationLock'
 
 const EVENTS_FILE_NAME = 'events.json'
 const LINKS_FILE_NAME = 'links.json'
@@ -99,6 +103,12 @@ export class CalendarStore {
   }
 
   async readState(): Promise<CalendarDomainState> {
+    if (isObjectWorkspace(this.rootPath)) return withWorkspaceMutationLock(this.rootPath, async () => {
+      const store = new WorkspaceObjectStore(this.rootPath)
+      const raw = await readOptionalFile(path.join(this.rootPath, '.xingularity', 'calendar-settings.json'))
+      const configuration = raw ? JSON.parse(raw) as Pick<CalendarDomainState, 'connections' | 'calendars'> : { connections: [], calendars: [] }
+      return { schemaVersion: CALENDAR_DOMAIN_SCHEMA_VERSION, events: await store.readRecords<CalendarEventRecord>('events'), links: await store.readRecords<CalendarLinkRecord>('calendar-links'), ...configuration }
+    })
     // The aggregate is the commit point. It is replaced with one atomic rename,
     // so readers observe either the previous complete state or the next one.
     // Collection files remain compatibility mirrors for existing callers and
@@ -430,6 +440,16 @@ export class CalendarStore {
       calendars: state.calendars.map((calendar) => normalizeExternalCalendar(calendar))
     }
     assertNoCredentialMaterial(normalized)
+
+    if (isObjectWorkspace(this.rootPath)) {
+      await withObjectOperation(this.rootPath, async () => {
+        const store = new WorkspaceObjectStore(this.rootPath)
+        await store.writeRecords('events', normalized.events)
+        await store.writeRecords('calendar-links', normalized.links)
+        await commitObjectFiles(this.rootPath, { '.xingularity/calendar-settings.json': JSON.stringify({ connections: normalized.connections, calendars: normalized.calendars }, null, 2) })
+      })
+      return
+    }
 
     // Commit the complete domain first. If the process stops while compatibility
     // mirrors are being refreshed, readState still has one coherent generation

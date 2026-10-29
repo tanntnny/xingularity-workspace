@@ -77,8 +77,22 @@ test.describe('settings page', () => {
     try {
       await page.getByRole('button', { name: 'Settings' }).first().click()
       await expect(page.getByRole('heading', { name: 'Settings' })).toHaveCount(0)
-      const settingsTabs = page.getByTestId('settings-tabs')
+      const settingsTabs = page
+        .getByTestId('workspace-right-panel-content')
+        .getByTestId('settings-tabs')
       await expect(settingsTabs).toBeVisible()
+      const settingsLayout = await page.evaluate(() => {
+        const content = document.querySelector('[data-workspace-settings-content]')!
+        const navigation = document.querySelector('[data-testid="settings-tabs"]')!
+        const column = content.firstElementChild!
+        return {
+          contentRight: content.getBoundingClientRect().right,
+          navigationLeft: navigation.getBoundingClientRect().left,
+          columnWidth: column.getBoundingClientRect().width
+        }
+      })
+      expect(settingsLayout.navigationLeft).toBeGreaterThanOrEqual(settingsLayout.contentRight)
+      expect(settingsLayout.columnWidth).toBeLessThanOrEqual(672)
       const themeStyles = await page.evaluate(() => ({
         colorScheme: getComputedStyle(document.documentElement).colorScheme,
         bodyBackground: getComputedStyle(document.body).backgroundColor
@@ -88,14 +102,14 @@ test.describe('settings page', () => {
       await expect(page.getByText('Editor Defaults', { exact: true })).toHaveCount(0)
       await expect(page.getByText('Shortcuts', { exact: true })).toHaveCount(0)
 
-      await expect(settingsTabs.getByRole('tab', { name: 'Profile' })).toBeVisible()
-      await expect(settingsTabs.getByRole('tab', { name: 'Workspace' })).toBeVisible()
-      await expect(settingsTabs.getByRole('tab', { name: 'Appearance' })).toBeVisible()
-      await expect(settingsTabs.getByRole('tab', { name: 'Editor' })).toBeVisible()
-      await expect(settingsTabs.getByRole('tab', { name: 'Agent' })).toBeVisible()
-      await expect(settingsTabs.getByRole('tab', { name: 'Notification' })).toHaveCount(0)
+      await expect(settingsTabs.getByRole('button', { name: 'Profile' })).toBeVisible()
+      await expect(settingsTabs.getByRole('button', { name: 'Workspace' })).toBeVisible()
+      await expect(settingsTabs.getByRole('button', { name: 'Appearance' })).toBeVisible()
+      await expect(settingsTabs.getByRole('button', { name: 'Editor' })).toBeVisible()
+      await expect(settingsTabs.getByRole('button', { name: 'Agent' })).toBeVisible()
+      await expect(settingsTabs.getByRole('button', { name: 'Notification' })).toHaveCount(0)
 
-      await settingsTabs.getByRole('tab', { name: 'Workspace' }).click()
+      await settingsTabs.getByRole('button', { name: 'Workspace' }).click()
       await expect(page.getByRole('heading', { name: 'Workspace' })).toBeVisible()
       await expect(page.getByText('Active vault', { exact: true })).toBeVisible()
       await expect(page.getByText(vaultRoot, { exact: true })).toBeVisible()
@@ -111,7 +125,7 @@ test.describe('settings page', () => {
       await expect(page.getByRole('dialog', { name: 'Manage vaults' })).toHaveCount(0)
       await expect(page.getByText('App font')).toHaveCount(0)
 
-      await settingsTabs.getByRole('tab', { name: 'Appearance' }).click()
+      await settingsTabs.getByRole('button', { name: 'Appearance' }).click()
       await expect(page.getByRole('heading', { name: 'Appearance' })).toBeVisible()
       await expect(page.getByText('App font', { exact: true })).toBeVisible()
       await expect(page.getByText('Color theme', { exact: true })).toBeVisible()
@@ -138,7 +152,7 @@ test.describe('settings page', () => {
       await expect(page.getByRole('button', { name: 'Dark' })).toHaveCount(0)
       await expect(page.getByText('Active vault')).toHaveCount(0)
 
-      await settingsTabs.getByRole('tab', { name: 'Editor' }).click()
+      await settingsTabs.getByRole('button', { name: 'Editor' }).click()
       await expect(page.getByRole('heading', { name: 'Editor' })).toBeVisible()
       await expect(page.getByText('Vim mode', { exact: true })).toBeVisible()
       await expect(page.getByTestId('vim-mode-setting-icon')).toBeVisible()
@@ -188,7 +202,7 @@ test.describe('settings page', () => {
           }
         ])
 
-      await settingsTabs.getByRole('tab', { name: 'Agent' }).click()
+      await settingsTabs.getByRole('button', { name: 'Agent' }).click()
       await expect(page.getByRole('heading', { name: 'Agent' })).toBeVisible()
       await expect(page.getByText('Mistral API Key')).toBeVisible()
     } finally {

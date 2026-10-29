@@ -2,6 +2,9 @@ import fs from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import path from 'node:path'
 import { z } from 'zod'
+import matter from 'gray-matter'
+import { isObjectWorkspace } from './workspaceFormat'
+import { readOptionalFile } from './workspaceObjectTransaction'
 import { createFileAtomically, writeFileAtomically } from './atomicFile'
 import {
   compareAndSwapWriteFile,
@@ -84,6 +87,14 @@ export class FileService {
     private readonly onInternalWrite: InternalWriteCallback,
     private readonly onInternalDelete: InternalDeleteCallback = () => undefined
   ) {}
+
+  private identifyDoc(markdown: string, existingMarkdown?: string | null): string {
+    if (!isObjectWorkspace(path.dirname(this.notesRoot))) return markdown
+    const parsed = matter(markdown)
+    const previous = existingMarkdown ? matter(existingMarkdown).data : {}
+    if (previous.id && parsed.data.id && previous.id !== parsed.data.id) throw new Error('Doc identity cannot change')
+    return matter.stringify(parsed.content, { ...(previous.type === 'project' ? previous : {}), ...parsed.data, id: previous.id ?? parsed.data.id ?? randomUUID(), type: parsed.data.type ?? previous.type ?? 'doc' })
+  }
 
   async listNotes(): Promise<NoteListItem[]> {
     const notes = await listNotePaths(this.notesRoot)
@@ -203,7 +214,7 @@ export class FileService {
     const relPath = sanitizeNotePath(relPathInput)
     const absolutePath = joinSafe(this.notesRoot, relPath)
     await fs.mkdir(path.dirname(absolutePath), { recursive: true })
-    const serialized = serializeStoredNoteDocument(document)
+    const serialized = this.identifyDoc(serializeStoredNoteDocument(document), await readOptionalFile(absolutePath))
     await writeFileAtomically(absolutePath, serialized)
     this.onInternalWrite(relPath, hashVaultBytes(serialized))
   }
@@ -211,7 +222,7 @@ export class FileService {
   async writeNoteDocumentWithRevision(request: WriteNoteDocumentRequest): Promise<WriteNoteResult> {
     const relPath = sanitizeNotePath(request.path)
     const absolutePath = joinSafe(this.notesRoot, relPath)
-    const serialized = serializeStoredNoteDocument(request.document)
+    const serialized = this.identifyDoc(serializeStoredNoteDocument(request.document), await readOptionalFile(absolutePath))
     const transactionId = randomUUID()
 
     await fs.mkdir(path.dirname(absolutePath), { recursive: true })
@@ -282,7 +293,7 @@ export class FileService {
     const relPath = sanitizeNotePath(relPathInput)
     const absolutePath = joinSafe(this.notesRoot, relPath)
     await fs.mkdir(path.dirname(absolutePath), { recursive: true })
-    await createFileAtomically(absolutePath, serializeStoredNoteDocument(createEmptyNoteDocument()))
+    await createFileAtomically(absolutePath, this.identifyDoc(serializeStoredNoteDocument(createEmptyNoteDocument())))
     await this.notifyInternalWrite(relPath, absolutePath)
     return relPath
   }
@@ -293,7 +304,7 @@ export class FileService {
     await fs.mkdir(path.dirname(absolutePath), { recursive: true })
     await createFileAtomically(
       absolutePath,
-      serializeStoredExcalidrawFileDocument(createEmptyExcalidrawFileDocument())
+      serializeStoredExcalidrawFileDocument({ ...createEmptyExcalidrawFileDocument(), ...(isObjectWorkspace(path.dirname(this.notesRoot)) ? { metadata: { id: randomUUID() } } : {}) })
     )
     await fs.rm(getExcalidrawBackupPath(absolutePath), { force: true })
     await this.notifyInternalWrite(relPath, absolutePath)
@@ -307,7 +318,7 @@ export class FileService {
     await fs.mkdir(path.dirname(absolutePath), { recursive: true })
     await createFileAtomically(
       absolutePath,
-      serializeStoredNoteDocument(createEmptyNoteDocument(tags))
+      this.identifyDoc(serializeStoredNoteDocument(createEmptyNoteDocument(tags)))
     )
     await this.notifyInternalWrite(relPath, absolutePath)
     return relPath
@@ -323,7 +334,7 @@ export class FileService {
     await fs.mkdir(path.dirname(absolutePath), { recursive: true })
     await createFileAtomically(
       absolutePath,
-      serializeStoredNoteDocument(createStoredNoteDocumentFromMarkdown(markdown))
+      this.identifyDoc(serializeStoredNoteDocument(createStoredNoteDocumentFromMarkdown(markdown)))
     )
     await this.notifyInternalWrite(relPath, absolutePath)
     return relPath

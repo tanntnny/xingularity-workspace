@@ -1,5 +1,8 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { isObjectWorkspace } from './workspaceFormat'
+import { WorkspaceObjectStore } from './workspaceObjectStore'
+import { CalendarStore } from './calendarStore'
 import { parseNoteContent } from './indexer/noteParser'
 import { collectVaultDiagnostics } from './vaultDiagnostics'
 import { getVaultDomainDefinitions } from './vaultDomainCatalog'
@@ -17,6 +20,7 @@ import {
 import { isTaskDone } from '../shared/taskStatus'
 import { assertSafeRelativePath } from '../shared/pathSafety'
 import { isNotePath } from '../shared/noteDocument'
+import { isLinkedFolderUri } from '../shared/linkedFolders'
 
 export const VAULT_CONTEXT_SCHEMA_VERSION = 1 as const
 export const DEFAULT_VAULT_CONTEXT_LIMIT = 20
@@ -543,7 +547,7 @@ export async function readVaultNote(
   options: { maxChars?: number } = {}
 ): Promise<VaultNoteReadResult> {
   const root = await assertReadableVaultRoot(rootPath)
-  const normalizedPath = normalizeNotePath(notePath)
+  const normalizedPath = normalizeNotePath(notePath).replace(/^notebooks\//, isObjectWorkspace(root) ? 'workspace/' : 'notebooks/')
   const filePath = await resolveSafeFile(root, normalizedPath)
   const read = await readBoundedTextFile(filePath, normalizeMaxChars(options.maxChars) * 4 + 4)
   const parsed = parseNoteContent(read.content, normalizedPath)
@@ -775,7 +779,7 @@ async function readNotes(
   root: string,
   warnings: string[]
 ): Promise<Array<VaultContextNote & { bodyText: string; absolutePath: string }>> {
-  const files = await walkSafeFiles(root, 'notebooks', warnings)
+  const files = await walkSafeFiles(root, isObjectWorkspace(root) ? 'workspace' : 'notebooks', warnings)
   const notes: Array<VaultContextNote & { bodyText: string; absolutePath: string }> = []
   for (const file of files) {
     if (!isNotePath(file.relPath) || file.relPath.endsWith('.md.bak')) continue
@@ -802,6 +806,14 @@ async function readNotes(
 }
 
 async function readProjects(root: string, warnings: string[]): Promise<ProjectRecord[]> {
+  if (isObjectWorkspace(root)) return (await new WorkspaceObjectStore(root).readProjects()).map((project) => ({
+    id: project.id, path: `workspace/${project.folderPath}/project.md`, name: project.name,
+    description: project.description ?? '', state: project.state, tags: project.tags ?? [],
+    startDate: project.startDate, endDate: project.endDate, folderPath: project.folderPath,
+    updatedAt: project.updatedAt, milestones: project.milestones ?? [],
+    updates: (project.updates ?? []).map((item) => ({ id: item.id, status: item.status, content: item.markdown, updatedAt: item.updatedAt })),
+    meetings: (project.meetings ?? []).map((item) => ({ id: item.id, type: item.type, outcome: item.outcome, content: item.markdown, updatedAt: item.updatedAt }))
+  }))
   const files = await walkSafeFiles(root, 'projects', warnings)
   const projects: ProjectRecord[] = []
   for (const file of files) {
@@ -876,6 +888,13 @@ async function readProjects(root: string, warnings: string[]): Promise<ProjectRe
 }
 
 async function readTasks(root: string, warnings: string[]): Promise<TaskRecord[]> {
+  if (isObjectWorkspace(root)) {
+    const store = new WorkspaceObjectStore(root)
+    const owners = await store.recordSources('tasks')
+    return (await store.readRecords<import('../shared/types').CalendarTask>('tasks')).map((task) => ({
+      ...task, path: owners[task.id] ?? 'workspace/Tasks.sheet.json', status: task.status ?? (task.completed ? 'done' : 'todo'), tags: task.tags ?? [], updatedAt: task.updatedAt ?? task.createdAt
+    }))
+  }
   const files = await walkSafeFiles(root, 'tasks', warnings)
   const candidates = files.filter(
     (file) => file.relPath.toLowerCase().endsWith('.json') && !file.relPath.endsWith('index.json')
@@ -926,7 +945,7 @@ async function readCalendar(
   const stateSource = await safeFileIfPresent(root, 'calendar/state.json', warnings)
   const eventsSource = await safeFileIfPresent(root, 'calendar/events.json', warnings)
   const connectionsSource = await safeFileIfPresent(root, 'calendar/connections.json', warnings)
-  const parsedState = stateSource
+  const parsedState = isObjectWorkspace(root) ? await new CalendarStore(root).readState() : stateSource
     ? await readJsonFile(stateSource, warnings, 'calendar state')
     : null
   const parsedEvents = eventsSource
@@ -1119,10 +1138,10 @@ async function readResources(
 }> {
   const resourceFile = await safeFileIfPresent(root, 'resources/resources.json', warnings)
   const relationFile = await safeFileIfPresent(root, 'resources/relations.json', warnings)
-  const parsedResources = resourceFile
+  const parsedResources = isObjectWorkspace(root) ? { resources: await new WorkspaceObjectStore(root).readRecords('resources') } : resourceFile
     ? await readJsonFile(resourceFile, warnings, 'resources')
     : null
-  const parsedRelations = relationFile
+  const parsedRelations = isObjectWorkspace(root) ? { relations: await new WorkspaceObjectStore(root).readRecords('relations') } : relationFile
     ? await readJsonFile(relationFile, warnings, 'resource relations')
     : null
   const rawResources = isRecord(parsedResources) ? recordArray(parsedResources.resources) : []
@@ -1197,7 +1216,7 @@ async function readSubscriptions(
   warnings: string[]
 ): Promise<{ total: number; records: VaultContextSubscription[]; wasTruncated: boolean }> {
   const source = await safeFileIfPresent(root, 'subscriptions/data.json', warnings)
-  const parsed = source ? await readJsonFile(source, warnings, 'subscriptions') : null
+  const parsed = isObjectWorkspace(root) ? await new WorkspaceObjectStore(root).readRecords('subscriptions') : source ? await readJsonFile(source, warnings, 'subscriptions') : null
   const rawRecords = Array.isArray(parsed)
     ? parsed
     : isRecord(parsed)
@@ -1566,7 +1585,7 @@ function matchesNoteSelection(
   project: ProjectSelection,
   projects: ProjectRecord[]
 ): boolean {
-  if (options.note && normalizeNotePath(options.note) !== note.path) return false
+  if (options.note && normalizeNotePath(options.note).replace(/^(notebooks|workspace)\//, '') !== note.path.replace(/^(notebooks|workspace)\//, '')) return false
   if (project.requested) {
     if (!project.id) return false
     const selected = projects.find((item) => item.id === project.id)
@@ -1879,8 +1898,8 @@ function normalizeOptionalString(value: string | undefined): string | undefined 
 
 function normalizeNotePath(input: string): string {
   const safe = assertSafeRelativePath(input.trim())
-  const normalized = safe.toLowerCase().startsWith('notebooks/') ? safe : `notebooks/${safe}`
-  if (!normalized.startsWith('notebooks/') || !isNotePath(normalized)) {
+  const normalized = /^(notebooks|workspace)\//i.test(safe) ? safe : `notebooks/${safe}`
+  if (!/^(notebooks|workspace)\//.test(normalized) || !isNotePath(normalized)) {
     throw new Error('Only Markdown notes inside notebooks/ can be read as vault context')
   }
   return normalizeRelativePath(normalized)
@@ -1988,6 +2007,7 @@ function numberValue(value: unknown): number | undefined {
 }
 
 function safeResourceUri(value: string): string {
+  if (isLinkedFolderUri(value)) return '[linked folder]'
   try {
     const parsed = new URL(value)
     if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {

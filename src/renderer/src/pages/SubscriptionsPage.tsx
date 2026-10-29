@@ -64,6 +64,7 @@ import {
 import { sortTableItems, type TableSortColumn, type TableSortDirection } from '@xingular/ui/lib/tableSort'
 
 interface SubscriptionsPageProps {
+  savedViewConfig?: import('../../../shared/types').WorkspaceViewCollectionConfig
   vaultApi: RendererVaultApi | undefined
   pushToast: (kind: 'info' | 'error' | 'success', message: string) => void
 }
@@ -800,7 +801,7 @@ function TreemapCard({
   )
 }
 
-export function SubscriptionsPage({ vaultApi, pushToast }: SubscriptionsPageProps): ReactElement {
+export function SubscriptionsPage({ vaultApi, pushToast, savedViewConfig }: SubscriptionsPageProps): ReactElement {
   const subscriptionsApi = vaultApi?.subscriptions
   const [records, setRecords] = useState<SubscriptionRecord[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -868,6 +869,11 @@ export function SubscriptionsPage({ vaultApi, pushToast }: SubscriptionsPageProp
 
   const filteredRecords = useMemo(() => {
     const filtered = records.filter((record) => {
+      if (savedViewConfig) {
+        if (savedViewConfig.states.length && !savedViewConfig.states.includes(record.status)) return false
+        if (savedViewConfig.tags.length && !savedViewConfig.tags.every((tag) => record.tags?.includes(tag))) return false
+        if (!`${record.name} ${record.provider ?? ''} ${record.notes ?? ''}`.toLowerCase().includes(savedViewConfig.searchQuery.toLowerCase())) return false
+      }
       if (statusFilter !== 'all' && record.status !== statusFilter) {
         return false
       }
@@ -881,7 +887,7 @@ export function SubscriptionsPage({ vaultApi, pushToast }: SubscriptionsPageProp
       columnId: sortField,
       direction: sortDirection
     })
-  }, [categoryFilter, records, sortDirection, sortField, statusFilter])
+  }, [categoryFilter, records, savedViewConfig, sortDirection, sortField, statusFilter])
 
   const analytics = useMemo(
     () =>

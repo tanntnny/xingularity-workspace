@@ -1,5 +1,3 @@
-import fs from 'node:fs/promises'
-import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { McpServer } from '@modelcontextprotocol/server'
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio'
@@ -8,7 +6,6 @@ import { XWorkspaceBindingStore } from '../cli/xWorkspaceBinding'
 import { XWorkspaceError } from '../cli/xWorkspaceErrors'
 import { WorkspaceService, type WorkspaceOperationInput } from '../main/workspaceService'
 import { createPlan, applyPlan } from '../main/workspacePlans'
-import { assertSafeRelativePath } from '../shared/pathSafety'
 
 export interface WorkspaceMcpOptions {
   configDir?: string
@@ -80,64 +77,6 @@ export function safeMcpValue(value: unknown): unknown {
   return result
 }
 
-type StorageScope = 'all' | 'notes' | 'projects' | 'tasks' | 'resources' | 'managed'
-
-function storageScope(toolName: string, params: Record<string, unknown>, notePath?: string): StorageScope {
-  if (toolName === 'x_workspace_context' || toolName === 'x_workspace_search') return 'managed'
-  if (toolName === 'x_workspace_note_read' && notePath) return 'notes'
-  if (toolName === 'x_workspace_note_list') return 'notes'
-  if (toolName.startsWith('x_workspace_task_')) return 'tasks'
-  if (toolName.startsWith('x_workspace_project_') || /^x_workspace_(milestone|update|meeting)_/.test(toolName)) return 'projects'
-  if (toolName.startsWith('x_workspace_resource_')) return 'resources'
-  if (toolName === 'x_workspace_mutation_preview') {
-    const operation = String(params.operation ?? '')
-    if (operation.startsWith('note.')) return 'notes'
-    if (operation.startsWith('project.task.')) return 'tasks'
-    if (operation.startsWith('project.')) return 'projects'
-    if (operation.startsWith('resource.')) return 'resources'
-  }
-  return 'all'
-}
-
-async function assertSafeStorage(root: string, scope: StorageScope, notePath?: string): Promise<void> {
-  const realRoot = await fs.realpath(root)
-  const check = async (target: string): Promise<void> => {
-    const real = await fs.realpath(target).catch((error: NodeJS.ErrnoException) => {
-      if (error.code === 'ENOENT') return null
-      throw error
-    })
-    if (real && real !== realRoot && !real.startsWith(realRoot + path.sep)) {
-      const relative = path.relative(root, target).split(path.sep).join('/')
-      throw new XWorkspaceError('unsafe-path', `Vault path "${relative}" resolves outside the bound vault. Keep this storage inside the vault or remove the external link.`)
-    }
-  }
-  const directories = scope === 'all' ? ['projects', 'tasks', 'resources'] : scope === 'managed' ? [] : scope === 'projects' ? ['projects', 'tasks'] : [scope]
-  for (const dir of directories.filter((item) => item !== 'notes')) {
-    const target = path.join(root, dir)
-    await check(target)
-    for (const entry of await fs.readdir(target).catch(() => [] as string[])) await check(path.join(target, entry))
-  }
-  if (scope === 'managed') return
-  const notebooks = path.join(root, 'notebooks')
-  if (scope === 'all' || scope === 'notes') await check(notebooks)
-  if (notePath) {
-    const relative = assertSafeRelativePath(notePath)
-    let current = notebooks
-    for (const part of relative.split('/')) { current = path.join(current, part); await check(current) }
-    return
-  }
-  if (scope !== 'all' && scope !== 'notes') return
-  const walk = async (dir: string): Promise<void> => {
-    for (const entry of await fs.readdir(dir, { withFileTypes: true }).catch(() => [])) {
-      const target = path.join(dir, entry.name)
-      await check(target)
-      // Never follow symbolic directories while listing notes.
-      if (entry.isDirectory()) await walk(target)
-    }
-  }
-  await walk(notebooks)
-}
-
 export function createWorkspaceMcp(options: WorkspaceMcpOptions = {}): McpServer {
   const server = new McpServer({ name: 'xingular-workspace', version: '1.0.0' }, {
     instructions: 'Xingular Workspace is the user’s personal tasks, projects, notes, and planning vault, separate from the repository. Search and retrieve it when asked about personal work. Cite returned sources. Preview changes before applying; a preview token validates a proposal and is not user approval.'
@@ -146,11 +85,10 @@ export function createWorkspaceMcp(options: WorkspaceMcpOptions = {}): McpServer
   let pinnedVault = options.expectedVaultId
   const sessionTokens = new Set<string>()
 
-  async function service(scope: StorageScope, notePath?: string): Promise<{ service: WorkspaceService; vaultId: string }> {
+  async function service(): Promise<{ service: WorkspaceService; vaultId: string }> {
     const binding = await store.require()
     pinnedVault ??= binding.vaultId
     if (binding.vaultId !== pinnedVault) throw new XWorkspaceError('vault-binding-changed', 'The bound vault changed. Reconnect explicitly.')
-    await assertSafeStorage(binding.rootPath, scope, notePath)
     return { service: new WorkspaceService({ rootPath: binding.rootPath, now: options.now }), vaultId: binding.vaultId }
   }
 
@@ -193,9 +131,7 @@ export function createWorkspaceMcp(options: WorkspaceMcpOptions = {}): McpServer
     server.registerTool(name, { description, inputSchema: z.object(shape), annotations: { readOnlyHint: readOnly, destructiveHint: !readOnly } }, async (input) => {
       try {
         const params = input as Record<string, unknown>
-        const nested = params.input as Record<string, unknown> | undefined
-        const notePath = typeof params.path === 'string' ? params.path : typeof nested?.path === 'string' ? nested.path : undefined
-        const { service: active, vaultId } = await service(storageScope(name, { ...params, ...(nested ?? {}) }, notePath), notePath)
+        const { service: active, vaultId } = await service()
         return await output(await handler(input, active, vaultId), vaultId, Number(params.maxChars ?? 24000), name.replace('x_workspace_', ''))
       } catch (error) {
         const result = { ok: false, error: { code: error instanceof XWorkspaceError ? error.code : 'workspace-error', message: error instanceof Error ? error.message : String(error) } }

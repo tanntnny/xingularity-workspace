@@ -32,6 +32,6 @@ describe('search results', () => {
     expect(markup.match(/data-testid="search-match"/g)?.length).toBeGreaterThanOrEqual(3)
     expect(markup).toContain('<mark')
     expect(markup).toContain('Café')
-    expect(markup).toContain('bg-yellow-700')
+    expect(markup).toContain('search-match-highlight')
   })
 })

@@ -237,7 +237,7 @@ function DesignAuditButton(): React.ReactElement {
                 shape={shape}
                 onClick={() => announce(`${shape} shape button`)}
               >
-                {shape === 'default' ? 'Default radius' : 'Pill shape'}
+                {shape === 'default' ? 'Default radius' : 'Pill alias (standard radius)'}
               </Button>
               <span className="text-xs text-muted-foreground">shape={shape}</span>
             </div>

@@ -4,7 +4,17 @@ import react from '@vitejs/plugin-react'
 import { xingularUi } from '../Xingular UI/vite.mjs'
 
 export default defineConfig({
-  main: {},
+  main: {
+    plugins: [xingularUi()],
+    build: {
+      rollupOptions: {
+        input: {
+          index: resolve('src/main/index.ts'),
+          assistantWorker: resolve('src/main/assistantWorker.ts')
+        }
+      }
+    }
+  },
   preload: {},
   renderer: {
     resolve: {

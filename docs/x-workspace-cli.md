@@ -28,6 +28,11 @@ truth for agent behavior.
 The CLI owns one per-user binding. It stores the normalized path, vault ID,
 manifest checksum, and binding time outside the vault.
 
+`XINGULAR_WORKSPACE_CONFIG_DIR` overrides the binding and preview-plan directory.
+Without it, the CLI uses its existing per-user production directory. The
+development desktop app sets this variable to `<dev userData>/x-workspace`;
+terminal commands must set the same variable explicitly to use that binding.
+
 ```text
 x-workspace vault init <path> --confirm
 x-workspace vault set <path> --confirm
@@ -50,6 +55,8 @@ x-workspace context [--query <text>] [--project <id>] [--limit <n>] [--max-chars
 x-workspace search <query> [--limit <n>]
 x-workspace note list|read|search
 x-workspace project list|get
+x-workspace project folders [<project-id>]
+x-workspace project discover-folders --scan-root <dir>
 x-workspace project task|milestone|update|meeting list|get
 x-workspace task list|get [--project <id>]
 x-workspace resource list|get|preview
@@ -60,11 +67,20 @@ credentials, settings, device locators, indexes, scripts, and agent message
 bodies. Resource previews are safe and bounded; the CLI does not perform OAuth
 or write to external products.
 
+`project folders` returns the folders linked to projects on this device, including their absolute
+paths. Paths are device-local, so they appear only here: `context`, `search`, `project get` and
+`resource list` show a linked folder as `[linked folder]` or by its opaque id. `project
+discover-folders` reads the given folder tree and proposes folders for projects that have none; it
+writes nothing. The folder to scan is `--scan-root`; `--root` stays rejected so a command can never
+repoint the vault.
+
 ## Mutation commands
 
 ```text
 x-workspace note create|update|append|delete
 x-workspace project create|edit|archive|delete
+x-workspace project link-folder <project-id> --path <dir>
+x-workspace project unlink-folder <linked-folder-id> [--remove-marker]
 x-workspace project task create|update|delete
 x-workspace project milestone create|update|delete
 x-workspace project update create|update|delete

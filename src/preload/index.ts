@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { AssistantEvent } from '../shared/assistant'
 import {
   AGENT_TOOL_CHANNELS,
   CALENDAR_CHANNELS,
@@ -29,6 +30,44 @@ import type {
 } from '../shared/vaultProtocol'
 
 const api: RendererVaultApi = {
+  assistant: {
+    preferences: () => ipcRenderer.invoke(IPC_CHANNELS.assistantPreferences),
+    updatePreferences: (preferences) =>
+      ipcRenderer.invoke(IPC_CHANNELS.assistantUpdatePreferences, preferences),
+    clearHistory: () => ipcRenderer.invoke(IPC_CHANNELS.assistantClearHistory),
+    status: () => ipcRenderer.invoke(IPC_CHANNELS.assistantStatus),
+    list: () => ipcRenderer.invoke(IPC_CHANNELS.assistantList),
+    send: (input) => ipcRenderer.invoke(IPC_CHANNELS.assistantSend, input),
+    cancel: (id) => ipcRenderer.invoke(IPC_CHANNELS.assistantCancel, id),
+    delete: (id) => ipcRenderer.invoke(IPC_CHANNELS.assistantDelete, id),
+    markInserted: (conversationId, messageId, draftIndex) =>
+      ipcRenderer.invoke(IPC_CHANNELS.assistantMarkInserted, {
+        conversationId,
+        messageId,
+        draftIndex
+      }),
+    onEvent: (listener) => {
+      const wrapped = (_event: Electron.IpcRendererEvent, payload: AssistantEvent): void =>
+        listener(payload)
+      ipcRenderer.on(IPC_CHANNELS.assistantEvent, wrapped)
+      return () => ipcRenderer.removeListener(IPC_CHANNELS.assistantEvent, wrapped)
+    }
+  },
+  objects: {
+    list: () => ipcRenderer.invoke('objects:list'),
+    readSheet: (path) => ipcRenderer.invoke('objects:sheet-read', path),
+    createSheet: (path, title) => ipcRenderer.invoke('objects:sheet-create', path, title),
+    writeSheet: (path, document, revision) =>
+      ipcRenderer.invoke('objects:sheet-write', path, document, revision),
+    calculate: (document) => ipcRenderer.invoke('objects:calculate', document),
+    previewMigration: (destination) => ipcRenderer.invoke('objects:migration-preview', destination),
+    migrateCopy: (destination, fingerprint) =>
+      ipcRenderer.invoke('objects:migration-copy', destination, fingerprint),
+    listTemplates: () => ipcRenderer.invoke('objects:templates-list'),
+    saveTemplate: (projectId, name) => ipcRenderer.invoke('objects:template-save', projectId, name),
+    createFromTemplate: (templateId, name, parent, icon) =>
+      ipcRenderer.invoke('objects:template-create', templateId, name, parent, icon)
+  },
   mcp: { status: () => ipcRenderer.invoke('workspace-mcp:status'), bindCurrent: () => ipcRenderer.invoke('workspace-mcp:bind-current') },
   ui: {
     platform: process.platform,
@@ -200,6 +239,16 @@ const api: RendererVaultApi = {
       refresh: (pageToken) => ipcRenderer.invoke(IPC_CHANNELS.resourcesDriveRefresh, pageToken),
       disconnect: () => ipcRenderer.invoke(IPC_CHANNELS.resourcesDriveDisconnect)
     }
+  },
+  linkedFolders: {
+    list: (projectId) => ipcRenderer.invoke(IPC_CHANNELS.linkedFoldersList, projectId),
+    link: (input) => ipcRenderer.invoke(IPC_CHANNELS.linkedFoldersLink, input),
+    verify: (resourceId) => ipcRenderer.invoke(IPC_CHANNELS.linkedFoldersVerify, resourceId),
+    relink: (resourceId, folderPath) =>
+      ipcRenderer.invoke(IPC_CHANNELS.linkedFoldersRelink, resourceId, folderPath),
+    unlink: (input) => ipcRenderer.invoke(IPC_CHANNELS.linkedFoldersUnlink, input),
+    scan: (root) => ipcRenderer.invoke(IPC_CHANNELS.linkedFoldersScan, root),
+    applyScan: (input) => ipcRenderer.invoke(IPC_CHANNELS.linkedFoldersApplyScan, input)
   },
   attachments: {
     import: (sourcePath) => ipcRenderer.invoke(IPC_CHANNELS.importAttachment, sourcePath),

@@ -127,7 +127,9 @@ The default transport set should be generated from the catalog, not a hand-maint
 
 * `index.sqlite` and `filemap.json`;
 
-* device-local `locators.json` and device state;
+* device-local `locators.json` and device state (including the path and marker check of linked project folders);
+
+* the `.xingular/` marker inside linked project folders, which lives outside the vault, is not watched, and is verified on demand rather than reconciled;
 
 * global app settings and schedule secrets;
 

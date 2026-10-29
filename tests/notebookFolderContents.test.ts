@@ -45,7 +45,7 @@ describe('getNotebookFolderContents', () => {
     const result = getNotebookFolderContents(tree, null)
 
     expect(result.path).toBeNull()
-    expect(result.name).toBe('Notebooks')
+    expect(result.name).toBe('Workspace')
     expect(result.folder).toBeNull()
     expect(result.children.map((node) => node.relPath)).toEqual(['root.md', 'archive'])
   })

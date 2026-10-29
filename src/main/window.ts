@@ -7,6 +7,7 @@ import { IPC_CHANNELS } from '../shared/ipc'
 import type { AppPrepareToCloseRequest, AppPrepareToCloseResponse } from '../shared/types'
 import icon from '../../assets/logo.png?asset'
 import { createWindowErrorPageHtml } from './windowErrorPage'
+import { isDevelopmentSession } from './appProfile'
 
 export async function loadMainWindowApp(window: BrowserWindow): Promise<void> {
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
@@ -92,8 +93,9 @@ export function createMainWindow(): BrowserWindow {
     minHeight: 640,
     show: true,
     autoHideMenuBar: true,
+    title: app.getName(),
     titleBarStyle: isMac ? 'hiddenInset' : 'default',
-    ...(isMac ? { trafficLightPosition: { x: 16, y: 14 } } : {}),
+    ...(isMac ? { trafficLightPosition: { x: 16, y: 24 } } : {}),
     backgroundColor: '#f6f7f9',
     ...(process.platform === 'linux' ? { icon } : {}),
     webPreferences: {
@@ -109,6 +111,13 @@ export function createMainWindow(): BrowserWindow {
   let rendererReady = false
   let closeAllowed = false
   let pendingClose: Promise<void> | null = null
+
+  if (isDevelopmentSession(app.isPackaged)) {
+    mainWindow.on('page-title-updated', (event, title) => {
+      event.preventDefault()
+      mainWindow.setTitle(title.endsWith(' (Dev)') ? title : `${title} (Dev)`)
+    })
+  }
 
   const handleRendererReady = (event: IpcMainEvent): void => {
     if (event.sender === mainWindow.webContents) {

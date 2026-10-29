@@ -7,7 +7,7 @@ import { CalendarDateEditPopover } from '../src/renderer/src/components/ui/calen
 import { CalendarTimeEditPopover } from '../src/renderer/src/components/ui/calendar-time-edit-popover'
 
 describe('ChipGroup', () => {
-  it('renders one labelled pill wrapper with a divider between children', () => {
+  it('renders one labelled rounded wrapper with a divider between children', () => {
     const markup = renderToStaticMarkup(
       createElement(
         ChipGroup,
@@ -23,7 +23,7 @@ describe('ChipGroup', () => {
     expect(markup).toContain('role="group"')
     expect(markup).toContain('aria-label="Task project and milestone"')
     expect(markup).toContain('data-testid="task-dialog-project-milestone-group"')
-    expect(markup).toContain('rounded-[var(--radius-button-pill)]')
+    expect(markup).toContain('rounded-[var(--radius-button)]')
     expect(markup).toContain('border border-border')
     expect(markup).toContain('bg-surface-subtle')
     expect(markup).toContain('divide-x')

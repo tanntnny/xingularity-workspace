@@ -1,6 +1,8 @@
 import type { StoredNoteDocument } from './types'
 
 export type VaultDomain =
+  | 'sheets'
+  | 'views'
   | 'notes'
   | 'drawings'
   | 'attachments'

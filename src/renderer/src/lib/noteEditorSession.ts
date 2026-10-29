@@ -1,8 +1,1 @@
-export interface NoteEditorSessionSnapshot {
-  content: string
-  tags: string[]
-}
-
-export interface NoteEditorSnapshot {
-  content: string
-}
+export * from '@xingular/ui/editor/lib/noteEditorSession'

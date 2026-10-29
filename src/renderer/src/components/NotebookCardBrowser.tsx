@@ -1,5 +1,5 @@
 import { KeyboardEvent, ReactElement, useEffect, useMemo, useRef, useState } from 'react'
-import { ExcalidrawFileIcon, FileDown, FileText, Pencil, Plus, Trash2 } from '@xingular/ui/ui/icons'
+import { ExcalidrawFileIcon, FileDown, MarkdownFileIcon, Pencil, Plus, Trash2 } from '@xingular/ui/ui/icons'
 import type { FolderColorMap } from '../../../shared/folderColors'
 import type { NoteTreeNode } from '../../../shared/types'
 import { stripNotebookFileExtension } from '../../../shared/excalidrawFile'
@@ -396,7 +396,7 @@ function NotebookCard({
             {
               id: 'create-note',
               label: 'New note',
-              icon: <FileText aria-hidden="true" />,
+              icon: <MarkdownFileIcon aria-hidden="true" />,
               onSelect: () => onCreateNote(parentDir)
             },
             {
@@ -435,7 +435,7 @@ function NotebookCard({
                   {
                     id: 'export-markdown',
                     label: 'as Markdown',
-                    icon: <FileText aria-hidden="true" />,
+                    icon: <MarkdownFileIcon aria-hidden="true" />,
                     testId: `notebook-card-export-folder-markdown-context:${node.relPath}`,
                     onSelect: () => onExportFolderMarkdown(node.relPath)
                   }
@@ -650,7 +650,7 @@ function NotebookCreateContextMenuItems({
             {
               id: 'create-note',
               label: 'New note',
-              icon: <FileText aria-hidden="true" />,
+              icon: <MarkdownFileIcon aria-hidden="true" />,
               onSelect: () => onCreateNote(parentDir)
             },
             {
@@ -695,7 +695,7 @@ function NotebookCardIcon({
       ) : node.kind === 'excalidraw' ? (
         <ExcalidrawFileIcon size={48} />
       ) : (
-        <FileText size={48} strokeWidth={1.8} />
+        <MarkdownFileIcon size={48} strokeWidth={1.8} />
       )}
     </span>
   )

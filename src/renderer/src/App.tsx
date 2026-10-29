@@ -1,7 +1,6 @@
 import { Fragment, ReactElement, useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import {
-  ChevronDown,
   Copy,
   Download,
   LayoutGrid,
@@ -11,14 +10,25 @@ import {
   ChevronRight,
   CalendarDays,
   FolderOpen,
-  ChevronUp,
   Star,
   StarOutline,
   ExcalidrawFileIcon,
-  FileText,
+  MarkdownFileIcon,
   ListTodo,
-  RefreshCw
+  FolderInput,
+  RefreshCw,
+  MessageSquare
 } from '@xingular/ui/ui/icons'
+import { AssistantPanel, type AssistantInsertion } from './components/AssistantPanel'
+import { LinkProjectFoldersDialog } from './components/LinkProjectFoldersDialog'
+import { useWorkspaceAssistant } from './hooks/useWorkspaceAssistant'
+import { useAssistantSurface } from './hooks/assistantSurface'
+import { AssistantSurfaceProvider } from './components/AssistantSurfaceProvider'
+import { assistantDrawingContent, assistantRevision, makeAssistantSource } from './lib/assistantSources'
+import { assistantExcalidrawElements } from './lib/assistantDrawing'
+import type { AssistantDraft, AssistantSource } from '../../shared/assistant'
+import { createSheetDocument } from '../../shared/workspaceObjects'
+import { parseSheetCell } from '../../shared/sheetEditing'
 import {
   CalendarTask,
   CondaEnvironment,
@@ -57,6 +67,12 @@ import {
   WorkspaceView,
   WorkspaceViewSource
 } from '../../shared/types'
+import type {
+  LinkedFolderApplyOutcome,
+  LinkedFolderApplyScanInput,
+  LinkedFolderScanReport,
+  LinkedFolderStatus
+} from '../../shared/linkedFolders'
 import {
   formatKeyboardShortcut,
   getKeyboardPlatform,
@@ -109,7 +125,6 @@ import {
   type CommandPaletteSearchResult
 } from './lib/commandPaletteSearch'
 import { createCommandPaletteSearchService } from './lib/commandPaletteSearchService'
-import { NotesTreeView } from './components/NotesTreeView'
 import { NotebookCardBrowser } from './components/NotebookCardBrowser'
 import { NotebookFolderIcon } from './components/ui/notebook-folder-icon'
 import { NoteShapeIcon } from './components/NoteShapeIcon'
@@ -126,7 +141,7 @@ import {
   normalizePageForPlatform
 } from './platform/pageAvailability'
 import { SidebarProvider } from '@xingular/ui/ui/sidebar'
-import { AppShell, AppTopBar } from '@xingular/ui/shell'
+import { AppShell, AppTitleBar } from '@xingular/ui/shell'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -145,20 +160,25 @@ import {
   WorkspacePanelStack,
   WorkspaceContextProvider,
   WorkspaceFooter,
+  WorkspacePageArea,
   WorkspaceTabManager,
   WorkspaceIconButton,
   WorkspaceHeaderActionGroup,
-  WorkspaceHeaderActions,
   WorkspaceHeaderSecondaryActionsRight,
   WorkspacePageContextMenu
 } from '@xingular/ui/ui/document-workspace'
 import { EmptyState } from '@xingular/ui/ui/empty-state'
 import {
-  CollapsibleWorkspacePanelSection,
   WorkspacePanelSection
 } from '@xingular/ui/ui/workspace-panel-section'
 import { TabToggleGroup, TabToggleGroupItem } from '@xingular/ui/ui/tab-toggle-group'
 import { EditorPage } from './pages/EditorPage'
+import { WorkspaceHomePage } from './pages/WorkspaceHomePage'
+import { WorkspaceDocumentNavigation } from '@xingular/ui/workspace/document-navigation'
+import { CollectionViewControls } from './components/CollectionViewControls'
+import { ProjectListViewPage } from './pages/ProjectListViewPage'
+import { SheetCalendarPage } from './pages/SheetCalendarPage'
+import { createDefaultCollectionViewConfig } from '../../shared/workspaceViews'
 import {
   ProjectsWorkspaceBreadcrumb,
   ProjectsWorkspacePage,
@@ -171,6 +191,7 @@ import { SearchPage } from './pages/SearchPage'
 import { ResourcesPage } from './pages/ResourcesPage'
 import { TasksPage } from './pages/TasksPage'
 import { SettingsPage, type SettingsTabId } from './pages/SettingsPage'
+import { SettingsSectionsPanel } from './components/settings/SettingsSectionsPanel'
 import { WorkspaceCanvas } from '@xingular/ui/workspace'
 import {
   SchedulingContextMenuItems,
@@ -305,7 +326,7 @@ import {
 const PAGE_LABELS: Record<AppPage, string> = {
   stickyNote: 'Sticky Note',
   knowledge: 'Knowledge',
-  notes: 'Notebooks',
+  notes: 'Workspace',
   projects: 'Projects',
   tasks: 'Tasks',
   resources: 'Resources',
@@ -638,6 +659,9 @@ function App(): ReactElement {
   const keyboardPlatform = getKeyboardPlatform(platform.api?.ui.platform)
   const vaultApi = platform.api
   const vault = useVaultStore((state) => state.vault)
+  const assistant = useWorkspaceAssistant(vaultApi?.assistant, vault?.rootPath ?? '')
+  const assistantSurface = useAssistantSurface()
+  const [assistantPanelTabs, setAssistantPanelTabs] = useState<Record<string, boolean>>({})
   const notes = useVaultStore((state) => state.notes)
   const currentNotePath = useVaultStore((state) => state.currentNotePath)
   const currentNoteContent = useVaultStore((state) => state.currentNoteContent)
@@ -691,6 +715,8 @@ function App(): ReactElement {
     )
   }, [codeFontFamily])
   const [activePage, setActivePage] = useState<AppPage>('notes')
+  const [workspaceCreateActionHost, setWorkspaceCreateActionHost] =
+    useState<HTMLDivElement | null>(null)
   const [settingsTabRequest, setSettingsTabRequest] = useState<SettingsTabId>('profile')
   const [activeDesignAuditTab, setActiveDesignAuditTab] =
     useState<DesignAuditTabId>(DEFAULT_DESIGN_AUDIT_TAB)
@@ -939,6 +965,8 @@ function App(): ReactElement {
     relations: ResourceRelation[]
     locators: ResourceLocator[]
   }>({ resources: [], relations: [], locators: [] })
+  const [linkedFolders, setLinkedFolders] = useState<LinkedFolderStatus[]>([])
+  const [isLinkFoldersDialogOpen, setIsLinkFoldersDialogOpen] = useState(false)
   const [currentNoteTagsState, setCurrentNoteTagsState] = useState<string[]>([])
   const [currentNoteEditorDraft, setCurrentNoteEditorDraft] = useState<string | null>(null)
   const [indentationMigrationPreview, setIndentationMigrationPreview] =
@@ -958,8 +986,6 @@ function App(): ReactElement {
   const [isFolderExporting, setIsFolderExporting] = useState(false)
   const [isProjectContextExporting, setIsProjectContextExporting] = useState(false)
 
-  const [collapseAllNotesTreeToken, setCollapseAllNotesTreeToken] = useState(0)
-  const [areAllNoteFoldersCollapsed, setAreAllNoteFoldersCollapsed] = useState(false)
   const knowledgeOrphanRingRadiusPx = useMemo(() => {
     const trimmed = knowledgeOrphanRingRadiusInput.trim()
     if (!trimmed) {
@@ -977,10 +1003,6 @@ function App(): ReactElement {
   const [selectedNoteTreeEntries, setSelectedNoteTreeEntries] = useState<NoteTreeSelection>([])
   const [browseFolderPath, setBrowseFolderPath] = useState<string | null>(null)
   const primarySelectedNoteTreeEntry = getPrimaryNoteTreeSelectionEntry(selectedNoteTreeEntries)
-  const [pendingNoteTreeEditId, setPendingNoteTreeEditId] = useState<string | null>(null)
-  const handlePendingNoteTreeEditHandled = useCallback((): void => {
-    setPendingNoteTreeEditId(null)
-  }, [])
   const visibleNoteTree = noteTree
   const handleNotebookBrowseFolder = useCallback(
     (requestedPath: string | null): void => {
@@ -990,13 +1012,6 @@ function App(): ReactElement {
     },
     [noteTree]
   )
-  const handleNoteTreeSelectionChange = useCallback((entries: NoteTreeSelection): void => {
-    setSelectedNoteTreeEntries(entries)
-    const primaryEntry = getPrimaryNoteTreeSelectionEntry(entries)
-    if (primaryEntry?.kind === 'folder') {
-      setBrowseFolderPath(primaryEntry.relPath)
-    }
-  }, [])
   const projects = settingsProjects
   const commandPaletteDrawings = useMemo(() => collectCommandPaletteDrawings(noteTree), [noteTree])
   const commandPaletteSearchServiceRef = useRef<ReturnType<
@@ -1025,6 +1040,8 @@ function App(): ReactElement {
     () => workspaceViews.find((view) => view.id === activeWorkspaceViewId) ?? null,
     [activeWorkspaceViewId, workspaceViews]
   )
+  const activeCollectionConfig = activeWorkspaceView && 'sourceIds' in activeWorkspaceView.config ? activeWorkspaceView.config : null
+  const [defaultCalendarObjectConfig, setDefaultCalendarObjectConfig] = useState(createDefaultCollectionViewConfig)
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null)
   const selectedProjectIdRef = useRef<string | null>(null)
   const [projectView, setProjectView] = useState<ProjectsWorkspaceView>('list')
@@ -1148,13 +1165,15 @@ function App(): ReactElement {
   useEffect(() => {
     stickyNoteBoardRef.current = stickyNoteBoard
   }, [stickyNoteBoard])
-  const hasRightPanel =
-    Boolean(openTaskId) ||
-    (activePage !== 'resources' &&
+  const assistantAvailable = Boolean(vaultApi?.assistant) && ['notes', 'projects', 'tasks', 'resources', 'calendar'].includes(activePage)
+  const assistantPanelOpen = assistantAvailable && assistantPanelTabs[activeWorkspaceTabId] === true
+  const hasRightPanel = assistantPanelOpen ||
+    (activePage !== 'notes' && Boolean(openTaskId)) ||
+    (activePage !== 'notes' &&
+      activePage !== 'resources' &&
       activePage !== 'tasks' &&
       activePage !== 'stickyNote' &&
       activePage !== 'schedulingGuide' &&
-      activePage !== 'settings' &&
       !(activePage === 'schedules' && schedulingView === 'list') &&
       !(activePage === 'projects' && (projectView === 'list' || projectView === 'resources')))
   const isRightPanelOpen = hasRightPanel && !isRightPanelCollapsed && !isFocusMode
@@ -1170,6 +1189,12 @@ function App(): ReactElement {
   ].join(':')
 
   const toggleRightPanel = useCallback((): void => {
+    if (activePage === 'notes') {
+      setAssistantPanelTabs((current) => ({ ...current, [activeWorkspaceTabId]: !assistantPanelOpen || isRightPanelCollapsed }))
+      setIsRightPanelCollapsed(false)
+      setIsFocusMode(false)
+      return
+    }
     if (isFocusMode) {
       setIsFocusMode(false)
       setIsRightPanelCollapsed(false)
@@ -1177,7 +1202,7 @@ function App(): ReactElement {
     }
 
     setIsRightPanelCollapsed((current) => !current)
-  }, [isFocusMode])
+  }, [isFocusMode, activePage, activeWorkspaceTabId, assistantPanelOpen, isRightPanelCollapsed])
 
   const loadCondaEnvironments = useCallback(async (): Promise<void> => {
     if (!vaultApi?.python) {
@@ -1858,6 +1883,13 @@ function App(): ReactElement {
   }, [])
 
   const noteIsOpen = Boolean(currentNotePath)
+  const workspaceObjectBrowser =
+    activePage === 'notes' &&
+    hasVault &&
+    Boolean(vaultApi?.objects) &&
+    !searchQuery.trim() &&
+    !noteIsOpen &&
+    !currentExcalidrawPath
   const activeNoteScrollTop = currentNotePath
     ? getWorkspaceTabNoteScrollTop(activeWorkspaceTabId, currentNotePath)
     : 0
@@ -2395,6 +2427,27 @@ function App(): ReactElement {
       cancelled = true
     }
   }, [vaultApi, vault?.rootPath, setSettings, pushToast])
+
+  useEffect(() => {
+    if (!vaultApi || !vault?.rootPath) {
+      setLinkedFolders([])
+      return
+    }
+
+    let cancelled = false
+    void vaultApi.linkedFolders
+      .list()
+      .then((statuses) => {
+        if (!cancelled) setLinkedFolders(statuses)
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) pushToast('error', String(error))
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [pushToast, resourceSnapshot, vault?.rootPath, vaultApi])
 
   useEffect(() => {
     if (!vaultApi || !vault?.rootPath) {
@@ -3342,6 +3395,7 @@ function App(): ReactElement {
       }
 
       rememberRecentTarget({ kind: 'view', viewId: view.id })
+      if (view.source === 'projects') setProjectView('list')
       void openWorkspacePage(view.source, view.id, options)
     },
     [hasVault, openWorkspacePage, rememberRecentTarget]
@@ -3367,10 +3421,10 @@ function App(): ReactElement {
               ...currentView,
               ...(update.name !== undefined ? { name: update.name } : {}),
               ...(update.icon ? { icon: update.icon } : {}),
-              ...(update.config && 'groupBy' in update.config ? { config: update.config } : {}),
+              ...(update.config && 'statuses' in update.config ? { config: update.config } : {}),
               updatedAt
             }
-          : {
+          : currentView.source === 'resources' ? {
               ...currentView,
               ...(update.name !== undefined ? { name: update.name } : {}),
               ...(update.icon ? { icon: update.icon } : {}),
@@ -3379,6 +3433,7 @@ function App(): ReactElement {
                 : {}),
               updatedAt
             }
+          : { ...currentView, ...(update.name !== undefined ? { name: update.name } : {}), ...(update.icon ? { icon: update.icon } : {}), ...(update.config && 'sourceIds' in update.config ? { config: update.config } : {}), updatedAt }
       const nextViews = currentViews.map((view) => (view.id === viewId ? updatedView : view))
       const writeVersion = ++workspaceViewsWriteVersionRef.current
       setSettings({ ...currentSettings, workspaceViews: nextViews })
@@ -3444,6 +3499,18 @@ function App(): ReactElement {
     },
     [hasVault, openWorkspaceView, pushToast, setSettings, vaultApi]
   )
+
+  const duplicateWorkspaceView = useCallback(async (viewId: string): Promise<void> => {
+    if (!vaultApi) return
+    const current = useVaultStore.getState().settings
+    const source = current.workspaceViews?.find((view) => view.id === viewId)
+    if (!source) return
+    const copy = { ...structuredClone(source), id: crypto.randomUUID(), name: `${source.name} copy`, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }
+    try {
+      setSettings(await vaultApi.settings.update({ workspaceViews: [...(current.workspaceViews ?? []), copy] }, { history: false }))
+      openWorkspaceView(copy.id)
+    } catch (error) { pushToast('error', String(error)) }
+  }, [openWorkspaceView, pushToast, setSettings, vaultApi])
 
   const requestDeleteWorkspaceView = useCallback((viewId: string): void => {
     const view = (useVaultStore.getState().settings.workspaceViews ?? []).find(
@@ -6254,80 +6321,6 @@ function App(): ReactElement {
     }
   }
 
-  const setProjectFolderPath = async (
-    projectId: string,
-    nextFolderPath?: string
-  ): Promise<boolean> => {
-    const normalizedFolderPath = nextFolderPath?.trim() || undefined
-    const existing = projects.find((project) => project.id === projectId)
-    if (!existing) {
-      return false
-    }
-
-    if ((existing.folderPath ?? undefined) === normalizedFolderPath) {
-      return true
-    }
-
-    const nextProjects = projects.map((project) =>
-      project.id === projectId
-        ? {
-            ...project,
-            folderPath: normalizedFolderPath,
-            updatedAt: new Date().toISOString()
-          }
-        : project
-    )
-
-    return persistProjects(nextProjects)
-  }
-
-  const chooseProjectFolder = async (project: Project): Promise<string | null> => {
-    if (!vaultApi) {
-      pushToast('error', 'Project folder links are only available inside the Electron app')
-      return null
-    }
-
-    try {
-      return await vaultApi.desktop.chooseDirectory(`Link folder for ${project.name}`)
-    } catch (error) {
-      pushToast('error', String(error))
-      return null
-    }
-  }
-
-  const linkProjectFolder = async (project: Project): Promise<void> => {
-    const selectedFolderPath = await chooseProjectFolder(project)
-    if (!selectedFolderPath) {
-      return
-    }
-
-    const saved = await setProjectFolderPath(project.id, selectedFolderPath)
-    if (!saved) {
-      return
-    }
-
-    pushToast('success', 'Project folder linked')
-  }
-
-  const openProjectFolder = async (project: Project): Promise<void> => {
-    const folderPath = project.folderPath?.trim()
-    if (!folderPath) {
-      await linkProjectFolder(project)
-      return
-    }
-
-    if (!vaultApi) {
-      pushToast('error', 'Project folder links are only available inside the Electron app')
-      return
-    }
-
-    try {
-      await vaultApi.desktop.openPath(folderPath)
-    } catch (error) {
-      pushToast('error', `Could not open linked folder: ${String(error)}`)
-    }
-  }
-
   const openCurrentNoteFolderInWarp = async (): Promise<void> => {
     if (!vaultApi) {
       pushToast('error', 'Warp is only available inside the Electron app')
@@ -6728,7 +6721,6 @@ function App(): ReactElement {
   void [
     updateProjectIcon,
     exportProjectContext,
-    openProjectFolder,
     renameProject,
     updateProjectSummary
   ]
@@ -7471,7 +7463,6 @@ function App(): ReactElement {
         const relPath = await createFolderWithFallback(targetDir ?? getTreeTargetDirectory())
         await refreshNotesAndTree()
         setSelectedNoteTreeEntries([{ kind: 'folder', relPath }])
-        setPendingNoteTreeEditId(`folder:${relPath}`)
         pushToast('success', 'Folder created')
       } catch (error) {
         pushToast('error', String(error))
@@ -7917,6 +7908,55 @@ function App(): ReactElement {
     [pushToast, refreshResourceSnapshot, setSettings, vaultApi]
   )
 
+  const chooseProjectFolderToLink = useCallback(async (): Promise<string | null> => {
+    if (!vaultApi) return null
+    try {
+      return await vaultApi.desktop.chooseDirectory('Choose the project folder to link')
+    } catch (error) {
+      pushToast('error', String(error))
+      return null
+    }
+  }, [pushToast, vaultApi])
+
+  const linkProjectFolder = useCallback(
+    async (projectId: string, folderPath: string): Promise<void> => {
+      if (!vaultApi) return
+      try {
+        await vaultApi.linkedFolders.link({ projectId, folderPath })
+        await refreshResourceSnapshot()
+        setSettings(await vaultApi.settings.get())
+        pushToast('success', 'Project folder linked')
+      } catch (error) {
+        pushToast('error', String(error))
+        throw error
+      }
+    },
+    [pushToast, refreshResourceSnapshot, setSettings, vaultApi]
+  )
+
+  const scanLinkedFolders = useCallback(
+    async (root: string): Promise<LinkedFolderScanReport> => {
+      if (!vaultApi) throw new Error('No vault is open')
+      return vaultApi.linkedFolders.scan(root)
+    },
+    [vaultApi]
+  )
+
+  const applyLinkedFolderScan = useCallback(
+    async (input: LinkedFolderApplyScanInput): Promise<LinkedFolderApplyOutcome[]> => {
+      if (!vaultApi) throw new Error('No vault is open')
+      const outcomes = await vaultApi.linkedFolders.applyScan(input)
+      await refreshResourceSnapshot()
+      setSettings(await vaultApi.settings.get())
+      const linked = outcomes.filter((outcome) => outcome.result !== 'failed').length
+      if (linked > 0) {
+        pushToast('success', `Linked ${linked} project ${linked === 1 ? 'folder' : 'folders'}`)
+      }
+      return outcomes
+    },
+    [pushToast, refreshResourceSnapshot, setSettings, vaultApi]
+  )
+
   const createResource = useCallback(
     async (input: ResourceInput): Promise<void> => {
       if (!vaultApi) return
@@ -8316,7 +8356,7 @@ function App(): ReactElement {
           icon: isDrawing ? (
             <ExcalidrawFileIcon size={16} aria-hidden="true" />
           ) : (
-            <FileText size={16} strokeWidth={1.8} aria-hidden="true" />
+            <MarkdownFileIcon size={16} strokeWidth={1.8} aria-hidden="true" />
           )
         }
       }
@@ -8331,7 +8371,7 @@ function App(): ReactElement {
 
       return {
         label: 'New note',
-        icon: <FileText size={16} strokeWidth={1.8} aria-hidden="true" />
+        icon: <MarkdownFileIcon size={16} strokeWidth={1.8} aria-hidden="true" />
       }
     }
 
@@ -8402,60 +8442,6 @@ function App(): ReactElement {
     keyboardShortcutOverrides,
     keyboardPlatform
   )
-  const presentedRecentPages = recentPageTargets.flatMap((target) => {
-    if (target.kind === 'note' || target.kind === 'drawing') {
-      if (!treeContainsPath(noteTree, target.path)) {
-        return []
-      }
-
-      return [
-        {
-          id: getRecentPageTargetId(target),
-          label: getNoteDisplayName(target.path),
-          icon:
-            target.kind === 'drawing' ? (
-              <ExcalidrawFileIcon size={16} aria-hidden="true" />
-            ) : (
-              <FileText size={16} strokeWidth={1.8} aria-hidden="true" />
-            )
-        }
-      ]
-    }
-
-    if (target.kind === 'project') {
-      const project = projects.find((candidate) => candidate.id === target.projectId)
-      return project
-        ? [
-            {
-              id: getRecentPageTargetId(target),
-              label: project.name,
-              icon: <NoteShapeIcon icon={project.icon} size={18} />
-            }
-          ]
-        : []
-    }
-
-    const view = workspaceViews.find((candidate) => candidate.id === target.viewId)
-    return view
-      ? [
-          {
-            id: getRecentPageTargetId(target),
-            label: view.name,
-            icon: <NoteShapeIcon icon={view.icon} size={18} />
-          }
-        ]
-      : []
-  })
-  const activeRecentTarget: RecentPageTarget | null = activeWorkspaceViewId
-    ? { kind: 'view', viewId: activeWorkspaceViewId }
-    : activePage === 'notes' && (currentNotePath || currentExcalidrawPath)
-      ? currentExcalidrawPath
-        ? { kind: 'drawing', path: currentExcalidrawPath }
-        : { kind: 'note', path: currentNotePath as string }
-      : activePage === 'projects' && projectView === 'home' && selectedProjectId
-        ? { kind: 'project', projectId: selectedProjectId }
-        : null
-  const activeRecentPageId = activeRecentTarget ? getRecentPageTargetId(activeRecentTarget) : null
   const handleSidebarPageChange = useCallback(
     (page: AppPage, options: WorkspaceOpenOptions = {}): void => {
       if (page === 'notes') {
@@ -8489,47 +8475,6 @@ function App(): ReactElement {
       void openWorkspacePage(page, null, options)
     },
     [navigateToPage, openAllProjects, openNotebookFolder, openSettingsTab, openWorkspacePage]
-  )
-  const handleOpenRecentPage = useCallback(
-    (targetId: string, options: WorkspaceOpenOptions = {}): void => {
-      const target = recentPageTargets.find(
-        (candidate) => getRecentPageTargetId(candidate) === targetId
-      )
-      if (!target) {
-        return
-      }
-
-      if (target.kind === 'note' || target.kind === 'drawing') {
-        if (!treeContainsPath(noteTree, target.path)) {
-          return
-        }
-        if (options.openInNewTab) {
-          void openNotebookPath(target.path, options)
-        } else {
-          void navigateToPage('notes').then(() => openNotebookPath(target.path))
-        }
-        return
-      }
-
-      if (target.kind === 'project') {
-        if (!projects.some((project) => project.id === target.projectId)) {
-          return
-        }
-        void openProjectTarget(target.projectId, options)
-        return
-      }
-
-      openWorkspaceView(target.viewId, options)
-    },
-    [
-      navigateToPage,
-      noteTree,
-      openNotebookPath,
-      openProjectTarget,
-      openWorkspaceView,
-      projects,
-      recentPageTargets
-    ]
   )
   const openTaskOrigin = useCallback(
     (options: WorkspaceOpenOptions = {}): void => {
@@ -9087,6 +9032,141 @@ function App(): ReactElement {
       ? formatCalendarTabPeriodTitle(selectedCalendarDate, calendarViewMode)
       : null
 
+  const [assistantObjectPaths, setAssistantObjectPaths] = useState<Array<{ id: string; title: string }>>([])
+  useEffect(() => {
+    if (!assistantPanelOpen || !vaultApi?.objects || !vault?.workspaceFormat) return
+    let disposed = false
+    void vaultApi.objects.list().then((items) => {
+      if (!disposed) setAssistantObjectPaths(items.filter((item) => ['doc', 'sheet', 'drawing'].includes(item.kind)).map((item) => ({ id: item.path, title: item.name })))
+    }).catch((error) => { if (!disposed) assistant.setError(String(error)) })
+    return () => { disposed = true }
+    // Refresh the picker when the panel opens or its vault changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assistantPanelOpen, vault?.rootPath, vaultApi])
+  const assistantObjects = vault?.workspaceFormat ? assistantObjectPaths : [
+    ...notes.map((note) => ({ id: note.relPath, title: note.name })),
+    ...commandPaletteDrawings.map((drawing) => ({ id: drawing.relPath, title: drawing.name }))
+  ]
+  const assistantObjectPath = activePage === 'notes' ? currentExcalidrawPath ?? currentNotePath : null
+  const assistantOrigin = activeTask ? `task:${activeTask.id}` : assistantObjectPath ? `object:${assistantObjectPath}` : activeWorkspaceView ? `view:${activeWorkspaceView.id}` : assistantSurface?.origin ?? `${activePage}:${selectedProjectId ?? activeWorkspaceTabId}`
+  const assistantTitle = activeTask?.title ?? (assistantObjectPath ? assistantObjectPath.split('/').pop()?.replace(/\.(md|xnote|excalidraw)$/i, '') : activeWorkspaceView?.name ?? assistantSurface?.title) ?? 'Assistant'
+  const readAssistantObject = async (path: string): Promise<AssistantSource> => {
+    if (!vaultApi) throw new Error('Open a vault first.')
+    const requestedRoot = vault?.rootPath
+    if (!requestedRoot || useVaultStore.getState().vault?.rootPath !== requestedRoot) throw new Error('The vault changed. Reattach context before sending.')
+    const title = assistantObjects.find((item) => item.id === path)?.title ?? path.split('/').pop() ?? path
+    if (path.endsWith('.sheet.json')) {
+      if (!vaultApi.objects) throw new Error('Sheets are unavailable.')
+      const { document } = await vaultApi.objects.readSheet(path)
+      // A picker attachment names its scope explicitly: all tabs and columns.
+      const rows = document.tabs.flatMap((tab) => tab.rows.map((row) => ({ tab: tab.name, ...Object.fromEntries(tab.columns.map((column) => [column.name, row.cells[column.id]?.formula ?? row.cells[column.id]?.value ?? null])) })))
+      return makeAssistantSource({ vaultRoot: requestedRoot, id: path, path, title, kind: 'sheet', scope: 'Entire Sheet · all tabs and columns', content: JSON.stringify(rows) })
+    }
+    if (isExcalidrawPath(path)) {
+      const result = await vaultApi.files.readExcalidrawFileDocument(path)
+      const content = assistantDrawingContent(result.document.scene.elements)
+      return makeAssistantSource({ vaultRoot: requestedRoot, id: path, path, title, kind: 'drawing', scope: 'Entire Drawing · elements only', content })
+    }
+    const document = await vaultApi.files.readNoteDocument(path)
+    return makeAssistantSource({ vaultRoot: requestedRoot, id: path, path, title, kind: 'doc', scope: 'Entire Doc', content: document.markdown })
+  }
+  const captureAssistantContext = async (): Promise<AssistantSource[]> => {
+    if (activeTask) {
+      const content = JSON.stringify([{ title: activeTask.title, description: activeTask.description, status: activeTask.status, priority: activeTask.priority, date: activeTask.date }])
+      return [await makeAssistantSource({ id: `task:${activeTask.id}`, path: '', title: activeTask.title, kind: 'view', scope: 'Selected task', content })]
+    }
+    if (activePage === 'notes' && currentExcalidrawPath) {
+      const snapshot = currentExcalidrawEditorRef.current?.captureAssistantSelection()
+      if (!snapshot) throw new Error('Wait for the drawing to finish loading.')
+      const content = assistantDrawingContent(snapshot.elements)
+      return [await makeAssistantSource({ id: snapshot.path, path: snapshot.path, title: assistantTitle, kind: 'drawing', scope: snapshot.selected ? `${snapshot.elements.length} selected elements` : 'Entire Drawing · elements only', content }, content)]
+    }
+    if (activePage === 'notes' && currentNotePath) {
+      const target = currentNoteEditorRef.current?.captureTextTarget()
+      if (!target || target.notePath !== currentNotePath) throw new Error('Wait for the Doc to finish loading.')
+      return [await makeAssistantSource({ id: currentNotePath, path: currentNotePath, title: assistantTitle, kind: 'doc', scope: target.from !== target.to ? `Selected text · ${target.from}–${target.to}` : 'Entire Doc', content: target.from !== target.to ? target.document.slice(target.from, target.to) : target.document }, target.document)]
+    }
+    if (assistantSurface) return assistantSurface.capture()
+    if (activePage === 'projects' && selectedProjectForHeader) return [await makeAssistantSource({ id: selectedProjectForHeader.id, path: '', title: selectedProjectForHeader.name, kind: 'doc', scope: 'Project overview only', content: JSON.stringify({ name: selectedProjectForHeader.name, description: selectedProjectForHeader.description, state: selectedProjectForHeader.state }) })]
+    return []
+  }
+  const prepareAssistantInsertion = async (draft: AssistantDraft, sources: AssistantSource[]): Promise<AssistantInsertion> => {
+    if (draft.kind === 'view') {
+      if (!vaultApi || !vault) throw new Error('Open a vault first.')
+      const expectedRoot = vault.rootPath
+      return { label: `Create a saved ${draft.source} view`, before: '', actions: [{ id: 'create-view', label: 'Create view' }], commit: async () => {
+        if (useVaultStore.getState().vault?.rootPath !== expectedRoot) throw new Error('The vault changed. Review the destination again.')
+        const current = await vaultApi.settings.get()
+        const views = current.workspaceViews ?? []
+        const view = createWorkspaceView(crypto.randomUUID(), draft.source, views)
+        view.name = draft.title
+        view.config.searchQuery = draft.searchQuery
+        if (view.source === 'tasks') { view.config.statuses = draft.statuses; view.config.priorities = draft.priorities; view.config.groupBy = draft.groupBy }
+        await vaultApi.settings.update({ workspaceViews: [...views, view] })
+        setSettings(await vaultApi.settings.get())
+        openWorkspaceView(view.id)
+      } }
+    }
+    if (activePage === 'notes' && currentExcalidrawPath && draft.kind === 'drawing') {
+      const snapshot = currentExcalidrawEditorRef.current?.captureAssistantSelection()
+      if (!snapshot) throw new Error('Open a drawing first.')
+      const related = sources.find((source) => source.path === snapshot.path)
+      if (related && related.revision !== await assistantRevision(assistantDrawingContent(snapshot.elements))) throw new Error('The drawing or selection changed. Refresh the context and request a new draft.')
+      return { label: `Destination: ${assistantTitle}`, before: '', actions: [{ id: 'insert', label: `Insert ${draft.elements.length} elements` }], commit: async () => {
+        const editor = currentExcalidrawEditorRef.current
+        if (!editor) throw new Error('Reopen the drawing before inserting.')
+        editor.insertAssistantElements(snapshot.path, snapshot.revision, draft)
+      } }
+    }
+    if (activePage === 'notes' && currentNotePath && draft.kind === 'text') {
+      const target = currentNoteEditorRef.current?.captureTextTarget()
+      if (!target || target.notePath !== currentNotePath) throw new Error('Open a Doc first.')
+      const related = sources.find((source) => source.path === target.notePath)
+      if (related && related.revision !== await assistantRevision(target.document)) throw new Error('This Doc changed since the request. Refresh the context and request a new draft, or create a new Doc.')
+      return { label: `Destination: ${assistantTitle}`, before: target.document.slice(target.from, target.to), actions: [...(target.from !== target.to ? [{ id: 'replace', label: 'Replace selection' }] : []), { id: 'insert', label: target.from !== target.to ? 'Insert after selection' : 'Insert at cursor' }], commit: async (action) => {
+        const editor = currentNoteEditorRef.current
+        if (!editor) throw new Error('Reopen the destination Doc first.')
+        editor.insertTextDraft(target, draft.content, action === 'replace')
+      } }
+    }
+    if (assistantSurface?.prepare) return assistantSurface.prepare(draft, sources)
+    throw new Error(draft.kind === 'grid' ? 'Open a Sheet to insert these rows.' : draft.kind === 'drawing' ? 'Open a Drawing to insert these elements.' : 'Open a Doc to insert this draft.')
+  }
+  const createAssistantDoc = async (title: string, content: string): Promise<void> => {
+    if (!vaultApi || !vault) throw new Error('Open a vault first.')
+    const expectedRoot = vault.rootPath
+    const name = title.trim().replace(/[\\/:*?"<>|]/g, '-').replace(/^\.+/, '').slice(0, 120) || 'Assistant draft'
+    const parent = currentNotePath?.split('/').slice(0, -1).join('/') ?? ''
+    const path = await vaultApi.files.createNoteAtPath(`${parent ? `${parent}/` : ''}${name}.md`)
+    if (useVaultStore.getState().vault?.rootPath !== expectedRoot) throw new Error('The vault changed. The new empty Doc remains in the original vault.')
+    await vaultApi.files.writeNoteDocument(path, { version: 1, tags: [], markdown: content })
+    await openNotebookPath(path)
+  }
+  const createAssistantObject = async (draft: AssistantDraft, title: string): Promise<void> => {
+    if (draft.kind === 'text') return createAssistantDoc(title, draft.content)
+    if (!vaultApi || !vault) throw new Error('Open a vault first.')
+    const expectedRoot = vault.rootPath
+    const name = title.trim().replace(/[\\/:*?"<>|]/g, '-').replace(/^\.+/, '').slice(0, 120) || 'Assistant draft'
+    const parent = currentNotePath?.split('/').slice(0, -1).join('/') ?? ''
+    if (draft.kind === 'grid') {
+      if (!vaultApi.objects || !vault.workspaceFormat) throw new Error('Migrate to Workspace objects before creating a Sheet.')
+      const path = `${parent ? `${parent}/` : ''}${name}.sheet.json`
+      const columns = draft.columns.map((name, index) => ({ id: `column:${index}`, key: `column:${index}`, name, type: draft.rows.some((row) => typeof row[index] === 'number') ? 'number' as const : draft.rows.some((row) => typeof row[index] === 'boolean') ? 'checkbox' as const : 'text' as const }))
+      const document = createSheetDocument(crypto.randomUUID(), name, [{ id: 'tab:table', name: 'Sheet 1', role: 'table', columns, rows: draft.rows.map((values) => ({ id: crypto.randomUUID(), cells: Object.fromEntries(columns.map((column, index) => [column.id, parseSheetCell(String(values[index] ?? ''), column)])) })) }])
+      await vaultApi.objects.writeSheet(path, document, null)
+      if (useVaultStore.getState().vault?.rootPath !== expectedRoot) throw new Error('The vault changed. The new Sheet is in the original vault.')
+      sessionStorage.setItem(`beacon:workspace-browser:${expectedRoot}:${activeWorkspaceTabId}:sheet`, path)
+      await openNotebookFolder('')
+      return
+    }
+    if (draft.kind === 'drawing') {
+      const path = await vaultApi.files.createExcalidrawFileAtPath(`${parent ? `${parent}/` : ''}${name}.excalidraw`)
+      if (useVaultStore.getState().vault?.rootPath !== expectedRoot) throw new Error('The vault changed. The new empty Drawing is in the original vault.')
+      await vaultApi.files.writeExcalidrawFileDocument(path, { version: 1, scene: { type: 'excalidraw', version: 2, source: 'Workspace Assistant', elements: assistantExcalidrawElements(draft), files: {}, appState: { viewBackgroundColor: 'transparent' } }, metadata: { title: name } })
+      await openNotebookPath(path)
+    }
+  }
+
   return (
     <div className="flex h-screen">
       {hasVault ? (
@@ -9097,7 +9177,7 @@ function App(): ReactElement {
           onOpenChange={setIsSidebarOpen}
         >
           <WorkspaceContextProvider
-            hasPanel={hasRightPanel}
+            hasPanel={hasRightPanel || (activePage === 'notes' && assistantAvailable)}
             panelOpen={isRightPanelOpen}
             onTogglePanel={toggleRightPanel}
           >
@@ -9126,41 +9206,17 @@ function App(): ReactElement {
                     void handleCreateWorkspaceView(source)
                   }}
                   onDeleteWorkspaceView={requestDeleteWorkspaceView}
+                  onDuplicateWorkspaceView={(viewId) => { void duplicateWorkspaceView(viewId) }}
                   resourceViewsEnabled={featureFlags.resources !== false}
-                  recentPages={presentedRecentPages}
-                  activeRecentPageId={activeRecentPageId}
-                  onOpenRecentPage={handleOpenRecentPage}
                   className={paletteSurfaceClass}
                   collapsible={isFocusMode ? 'offcanvas' : 'min'}
                   macosTrafficLightInset={platform.api?.ui.platform === 'darwin'}
                 />
               }
-              topBar={
-                <AppTopBar
-                  title={headerPageLabel}
-                  macosTrafficLightInset={isFocusMode && platform.api?.ui.platform === 'darwin'}
-                  navigation={
-                    isFocusMode
-                      ? null
-                      : {
-                          openLabel: 'Open main navigation',
-                          closeLabel: 'Collapse main navigation'
-                        }
-                  }
-                  rightPanel={
-                    hasRightPanel && !isFocusMode
-                      ? {
-                          open: isRightPanelOpen,
-                          onToggle: toggleRightPanel,
-                          openLabel: 'Open right panel',
-                          closeLabel: 'Close right panel'
-                        }
-                      : undefined
-                  }
-                />
-              }
-              tabs={
-                <div className="shrink-0 pl-2 pr-4">
+              titleBar={
+                <AppTitleBar
+                  windowControlsInset={isFocusMode && platform.api?.ui.platform === 'darwin'}
+                >
                   <WorkspaceTabManager
                     tabs={presentedWorkspaceTabs}
                     activeTabId={activeWorkspaceTabId}
@@ -9177,20 +9233,24 @@ function App(): ReactElement {
                     )}
                     addDisabled={!hasVault}
                   />
-                </div>
+                </AppTitleBar>
               }
             >
               <div className="flex h-full min-w-0 flex-col">
                 {activePage === 'stickyNote' ? (
                   <WorkspaceCanvas data-testid="sticky-note-workspace">
+                    {activeWorkspaceView?.source === 'stickyNote' && activeCollectionConfig ? <CollectionViewControls name={activeWorkspaceView.name} source="stickyNote" config={activeCollectionConfig} onChange={(config) => { void updateWorkspaceView(activeWorkspaceView.id, { config }) }} onRename={(name) => { void updateWorkspaceView(activeWorkspaceView.id, { name }) }} /> : null}
                     <StickyNotePage
-                      board={stickyNoteBoard}
-                      onBoardChange={persistStickyNoteBoard}
+                      board={activeWorkspaceView?.source === 'stickyNote' && activeCollectionConfig ? { ...stickyNoteBoard, notes: stickyNoteBoard.notes.filter((note) => note.text.toLowerCase().includes(activeCollectionConfig.searchQuery.toLowerCase())) } : stickyNoteBoard}
+                      onBoardChange={(board) => {
+                        const query = activeWorkspaceView?.source === 'stickyNote' ? activeCollectionConfig?.searchQuery.toLowerCase() : ''
+                        persistStickyNoteBoard(query ? { ...board, notes: [...stickyNoteBoard.notes.filter((note) => !note.text.toLowerCase().includes(query)), ...board.notes] } : board)
+                      }}
                       onRegisterTextFlush={registerStickyNoteTextFlush}
                     />
                   </WorkspaceCanvas>
                 ) : (
-                  <div className="mx-2 mb-2 mr-4 mt-2 flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-hidden">
+                  <WorkspacePageArea>
                     <DocumentWorkspace hasPanel={hasRightPanel}>
                       <SchedulingWorkspaceProvider
                         enabled={activePage === 'schedules'}
@@ -9490,7 +9550,7 @@ function App(): ReactElement {
                                                           aria-hidden="true"
                                                         />
                                                       ) : (
-                                                        <FileText
+                                                        <MarkdownFileIcon
                                                           size={14}
                                                           strokeWidth={1.8}
                                                           aria-hidden="true"
@@ -9557,7 +9617,103 @@ function App(): ReactElement {
                             </div>
                           }
                           primaryRightActions={
-                            activeTask ? (
+                            <>
+                            {activePage === 'notes' && hasVault ? <>
+                              {noteIsOpen && !searchQuery.trim() && !currentExcalidrawPath ? (
+                                <WorkspaceDocumentNavigation
+                                  outline={<NoteOutlinePanel items={currentNoteOutline} onJumpToIndex={(index) => currentNoteEditorRef.current?.jumpToOutlineIndex(index)} />}
+                                  backlinks={<NoteBacklinksPanel backlinks={currentNoteBacklinks} onOpenBacklink={(path, options) => { void openNotebookPath(path, options) }} />}
+                                />
+                              ) : null}
+                              {workspaceObjectBrowser ? (
+                                <div
+                                  ref={setWorkspaceCreateActionHost}
+                                  className="flex items-center gap-1.5"
+                                  data-testid="workspace-create-action-slot"
+                                />
+                              ) : useNativeMenus ? (
+                                            <WorkspaceIconButton
+                                              ref={noteActionsButtonRef}
+                                              onClick={() => {
+                                                void openNativeNoteActionsMenu()
+                                              }}
+                                              aria-label="Notebook actions"
+                                              title="Notebook actions"
+                                              icon={<Plus size={18} aria-hidden="true" />}
+                                            />
+                                          ) : (
+                                            <DropdownMenu>
+                                              <DropdownMenuTrigger asChild>
+                                                <WorkspaceIconButton
+                                                  aria-label="Notebook actions"
+                                                  title="Notebook actions"
+                                                  icon={<Plus size={18} aria-hidden="true" />}
+                                                />
+                                              </DropdownMenuTrigger>
+                                              <DropdownMenuContent align="start">
+                                                <ActionMenuItems
+                                                  variant="dropdown"
+                                                  groups={[
+                                                    {
+                                                      id: 'creation',
+                                                      items: [
+                                                        {
+                                                          id: 'new-note',
+                                                          label: 'New note',
+                                                          icon: <MarkdownFileIcon aria-hidden="true" />,
+                                                          onSelect: () => {
+                                                            void createNoteFromTree()
+                                                          }
+                                                        },
+                                                        {
+                                                          id: 'new-drawing',
+                                                          label: 'New drawing',
+                                                          icon: (
+                                                            <ExcalidrawFileIcon aria-hidden="true" />
+                                                          ),
+                                                          onSelect: () => {
+                                                            void createExcalidrawFromTree()
+                                                          }
+                                                        },
+                                                        {
+                                                          id: 'new-folder',
+                                                          label: 'New folder',
+                                                          icon: (
+                                                            <NotebookFolderIcon
+                                                              variant="closed"
+                                                              size={16}
+                                                            />
+                                                          ),
+                                                          onSelect: () => {
+                                                            void createFolderFromTree()
+                                                          }
+                                                        }
+                                                      ]
+                                                    },
+                                                    {
+                                                      id: 'import',
+                                                      items: [
+                                                        {
+                                                          id: 'import-markdown',
+                                                          label: 'Import markdown',
+                                                          icon: <Download aria-hidden="true" />,
+                                                          onSelect: () => {
+                                                            void importNotes()
+                                                          }
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]}
+                                                />
+                                              </DropdownMenuContent>
+                                            </DropdownMenu>
+                                          )}
+                            </> : null}
+                            {assistantAvailable && !workspaceObjectBrowser ? <WorkspaceIconButton aria-label="Ask Assistant" title="Ask about the current selection or object" label="Assistant" active={assistantPanelOpen} icon={<MessageSquare aria-hidden="true" />} onClick={() => {
+                              setAssistantPanelTabs((current) => ({ ...current, [activeWorkspaceTabId]: !assistantPanelOpen }))
+                              setIsRightPanelCollapsed(false)
+                            }} /> : null}
+                            {activeTask ? (
                               <WorkspaceIconButton
                                 icon={<Copy size={18} aria-hidden="true" />}
                                 label="Duplicate task"
@@ -9641,7 +9797,8 @@ function App(): ReactElement {
                               ) : (
                                 <SchedulingTopbarActions activeView={schedulingView} />
                               )
-                            ) : null
+                            ) : null}
+                            </>
                           }
                           secondaryActions={
                             activeTask ? null : activePage === 'projects' ? (
@@ -9682,6 +9839,15 @@ function App(): ReactElement {
                                       disabled={!vaultApi || isRefreshingResourceHealth}
                                       onClick={() => void refreshAllProjectResourceHealth()}
                                     />
+                                    <WorkspaceIconButton
+                                      icon={<FolderInput size={18} aria-hidden="true" />}
+                                      aria-label="Link project folders"
+                                      title="Link project folders"
+                                      data-testid="link-project-folders-button"
+                                      bordered
+                                      disabled={!vaultApi}
+                                      onClick={() => setIsLinkFoldersDialogOpen(true)}
+                                    />
                                   </WorkspaceHeaderSecondaryActionsRight>
                                 ) : null}
                               </>
@@ -9703,6 +9869,15 @@ function App(): ReactElement {
                                   bordered
                                   disabled={!vaultApi || isRefreshingResourceHealth}
                                   onClick={() => void refreshAllResourceHealth()}
+                                />
+                                <WorkspaceIconButton
+                                  icon={<FolderInput size={18} aria-hidden="true" />}
+                                  aria-label="Link project folders"
+                                  title="Link project folders"
+                                  data-testid="link-project-folders-button"
+                                  bordered
+                                  disabled={!vaultApi}
+                                  onClick={() => setIsLinkFoldersDialogOpen(true)}
                                 />
                               </WorkspaceHeaderSecondaryActionsRight>
                             ) : activePage === 'schedules' ? (
@@ -9758,7 +9933,7 @@ function App(): ReactElement {
                         <DocumentWorkspaceMain className={paletteSurfaceClass}>
                           <WorkspaceResizableLayout
                             hasPanel={hasRightPanel}
-                            panelWidth={rightPanelWidth}
+                            panelWidth={assistantPanelOpen ? Math.max(400, rightPanelWidth) : rightPanelWidth}
                             panelKey={workspacePanelKey}
                             panelCollapsed={isRightPanelCollapsed}
                             panelHidden={isFocusMode}
@@ -9783,7 +9958,7 @@ function App(): ReactElement {
                                   ? '!overflow-hidden'
                                   : activePage === 'calendar'
                                     ? 'overflow-y-auto overflow-x-hidden'
-                                    : activePage === 'schedules'
+                                    : activePage === 'schedules' || activePage === 'settings'
                                       ? '!overflow-hidden'
                                       : activePage === 'notes' &&
                                           !searchQuery.trim() &&
@@ -9797,6 +9972,16 @@ function App(): ReactElement {
                                 key={`${activeWorkspaceTabId}:${activePage}:${activeTask?.id ?? 'workspace'}`}
                                 className={`motion-workspace-content w-full ${activeTask || activePage !== 'calendar' ? 'h-full' : ''}`.trim()}
                               >
+                                {activeWorkspaceView && activeCollectionConfig && !activeTask && !(activePage === 'projects' && projectView !== 'list') ? (
+                                  <CollectionViewControls
+                                    name={activeWorkspaceView.name}
+                                    source={activeWorkspaceView.source}
+                                    config={activeCollectionConfig}
+                                    api={vaultApi?.objects}
+                                    onChange={(config) => { void updateWorkspaceView(activeWorkspaceView.id, { config }) }}
+                                    onRename={(name) => { void updateWorkspaceView(activeWorkspaceView.id, { name }) }}
+                                  />
+                                ) : null}
                                 {activeTask ? (
                                   <TaskPage
                                     task={activeTask}
@@ -9836,6 +10021,11 @@ function App(): ReactElement {
                                     />
                                   ) : noteIsOpen && currentNotePath ? (
                                     <EditorPage
+                                      onAskSelection={() => {
+                                        setAssistantPanelTabs((current) => ({ ...current, [activeWorkspaceTabId]: true }))
+                                        setIsRightPanelCollapsed(false)
+                                        void captureAssistantContext().then((sources) => assistant.setSources(assistantOrigin, sources)).catch((error) => assistant.setError(String(error)))
+                                      }}
                                       editorRef={currentNoteEditorRef}
                                       initialContent={currentNoteEditorDraft}
                                       initialScrollTop={activeNoteScrollTop}
@@ -9861,6 +10051,42 @@ function App(): ReactElement {
                                       }
                                       vimModeEnabled={editorVimModeEnabled}
                                       vimKeyMappings={editorVimKeyMappings}
+                                    />
+                                  ) : vaultApi?.objects && vault ? (
+                                    <WorkspaceHomePage
+                                      onAskObjects={(paths) => {
+                                        const requestedRoot = vault?.rootPath
+                                        void Promise.all(paths.map(readAssistantObject)).then((sources) => {
+                                          if (useVaultStore.getState().vault?.rootPath !== requestedRoot) return
+                                          assistant.setSources(assistantOrigin, sources)
+                                          setAssistantPanelTabs((current) => ({ ...current, [activeWorkspaceTabId]: true }))
+                                          setIsRightPanelCollapsed(false)
+                                        }).catch((error) => pushToast('error', String(error)))
+                                      }}
+                                      api={vaultApi}
+                                      vault={vault}
+                                      createActionHost={workspaceCreateActionHost}
+                                      key={`${vault.rootPath}:${activeWorkspaceTabId}`}
+                                      tabId={activeWorkspaceTabId}
+                                      folderPath={browseFolderPath}
+                                      onBrowseFolder={setBrowseFolderPath}
+                                      onOpenFolder={(path, options) => { void openNotebookFolder(path, options) }}
+                                      onOpenSheetInNewTab={(path) => {
+                                        const tabId = createWorkspaceTabInBackground('notes')
+                                        sessionStorage.setItem(`beacon:workspace-browser:${vault.rootPath}:${tabId}:sheet`, path)
+                                        const session = workspaceTabSessionsRef.current[tabId]
+                                        if (session) session.browseFolderPath = browseFolderPath
+                                      }}
+                                      onOpenDoc={(path, options) => { void openNotebookPath(path, options) }}
+                                      onOpenDrawing={(path, options) => { void openNotebookPath(path, options) }}
+                                      onOpenProject={(id) => { void openProjectTarget(id) }}
+                                      onOpenStickyNotes={() => { void navigateToPage('stickyNote') }}
+                                      onSwitchVault={async (path) => {
+                                        await prepareToDiscardWorkspace()
+                                        const result = await vaultApi.vault.switchSaved(path)
+                                        await applyVaultActivationResult(result, 'Opened migrated Workspace')
+                                      }}
+                                      onSaved={refreshAutomationWorkspace}
                                     />
                                   ) : (
                                     <NotebookCardBrowser
@@ -9914,10 +10140,10 @@ function App(): ReactElement {
                                   )
                                 ) : activePage === 'knowledge' ? (
                                   <KnowledgePage
-                                    notes={notes}
-                                    projects={projects}
-                                    tasks={calendarTasks}
-                                    resources={resourceSnapshot.resources}
+                                    notes={activeWorkspaceView?.source === 'knowledge' && activeCollectionConfig ? notes.filter((note) => `${note.name} ${note.bodyPreview ?? ''}`.toLowerCase().includes(activeCollectionConfig.searchQuery.toLowerCase()) && (!activeCollectionConfig.tags.length || activeCollectionConfig.tags.every((tag) => note.tags.includes(tag)))) : notes}
+                                    projects={activeWorkspaceView?.source === 'knowledge' && activeCollectionConfig ? projects.filter((project) => project.name.toLowerCase().includes(activeCollectionConfig.searchQuery.toLowerCase()) && (!activeCollectionConfig.states.length || activeCollectionConfig.states.includes(project.state))) : projects}
+                                    tasks={activeWorkspaceView?.source === 'knowledge' && activeCollectionConfig ? calendarTasks.filter((task) => task.title.toLowerCase().includes(activeCollectionConfig.searchQuery.toLowerCase()) && (!activeCollectionConfig.states.length || activeCollectionConfig.states.includes(task.status ?? 'pending'))) : calendarTasks}
+                                    resources={activeWorkspaceView?.source === 'knowledge' && activeCollectionConfig ? resourceSnapshot.resources.filter((resource) => resource.title.toLowerCase().includes(activeCollectionConfig.searchQuery.toLowerCase())) : resourceSnapshot.resources}
                                     orphanRingRadiusPx={knowledgeOrphanRingRadiusPx}
                                     showOrphans={knowledgeShowOrphans}
                                     onOpenNote={(relPath, options) => {
@@ -9941,7 +10167,7 @@ function App(): ReactElement {
                                       }
                                     }}
                                   />
-                                ) : activeWorkspaceView ? (
+                                ) : activeWorkspaceView && (activeWorkspaceView.source === 'tasks' || activeWorkspaceView.source === 'resources') ? (
                                   <WorkspaceViewPage
                                     key={activeWorkspaceView.id}
                                     view={activeWorkspaceView}
@@ -10022,6 +10248,8 @@ function App(): ReactElement {
                                       duplicateTaskInDialog(taskId, { source: 'tasks' })
                                     }
                                   />
+                                ) : activePage === 'projects' && activeWorkspaceView?.source === 'projects' && activeCollectionConfig && projectView === 'list' ? (
+                                  <ProjectListViewPage projects={projects} config={activeCollectionConfig} onChange={(config) => { void updateWorkspaceView(activeWorkspaceView.id, { config }) }} onOpen={(id) => { void openProjectTarget(id) }} />
                                 ) : activePage === 'projects' ? (
                                   <ProjectsWorkspacePage
                                     projects={projects}
@@ -10066,6 +10294,9 @@ function App(): ReactElement {
                                     onLocateResource={locateResource}
                                     onRevealResource={revealResource}
                                     onRefreshResource={refreshResource}
+                                    linkedFolders={linkedFolders}
+                                    onChooseFolder={chooseProjectFolderToLink}
+                                    onLinkFolder={linkProjectFolder}
                                     onPreviewResource={previewResource}
                                     googleDriveEnabled={featureFlags.googleDriveResources}
                                     googleDriveConnected={googleDriveConnected}
@@ -10112,7 +10343,7 @@ function App(): ReactElement {
                                   />
                                 ) : activePage === 'subscriptions' ? (
                                   vaultApi ? (
-                                    <SubscriptionsPage vaultApi={vaultApi} pushToast={pushToast} />
+                                    <SubscriptionsPage vaultApi={vaultApi} pushToast={pushToast} savedViewConfig={activeWorkspaceView?.source === 'subscriptions' ? activeCollectionConfig ?? undefined : undefined} />
                                   ) : null
                                 ) : activePage === 'schedules' ? (
                                   <SchedulingPage
@@ -10121,6 +10352,15 @@ function App(): ReactElement {
                                   />
                                 ) : activePage === 'schedulingGuide' ? (
                                   <SchedulingApiGuidePage />
+                                ) : activePage === 'calendar' && vaultApi?.objects && vault?.workspaceFormat ? (
+                                  <SheetCalendarPage
+                                    api={vaultApi} root={vault.rootPath}
+                                    config={activeWorkspaceView?.source === 'calendar' && activeCollectionConfig ? activeCollectionConfig : defaultCalendarObjectConfig}
+                                    onConfigChange={(config) => { if (activeWorkspaceView?.source === 'calendar') void updateWorkspaceView(activeWorkspaceView.id, { config }); else setDefaultCalendarObjectConfig(config) }}
+                                    selectedDate={selectedCalendarDate} onSelectDate={setSelectedCalendarDate}
+                                    mode={activeWorkspaceView?.source === 'calendar' && activeCollectionConfig ? activeCollectionConfig.calendarMode : calendarViewMode}
+                                    projects={projects} onOpenTask={(id) => { void openTaskTarget(id, { source: 'calendar' }) }} onSaved={refreshAutomationWorkspace}
+                                  />
                                 ) : activePage === 'calendar' ? (
                                   <div className="min-h-full">
                                     <section
@@ -10253,7 +10493,6 @@ function App(): ReactElement {
                                 ) : activePage === 'settings' ? (
                                   <SettingsPage
                                     initialTab={settingsTabRequest}
-                                    onTabChange={setSettingsTabRequest}
                                     syncHealth={
                                       platform.kind === 'desktop' && vaultApi
                                         ? {
@@ -10372,119 +10611,33 @@ function App(): ReactElement {
                                   className="flex h-full flex-col"
                                 >
                                   <DocumentWorkspacePanelHeader
-                                    actions={
-                                      hasVault && activePage === 'notes' ? (
-                                        <WorkspaceHeaderActions>
-                                          <WorkspaceIconButton
-                                            aria-label={
-                                              areAllNoteFoldersCollapsed
-                                                ? 'Expand all folders'
-                                                : 'Collapse all folders'
-                                            }
-                                            title={
-                                              areAllNoteFoldersCollapsed
-                                                ? 'Expand all folders'
-                                                : 'Collapse all folders'
-                                            }
-                                            icon={
-                                              areAllNoteFoldersCollapsed ? (
-                                                <ChevronDown size={18} aria-hidden="true" />
-                                              ) : (
-                                                <ChevronUp size={18} aria-hidden="true" />
-                                              )
-                                            }
-                                            onClick={() => {
-                                              setAreAllNoteFoldersCollapsed((current) => !current)
-                                              setCollapseAllNotesTreeToken((current) => current + 1)
-                                            }}
-                                          />
-                                          {useNativeMenus ? (
-                                            <WorkspaceIconButton
-                                              ref={noteActionsButtonRef}
-                                              onClick={() => {
-                                                void openNativeNoteActionsMenu()
-                                              }}
-                                              aria-label="Notebook actions"
-                                              title="Notebook actions"
-                                              icon={<Plus size={18} aria-hidden="true" />}
-                                            />
-                                          ) : (
-                                            <DropdownMenu>
-                                              <DropdownMenuTrigger asChild>
-                                                <WorkspaceIconButton
-                                                  aria-label="Notebook actions"
-                                                  title="Notebook actions"
-                                                  icon={<Plus size={18} aria-hidden="true" />}
-                                                />
-                                              </DropdownMenuTrigger>
-                                              <DropdownMenuContent align="start">
-                                                <ActionMenuItems
-                                                  variant="dropdown"
-                                                  groups={[
-                                                    {
-                                                      id: 'creation',
-                                                      items: [
-                                                        {
-                                                          id: 'new-note',
-                                                          label: 'New note',
-                                                          icon: <FileText aria-hidden="true" />,
-                                                          onSelect: () => {
-                                                            void createNoteFromTree()
-                                                          }
-                                                        },
-                                                        {
-                                                          id: 'new-drawing',
-                                                          label: 'New drawing',
-                                                          icon: (
-                                                            <ExcalidrawFileIcon aria-hidden="true" />
-                                                          ),
-                                                          onSelect: () => {
-                                                            void createExcalidrawFromTree()
-                                                          }
-                                                        },
-                                                        {
-                                                          id: 'new-folder',
-                                                          label: 'New folder',
-                                                          icon: (
-                                                            <NotebookFolderIcon
-                                                              variant="closed"
-                                                              size={16}
-                                                            />
-                                                          ),
-                                                          onSelect: () => {
-                                                            void createFolderFromTree()
-                                                          }
-                                                        }
-                                                      ]
-                                                    },
-                                                    {
-                                                      id: 'import',
-                                                      items: [
-                                                        {
-                                                          id: 'import-markdown',
-                                                          label: 'Import markdown',
-                                                          icon: <Download aria-hidden="true" />,
-                                                          onSelect: () => {
-                                                            void importNotes()
-                                                          }
-                                                        }
-                                                      ]
-                                                    }
-                                                  ]}
-                                                />
-                                              </DropdownMenuContent>
-                                            </DropdownMenu>
-                                          )}
-                                        </WorkspaceHeaderActions>
-                                      ) : null
-                                    }
+                                    leading={activePage === 'notes' ? 'Assistant' : assistantAvailable ? <TabToggleGroup value={assistantPanelOpen ? 'assistant' : 'details'} onValueChange={(value) => { if (value) setAssistantPanelTabs((current) => ({ ...current, [activeWorkspaceTabId]: value === 'assistant' })) }} aria-label="Right panel mode"><TabToggleGroupItem value="details">Details</TabToggleGroupItem><TabToggleGroupItem value="assistant">Assistant</TabToggleGroupItem></TabToggleGroup> : undefined}
                                   />
 
                                   <DocumentWorkspacePanelContent
                                     className="overflow-hidden"
                                     data-testid="workspace-right-panel-content"
                                   >
-                                    {!hasVault ? (
+                                    {assistantPanelOpen ? (
+                                      <AssistantPanel
+                                        controller={assistant}
+                                        origin={assistantOrigin}
+                                        title={assistantTitle}
+                                        captureContext={captureAssistantContext}
+                                        objects={assistantObjects}
+                                        readObject={readAssistantObject}
+                                        prepareInsertion={prepareAssistantInsertion}
+                                        createObject={createAssistantObject}
+                                        openSource={(source) => { if (source.kind === 'doc' || source.kind === 'drawing') void openNotebookPath(source.path) }}
+                                        openDestination={async (path) => {
+                                          if (path.endsWith('.sheet.json')) {
+                                            sessionStorage.setItem(`beacon:workspace-browser:${vault?.rootPath}:${activeWorkspaceTabId}:sheet`, path)
+                                            await openNotebookFolder('')
+                                          } else await openNotebookPath(path)
+                                        }}
+                                        openSettings={() => { setSettingsTabRequest('agent'); void navigateToPage('settings') }}
+                                      />
+                                    ) : !hasVault ? (
                                       <WorkspacePanelStack>
                                         <WorkspacePanelSection>
                                           <EmptyState
@@ -10503,122 +10656,17 @@ function App(): ReactElement {
                                         onUpdateTask={updateProjectTask}
                                         onConfigureRecurrence={configureTaskRecurrence}
                                       />
+                                    ) : activePage === 'settings' ? (
+                                      <SettingsSectionsPanel
+                                        activeTab={settingsTabRequest}
+                                        onTabChange={setSettingsTabRequest}
+                                        syncAvailable={platform.kind === 'desktop' && Boolean(vaultApi)}
+                                      />
                                     ) : activePage === 'designAudit' ? (
                                       <DesignAuditRightPanel
                                         activeTab={activeDesignAuditTab}
                                         onTabChange={setActiveDesignAuditTab}
                                       />
-                                    ) : activePage === 'notes' ? (
-                                      <WorkspacePanelStack data-testid="notes-panel-stack">
-                                        <CollapsibleWorkspacePanelSection
-                                          data-testid="note-file-tree-panel"
-                                          heading="Explorer"
-                                          className="overflow-hidden p-0"
-                                        >
-                                          <NotesTreeView
-                                            tree={visibleNoteTree}
-                                            folderColors={folderColors}
-                                            searchTerm={searchQuery}
-                                            activeNotePath={
-                                              currentNotePath ?? currentExcalidrawPath
-                                            }
-                                            selectedEntries={selectedNoteTreeEntries}
-                                            collapseAllToken={collapseAllNotesTreeToken}
-                                            shouldCollapseAllFolders={areAllNoteFoldersCollapsed}
-                                            pendingEditId={pendingNoteTreeEditId}
-                                            onPendingEditHandled={handlePendingNoteTreeEditHandled}
-                                            onSelectionChange={handleNoteTreeSelectionChange}
-                                            onOpenNote={(relPath, options) => {
-                                              if (options?.openInNewTab) {
-                                                void openNotebookPath(relPath, options)
-                                                return
-                                              }
-                                              setSearchQuery('')
-                                              setSearchResults([])
-                                              void openNotebookPath(relPath)
-                                            }}
-                                            onOpenFolder={(folderPath, options) => {
-                                              void openNotebookFolder(folderPath, options)
-                                            }}
-                                            onCreateNote={(parentDir) => {
-                                              setSelectedNoteTreeEntries(
-                                                parentDir
-                                                  ? [{ kind: 'folder', relPath: parentDir }]
-                                                  : []
-                                              )
-                                              void createNoteFromTree(parentDir)
-                                            }}
-                                            onCreateExcalidraw={(parentDir) => {
-                                              setSelectedNoteTreeEntries(
-                                                parentDir
-                                                  ? [{ kind: 'folder', relPath: parentDir }]
-                                                  : []
-                                              )
-                                              void createExcalidrawFromTree(parentDir)
-                                            }}
-                                            onCreateFolder={(parentDir) => {
-                                              setSelectedNoteTreeEntries(
-                                                parentDir
-                                                  ? [{ kind: 'folder', relPath: parentDir }]
-                                                  : []
-                                              )
-                                              void createFolderFromTree(parentDir)
-                                            }}
-                                            onExportFolderPdf={(folderPath) => {
-                                              void exportFolderPdf(folderPath)
-                                            }}
-                                            onExportFolderMarkdown={(folderPath) => {
-                                              void exportFolderMarkdown(folderPath)
-                                            }}
-                                            onRenamePath={(relPath, nextName, kind) => {
-                                              void renameTreePath(relPath, nextName, kind)
-                                            }}
-                                            onDeleteEntries={(entries) => {
-                                              void deleteTreeEntries(entries)
-                                            }}
-                                            onMoveEntries={moveTreeEntries}
-                                            onFolderColorChange={(folderPath, color) => {
-                                              void updateFolderColor(folderPath, color)
-                                            }}
-                                          />
-                                        </CollapsibleWorkspacePanelSection>
-                                        {noteIsOpen &&
-                                        !searchQuery.trim() &&
-                                        !currentExcalidrawPath ? (
-                                          <CollapsibleWorkspacePanelSection
-                                            key={currentNotePath ?? 'note-outline'}
-                                            data-testid="note-outline-panel"
-                                            heading="Outline"
-                                            className="shrink-0 overflow-hidden p-0"
-                                          >
-                                            <NoteOutlinePanel
-                                              items={currentNoteOutline}
-                                              onJumpToIndex={(index) => {
-                                                currentNoteEditorRef.current?.jumpToOutlineIndex(
-                                                  index
-                                                )
-                                              }}
-                                            />
-                                          </CollapsibleWorkspacePanelSection>
-                                        ) : null}
-                                        {noteIsOpen &&
-                                        !searchQuery.trim() &&
-                                        !currentExcalidrawPath ? (
-                                          <CollapsibleWorkspacePanelSection
-                                            key={`backlinks:${currentNotePath ?? 'note-backlinks'}`}
-                                            data-testid="note-backlinks-panel"
-                                            heading="Backlinks"
-                                            className="shrink-0 overflow-hidden p-0"
-                                          >
-                                            <NoteBacklinksPanel
-                                              backlinks={currentNoteBacklinks}
-                                              onOpenBacklink={(relPath, options) => {
-                                                void openNotebookPath(relPath, options)
-                                              }}
-                                            />
-                                          </CollapsibleWorkspacePanelSection>
-                                        ) : null}
-                                      </WorkspacePanelStack>
                                     ) : activePage === 'projects' ? (
                                       <ProjectsWorkspaceRightPanel
                                         projects={projects}
@@ -10710,7 +10758,7 @@ function App(): ReactElement {
                       </SchedulingWorkspaceProvider>
                     </DocumentWorkspace>
                     <WorkspaceFooter />
-                  </div>
+                  </WorkspacePageArea>
                 )}
               </div>
             </AppShell>
@@ -10819,6 +10867,13 @@ function App(): ReactElement {
           onDeleteTask={(taskId) => void removeCalendarTask(taskId)}
         />
       ) : null}
+      <LinkProjectFoldersDialog
+        open={isLinkFoldersDialogOpen}
+        onOpenChange={setIsLinkFoldersDialogOpen}
+        onChooseFolder={chooseProjectFolderToLink}
+        onScan={scanLinkedFolders}
+        onApply={applyLinkedFolderScan}
+      />
       <AlertDialog open={isTaskDeleteDialogOpen} onOpenChange={setIsTaskDeleteDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -11090,7 +11145,11 @@ function App(): ReactElement {
   )
 }
 
-export default App
+function WorkspaceApp(): ReactElement {
+  return <AssistantSurfaceProvider><App /></AssistantSurfaceProvider>
+}
+
+export default WorkspaceApp
 
 function getVaultDisplayName(rootPath: string): string {
   const normalizedPath = rootPath.replace(/[\\/]+$/, '')

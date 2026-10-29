@@ -3,6 +3,10 @@ import os from 'node:os'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { XWorkspaceError } from '../cli/xWorkspaceErrors'
+import { AsyncLocalStorage } from 'node:async_hooks'
+
+const activeLocks = new AsyncLocalStorage<ReadonlyMap<string, WorkspaceLockInfo>>()
+const heldLockIds = new Set<string>()
 
 export interface WorkspaceLockInfo {
   id: string
@@ -83,6 +87,10 @@ export async function withWorkspaceMutationLock<T>(
   action: (lock: WorkspaceLockInfo) => Promise<T>,
   options: WorkspaceMutationLockOptions = {}
 ): Promise<T> {
+  const resolvedRoot = path.resolve(rootPath)
+  const inherited = activeLocks.getStore()
+  const existingLock = inherited?.get(resolvedRoot)
+  if (existingLock && heldLockIds.has(existingLock.id)) return action(existingLock)
   const lockPath = getWorkspaceLockPath(rootPath)
   await fs.mkdir(path.dirname(lockPath), { recursive: true })
   const lock: WorkspaceLockInfo = {
@@ -127,8 +135,10 @@ export async function withWorkspaceMutationLock<T>(
     await handle.close()
 
     try {
-      return await action(lock)
+      heldLockIds.add(lock.id)
+      return await activeLocks.run(new Map([...(inherited ?? []), [resolvedRoot, lock]]), () => action(lock))
     } finally {
+      heldLockIds.delete(lock.id)
       const current = await readWorkspaceLock(rootPath)
       if (current?.id === lock.id) {
         await fs.rm(lockPath, { force: true })

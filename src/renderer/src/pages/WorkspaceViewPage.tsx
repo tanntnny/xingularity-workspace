@@ -23,7 +23,7 @@ import type { TaskOpenOptions } from '../lib/taskOpenOptions'
 export type WorkspaceViewUpdate = {
   name?: string
   icon?: ProjectIconStyle
-  config?: WorkspaceViewTaskConfig | WorkspaceViewResourceConfig
+  config?: WorkspaceViewTaskConfig | WorkspaceViewResourceConfig | import('../../../shared/types').WorkspaceViewCollectionConfig
 }
 
 export interface WorkspaceViewPageProps {
@@ -54,6 +54,8 @@ export function WorkspaceViewPage({
     <div className="flex min-h-full min-w-0 flex-col gap-6" data-testid="workspace-view-page">
       {view.source === 'tasks' && taskViewState ? (
         <TasksPage
+          assistantOrigin={`view:${view.id}`}
+          assistantTitle={view.name}
           projects={projects}
           tasks={tasks}
           onOpenTask={onOpenTask}
@@ -66,6 +68,8 @@ export function WorkspaceViewPage({
       ) : resourceViewState ? (
         <ResourcesPage
           {...resourcePageProps}
+          assistantOrigin={`view:${view.id}`}
+          assistantTitle={view.name}
           viewState={resourceViewState}
           onViewStateChange={(state) =>
             onUpdateView({ config: buildResourceWorkspaceViewConfig(state) })

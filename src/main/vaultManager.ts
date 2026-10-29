@@ -4,6 +4,8 @@ import path from 'node:path'
 import { joinSafe } from '../shared/pathSafety'
 import { VaultInfo, VaultSettings } from '../shared/types'
 import { ensureVaultManifest, getVaultManifestPath, type VaultManifest } from './vaultManifest'
+import { initializeObjectWorkspace } from './workspaceMigration'
+import { assertWorkspaceMigrationComplete, isObjectWorkspace } from './workspaceFormat'
 import {
   deleteLegacyVaultPath,
   getLegacyVaultConfigPath,
@@ -49,6 +51,7 @@ export interface VaultPaths extends VaultPathLocations {
 
 function toInfo(paths: VaultPaths): VaultInfo {
   return {
+    ...(isObjectWorkspace(paths.rootPath) ? { workspaceFormat: 2 as const } : {}),
     rootPath: paths.rootPath,
     notebooksPath: paths.notebooksPath,
     notesPath: paths.notesPath,
@@ -84,7 +87,9 @@ export async function chooseVaultFolder(title: string): Promise<string | null> {
   return result.filePaths[0]
 }
 
-export async function initializeVault(rootPath: string): Promise<VaultPaths> {
+export async function initializeVault(rootPath: string, objectWorkspace = false): Promise<VaultPaths> {
+  assertWorkspaceMigrationComplete(rootPath)
+  if (objectWorkspace) await initializeObjectWorkspace(path.resolve(rootPath))
   const paths = createVaultPaths(path.resolve(rootPath))
   await fs.mkdir(paths.rootPath, { recursive: true })
   const manifest = await ensureVaultManifest(paths.rootPath)
@@ -104,6 +109,7 @@ export async function initializeVault(rootPath: string): Promise<VaultPaths> {
 
 export async function validateVault(rootPath: string): Promise<VaultPaths> {
   const resolved = path.resolve(rootPath)
+  assertWorkspaceMigrationComplete(resolved)
   const paths = createVaultPaths(resolved)
 
   await fs.access(paths.rootPath)
@@ -136,6 +142,7 @@ async function migrateLegacyNotebookRoot(
   rootPath: string,
   migrations: Awaited<ReturnType<typeof readVaultMigrations>>
 ): Promise<Awaited<ReturnType<typeof readVaultMigrations>>> {
+  if (isObjectWorkspace(rootPath)) return migrations
   const legacyNotesPath = getLegacyVaultNotesDir(rootPath)
   const notebooksPath = getVaultNotebooksDir(rootPath)
   const legacyExists = await pathExists(legacyNotesPath)

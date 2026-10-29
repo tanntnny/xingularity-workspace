@@ -44,6 +44,9 @@ export function createWorkspaceView(
   existingViews: readonly WorkspaceView[] = [],
   createdAt = new Date().toISOString()
 ): WorkspaceView {
+  if (source !== 'tasks' && source !== 'resources') {
+    return { id, name: getUniqueWorkspaceViewName(source, existingViews), icon: normalizeWorkspaceViewIcon(undefined, source, id), source, config: createDefaultCollectionViewConfig(), createdAt, updatedAt: createdAt }
+  }
   const name = getUniqueWorkspaceViewName(source, existingViews)
   const icon = normalizeProjectIcon(
     {
@@ -82,7 +85,7 @@ export function getUniqueWorkspaceViewName(
   source: WorkspaceViewSource,
   existingViews: readonly WorkspaceView[]
 ): string {
-  const baseName = source === 'tasks' ? DEFAULT_TASK_VIEW_NAME : DEFAULT_RESOURCE_VIEW_NAME
+  const baseName = source === 'tasks' ? DEFAULT_TASK_VIEW_NAME : source === 'resources' ? DEFAULT_RESOURCE_VIEW_NAME : `Untitled ${source === 'stickyNote' ? 'Sticky Notes' : source.charAt(0).toUpperCase() + source.slice(1)} View`
   const names = new Set(existingViews.map((view) => view.name.trim().toLocaleLowerCase()))
   if (!names.has(baseName.toLocaleLowerCase())) {
     return baseName
@@ -153,7 +156,9 @@ export function normalizeWorkspaceViews(value: unknown): WorkspaceView[] {
     const config = record.config && typeof record.config === 'object' ? record.config : {}
     const icon = normalizeWorkspaceViewIcon(record.icon, source, id)
 
-    if (source === 'tasks') {
+    if (source !== 'tasks' && source !== 'resources') {
+      normalized.push({ id, name, icon, source, config: normalizeCollectionViewConfig(config as Record<string, unknown>), createdAt, updatedAt })
+    } else if (source === 'tasks') {
       normalized.push({
         id,
         name,
@@ -177,6 +182,15 @@ export function normalizeWorkspaceViews(value: unknown): WorkspaceView[] {
   }
 
   return normalized
+}
+
+export function createDefaultCollectionViewConfig(): import('./types').WorkspaceViewCollectionConfig {
+  return { searchQuery: '', sourceIds: [], fieldMapping: {}, states: [], tags: [], groupBy: 'none', columns: ['name', 'state', 'startDate', 'endDate', 'tags'], sortState: { columnId: 'name', direction: 'asc' }, calendarMode: 'month' }
+}
+
+function normalizeCollectionViewConfig(value: Record<string, unknown>): import('./types').WorkspaceViewCollectionConfig {
+  const defaults = createDefaultCollectionViewConfig()
+  return { ...defaults, searchQuery: typeof value.searchQuery === 'string' ? value.searchQuery : '', sourceIds: normalizeStringArray(value.sourceIds), fieldMapping: value.fieldMapping && typeof value.fieldMapping === 'object' ? Object.fromEntries(Object.entries(value.fieldMapping).filter((entry): entry is [string, string] => typeof entry[1] === 'string')) : {}, states: normalizeStringArray(value.states), tags: normalizeStringArray(value.tags), groupBy: value.groupBy === 'state' || value.groupBy === 'project' ? value.groupBy : 'none', columns: Array.isArray(value.columns) ? normalizeStringArray(value.columns) : defaults.columns, sortState: normalizeSortState(value.sortState, ['name', 'state', 'startDate', 'endDate', 'updatedAt'], defaults.sortState), calendarMode: value.calendarMode === 'week' || value.calendarMode === 'day' ? value.calendarMode : 'month' }
 }
 
 function normalizeWorkspaceViewTaskConfig(value: Record<string, unknown>): WorkspaceViewTaskConfig {

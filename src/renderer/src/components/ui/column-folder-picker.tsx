@@ -238,7 +238,7 @@ export function ColumnFolderPicker({
                 {activePath.length === 0 ? (
                   <BreadcrumbPage>
                     <BreadcrumbIconLabel icon={<NotebookFolderIcon variant="open" size={14} />}>
-                      Notebooks
+                      Workspace
                     </BreadcrumbIconLabel>
                   </BreadcrumbPage>
                 ) : (
@@ -248,7 +248,7 @@ export function ColumnFolderPicker({
                     onClick={() => setActivePath([])}
                   >
                     <BreadcrumbIconLabel icon={<NotebookFolderIcon variant="open" size={14} />}>
-                      Notebooks
+                      Workspace
                     </BreadcrumbIconLabel>
                   </BreadcrumbButton>
                 )}

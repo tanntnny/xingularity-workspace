@@ -59,12 +59,25 @@ import {
   type StructuredQuarantineRecord
 } from './structuredFileWatcher'
 import { SettingsStore, createDefaultAppSettings } from './settingsStore'
+import { developmentVaultPath, isDevelopmentSession } from './appProfile'
+import { assertWorkspaceMigrationComplete, isObjectWorkspace } from './workspaceFormat'
+import { WorkspaceObjectStore } from './workspaceObjectStore'
 import { ReminderService } from './reminderService'
 import { HistoryService } from './historyService'
 import { TrashService, TrashedEntry } from './trashService'
 import { NotebookMutationQueue } from './notebookMutationQueue'
 import { CredentialStore } from './credentialStore'
 import { ResourceService } from './resourceService'
+import { LinkedFolderService } from './linkedFolderService'
+import type {
+  LinkProjectFolderInput,
+  LinkedFolderApplyOutcome,
+  LinkedFolderApplyScanInput,
+  LinkedFolderScanReport,
+  LinkedFolderStatus,
+  UnlinkLinkedFolderInput,
+  UnlinkLinkedFolderResult
+} from '../shared/linkedFolders'
 import { ResourceWriteService } from './resourceWriteService'
 import { GoogleDriveAdapter } from './googleDriveAdapter'
 import {
@@ -227,6 +240,7 @@ export class VaultRuntime {
   private reminderService = new ReminderService()
   private credentialStore = new CredentialStore()
   private resourceService: ResourceService | null = null
+  private linkedFolderService: LinkedFolderService | null = null
   private resourceWriteService: ResourceWriteService | null = null
   private googleDriveService: GoogleDriveResourceService | null = null
   private resourceSearchCache: SearchResult[] = []
@@ -265,6 +279,14 @@ export class VaultRuntime {
   async restoreLast(): Promise<VaultOpenResult | null> {
     const global = await this.settings.readGlobal()
     if (!global.lastVaultPath) {
+      if (isDevelopmentSession(app.isPackaged)) {
+        const folder = developmentVaultPath(app.getPath('userData'))
+        const exists = await fs.stat(folder).catch((error: NodeJS.ErrnoException) => {
+          if (error.code !== 'ENOENT') throw error
+          return null
+        })
+        return this.enqueueActivation(() => this.activateVault(folder, !exists))
+      }
       return null
     }
 
@@ -358,6 +380,18 @@ export class VaultRuntime {
   getCurrentVaultRoot(): string {
     this.assertReady()
     return this.currentPaths!.rootPath
+  }
+
+  async refreshWorkspaceObjects(relativePath: string): Promise<void> {
+    const settings = await this.getSettings()
+    this.reminderService.updateTasks(settings.calendarTasks)
+    await this.refreshResourceSearchCache()
+    this.changeCoordinator?.recordChange({
+      path: `workspace/${relativePath}`,
+      source: 'app',
+      kind: 'change'
+    })
+    this.notifyTreeChange()
   }
 
   getVaultFileProtocolScope(): {
@@ -1011,6 +1045,7 @@ export class VaultRuntime {
   async deleteNote(relPath: string): Promise<void> {
     return this.enqueueNotebookMutation(async () => {
       this.assertReady()
+      await this.assertPathDeletionAllowed(relPath)
       const safeRelPath = sanitizeNotePath(relPath)
       await this.markNotebookInternalDelete(safeRelPath)
       const trashed = await this.createTrashService().moveEntryToTrash(safeRelPath)
@@ -1543,6 +1578,13 @@ export class VaultRuntime {
 
   async detachResource(input: { projectId: string; resourceId: string }): Promise<void> {
     this.assertReady()
+    const attached = (await this.resourceService!.list()).resources.find(
+      (candidate) => candidate.id === input.resourceId
+    )
+    if (attached?.kind === 'linked-folder') {
+      await this.unlinkLinkedFolder({ resourceId: input.resourceId })
+      return
+    }
     await this.resourceService!.detachFromProject(input.projectId, input.resourceId)
     await this.mutateSettings(
       (current) => ({
@@ -1565,8 +1607,173 @@ export class VaultRuntime {
     await this.refreshResourceSearchCache()
   }
 
+  async listLinkedFolders(projectId?: string): Promise<LinkedFolderStatus[]> {
+    this.assertReady()
+    return this.linkedFolderService!.list(projectId)
+  }
+
+  async linkProjectFolder(input: LinkProjectFolderInput): Promise<LinkedFolderStatus> {
+    this.assertReady()
+    const settings = await this.getSettings()
+    const featureFlags = {
+      ...createDefaultAppSettings().featureFlags,
+      ...(settings.featureFlags ?? {})
+    }
+    if (!featureFlags.resources || !featureFlags.filesystemResources) {
+      throw new Error('Filesystem resources are disabled for this vault')
+    }
+    resolveProjectById(settings.projects, input.projectId)
+
+    const result = await this.linkedFolderService!.link(input)
+    await this.mutateSettings(
+      (current) => ({
+        next: {
+          projects: current.projects.map((project) =>
+            project.id === input.projectId
+              ? {
+                  ...project,
+                  resourceRefs: [
+                    ...(project.resourceRefs ?? []).filter((ref) => ref.id !== result.resource.id),
+                    result.resource
+                  ]
+                }
+              : project
+          )
+        },
+        result: undefined
+      }),
+      { label: 'Link project folder' }
+    )
+    await this.refreshResourceSearchCache()
+    return result.status
+  }
+
+  async verifyLinkedFolder(resourceId: string): Promise<LinkedFolderStatus> {
+    this.assertReady()
+    return this.linkedFolderService!.verify(resourceId)
+  }
+
+  async relinkLinkedFolder(resourceId: string, folderPath: string): Promise<LinkedFolderStatus> {
+    this.assertReady()
+    return this.linkedFolderService!.relink(resourceId, folderPath)
+  }
+
+  async unlinkLinkedFolder(input: UnlinkLinkedFolderInput): Promise<UnlinkLinkedFolderResult> {
+    this.assertReady()
+    const result = await this.linkedFolderService!.unlink(input.resourceId, {
+      removeMarker: input.removeMarker
+    })
+    await this.mutateSettings(
+      (current) => ({
+        next: {
+          projects: current.projects.map((project) => ({
+            ...project,
+            resourceRefs: project.resourceRefs?.filter((ref) => ref.id !== input.resourceId)
+          }))
+        },
+        result: undefined
+      }),
+      { label: 'Unlink project folder' }
+    )
+    await this.refreshResourceSearchCache()
+    return result
+  }
+
+  async scanLinkedFolders(root: string): Promise<LinkedFolderScanReport> {
+    this.assertReady()
+    const settings = await this.getSettings()
+    return this.linkedFolderService!.scan({ root, projects: scanProjects(settings.projects) })
+  }
+
+  async applyLinkedFolderScan(input: LinkedFolderApplyScanInput): Promise<LinkedFolderApplyOutcome[]> {
+    this.assertReady()
+    const settings = await this.getSettings()
+    const featureFlags = {
+      ...createDefaultAppSettings().featureFlags,
+      ...(settings.featureFlags ?? {})
+    }
+    if (!featureFlags.resources || !featureFlags.filesystemResources) {
+      throw new Error('Filesystem resources are disabled for this vault')
+    }
+
+    const outcomes = await this.linkedFolderService!.applyScan(
+      { root: input.root, projects: scanProjects(settings.projects) },
+      input.approvals
+    )
+    // A replaced local-folder resource is only detached from its project; other projects may share it.
+    for (const outcome of outcomes) {
+      if (outcome.replacedResourceId) {
+        await this.resourceService!.detachFromProject(outcome.projectId, outcome.replacedResourceId)
+      }
+    }
+    const snapshot = await this.resourceService!.list()
+    const created = outcomes.flatMap((outcome) => {
+      const resource =
+        outcome.result === 'linked' || outcome.result === 'unchanged'
+          ? snapshot.resources.find((candidate) => candidate.id === outcome.resourceId)
+          : undefined
+      return resource ? [{ projectId: outcome.projectId, resource }] : []
+    })
+    const replaced = outcomes.flatMap((outcome) =>
+      outcome.replacedResourceId
+        ? [{ projectId: outcome.projectId, resourceId: outcome.replacedResourceId }]
+        : []
+    )
+    if (created.length > 0 || replaced.length > 0) {
+      await this.mutateSettings(
+        (current) => ({
+          next: {
+            projects: current.projects.map((project) => {
+              const dropped = new Set(
+                replaced.filter((item) => item.projectId === project.id).map((item) => item.resourceId)
+              )
+              const added = created.filter((item) => item.projectId === project.id)
+              if (dropped.size === 0 && added.length === 0) return project
+              const addedIds = new Set(added.map((item) => item.resource.id))
+              return {
+                ...project,
+                resourceRefs: [
+                  ...(project.resourceRefs ?? []).filter(
+                    (ref) => !dropped.has(ref.id) && !addedIds.has(ref.id)
+                  ),
+                  ...added.map((item) => item.resource)
+                ]
+              }
+            })
+          },
+          result: undefined
+        }),
+        { label: 'Link project folders' }
+      )
+      await this.refreshResourceSearchCache()
+    }
+    return outcomes
+  }
+
+  private async isLinkedFolderResource(resourceId: string): Promise<boolean> {
+    const snapshot = await this.resourceService!.list()
+    return snapshot.resources.some(
+      (candidate) => candidate.id === resourceId && candidate.kind === 'linked-folder'
+    )
+  }
+
+  private async linkedFolderPathOrThrow(resourceId: string): Promise<string> {
+    const folderPath = await this.resourceService!.linkedFolderPath(resourceId)
+    if (!folderPath) throw new Error('This folder is not linked on this device')
+    return folderPath
+  }
+
   async refreshResource(resourceId: string): Promise<ResourceHealth> {
     this.assertReady()
+    if (await this.isLinkedFolderResource(resourceId)) {
+      const status = await this.linkedFolderService!.verify(resourceId)
+      return {
+        resourceId,
+        state: status.state,
+        checkedAt: new Date().toISOString(),
+        locator: (await this.resourceService!.linkedFolderLocator(resourceId)) ?? undefined
+      }
+    }
     const health = await this.resourceService!.refresh(resourceId)
     await this.refreshResourceSearchCache()
     return health
@@ -1574,6 +1781,11 @@ export class VaultRuntime {
 
   async locateResource(resourceId: string, nextPath: string): Promise<ResourceRef> {
     this.assertReady()
+    if (await this.isLinkedFolderResource(resourceId)) {
+      await this.linkedFolderService!.relink(resourceId, nextPath)
+      const snapshot = await this.resourceService!.list()
+      return snapshot.resources.find((candidate) => candidate.id === resourceId)!
+    }
     const resource = await this.resourceService!.locate(resourceId, nextPath)
     await this.refreshResourceSearchCache()
     return resource
@@ -1648,6 +1860,10 @@ export class VaultRuntime {
       await this.openPath(assertPathInVault(this.currentPaths!, notebookPath, 'notes'))
       return
     }
+    if (resource.kind === 'linked-folder') {
+      await this.openPath(await this.linkedFolderPathOrThrow(resource.id))
+      return
+    }
     if (resource.provider === 'filesystem') {
       await this.openPath(decodeFileUri(resource.canonicalUri))
       return
@@ -1664,6 +1880,10 @@ export class VaultRuntime {
       const notebookPath = notebookPathFromResource(resource)
       if (!notebookPath) throw new Error('Invalid notebook resource')
       shell.showItemInFolder(assertPathInVault(this.currentPaths!, notebookPath, 'notes'))
+      return
+    }
+    if (resource.kind === 'linked-folder') {
+      shell.showItemInFolder(await this.linkedFolderPathOrThrow(resource.id))
       return
     }
     if (resource.provider !== 'filesystem') {
@@ -2442,6 +2662,7 @@ export class VaultRuntime {
         const startDate = input.startDate ?? toLocalIsoDate(now)
         assertProjectDateRange(startDate, input.endDate)
         const project: Project = {
+          ...(input.folderPath ? { folderPath: input.folderPath } : {}),
           id: `project-${randomUUID()}`,
           name,
           summary: description,
@@ -3284,10 +3505,16 @@ export class VaultRuntime {
       return
     }
 
-    const diskRelPath = relPath.startsWith('notebooks/')
-      ? relPath.slice('notebooks/'.length)
+    const contentPrefix =
+      this.currentPaths && isObjectWorkspace(this.currentPaths.rootPath)
+        ? 'workspace/'
+        : 'notebooks/'
+    const diskRelPath = relPath.startsWith(contentPrefix)
+      ? relPath.slice(contentPrefix.length)
       : relPath
-    const canonicalRelPath = relPath.startsWith('notebooks/') ? relPath : `notebooks/${relPath}`
+    const canonicalRelPath = relPath.startsWith(contentPrefix)
+      ? relPath
+      : `${contentPrefix}${relPath}`
     let revision
     if (kind !== 'delete' && this.currentPaths) {
       try {
@@ -3310,9 +3537,9 @@ export class VaultRuntime {
       ...(baseHash ? { baseHash } : {}),
       ...(previousPath
         ? {
-            previousPath: previousPath.startsWith('notebooks/')
+            previousPath: previousPath.startsWith(contentPrefix)
               ? previousPath
-              : `notebooks/${previousPath}`
+              : `${contentPrefix}${previousPath}`
           }
         : {}),
       ...(revision
@@ -3482,6 +3709,7 @@ export class VaultRuntime {
 
   private createStructuredWatcher(rootPath: string): StructuredFileWatcher {
     const rootNames = [
+      ...(isObjectWorkspace(rootPath) ? ['workspace', 'views'] : []),
       'projects',
       'tasks',
       'calendar',
@@ -3496,7 +3724,13 @@ export class VaultRuntime {
       roots: rootNames.map((name) => ({
         name,
         path: path.join(rootPath, name),
-        extensions: ['.json'],
+        extensions: name === 'workspace' ? ['.json', '.md', '.excalidraw'] : ['.json'],
+        ...(name === 'workspace'
+          ? {
+              parse: (raw: string, context: { relativePath: string }): unknown =>
+                context.relativePath.endsWith('.md') ? raw : JSON.parse(raw)
+            }
+          : {}),
         pathFilter: (relativePath: string) =>
           name === 'calendar'
             ? relativePath === 'state.json'
@@ -3527,6 +3761,11 @@ export class VaultRuntime {
       ...(change.version?.contentHash ? { contentHash: change.version.contentHash } : {}),
       ...(change.version?.contentHash ? { revision: change.version.contentHash } : {})
     })
+    if (change.root === 'workspace') {
+      const settings = await this.getSettings()
+      this.reminderService.updateTasks(settings.calendarTasks)
+      this.notifyTreeChange()
+    }
   }
 
   private async recordStructuredConflict(event: StructuredConflictEvent): Promise<void> {
@@ -3768,10 +4007,11 @@ export class VaultRuntime {
 
   private async activateVault(folderPath: string, createMode: boolean): Promise<VaultOpenResult> {
     console.log('[VaultRuntime] activateVault', { folderPath, createMode })
+    assertWorkspaceMigrationComplete(folderPath)
     await this.closeCurrentVault()
     this.history.clear()
     this.currentPaths = createMode
-      ? await initializeVault(folderPath)
+      ? await initializeVault(folderPath, true)
       : await validateVault(folderPath)
     this.changeCoordinator = new VaultChangeCoordinator({
       rootPath: this.currentPaths.rootPath,
@@ -3821,6 +4061,10 @@ export class VaultRuntime {
         await this.settings.readVault(activeVaultRoot)
       )
       this.resourceService = new ResourceService(activeVaultRoot)
+      this.linkedFolderService = new LinkedFolderService({
+        vaultRoot: activeVaultRoot,
+        resources: this.resourceService
+      })
       this.resourceWriteService = new ResourceWriteService(activeVaultRoot)
       const googleDriveClientId = process.env.XINGULARITY_GOOGLE_CLIENT_ID?.trim()
       const googleDriveRedirectUri = process.env.XINGULARITY_GOOGLE_REDIRECT_URI?.trim()
@@ -3862,6 +4106,7 @@ export class VaultRuntime {
       this.fileService = null
       this.fleetingNoteService = null
       this.resourceService = null
+      this.linkedFolderService = null
       this.resourceWriteService = null
       this.googleDriveService = null
       throw error
@@ -3940,6 +4185,7 @@ export class VaultRuntime {
     this.fileService = null
     this.fleetingNoteService = null
     this.resourceService = null
+    this.linkedFolderService = null
     this.resourceWriteService = null
     this.googleDriveService = null
     this.resourceSearchCache = []
@@ -4269,12 +4515,20 @@ export class VaultRuntime {
   }
 
   private async assertPathMutationAllowed(oldPath: string, newPath: string): Promise<void> {
-    void oldPath
+    if (this.currentPaths && isObjectWorkspace(this.currentPaths.rootPath)) {
+      for (const extension of ['.sheet.json', '.excalidraw', '.md']) {
+        if (oldPath.endsWith(extension) && !newPath.endsWith(extension))
+          throw new Error('Renaming an object must preserve its file type')
+      }
+      if (path.basename(oldPath) === 'project.md' && path.basename(newPath) !== 'project.md')
+        throw new Error('The Project marker must remain named project.md')
+    }
     this.assertNoteCreationAllowed(newPath)
   }
 
   private async assertPathDeletionAllowed(relPath: string): Promise<void> {
-    void relPath
+    if (this.currentPaths && isObjectWorkspace(this.currentPaths.rootPath))
+      await new WorkspaceObjectStore(this.currentPaths.rootPath).assertCanDelete(relPath)
   }
 
   private getAgentHistoryStore(): AgentHistoryStore {
@@ -4629,9 +4883,9 @@ function getNoteIndexRevisions(coordinator: VaultChangeCoordinator): Array<{
 }> {
   return coordinator
     .getKnownFileSnapshots()
-    .filter((file) => file.domain === 'notes' && file.path.startsWith('notebooks/'))
+    .filter((file) => file.domain === 'notes' && /^(notebooks|workspace)\//.test(file.path))
     .map((file) => ({
-      relPath: file.path.slice('notebooks/'.length),
+      relPath: file.path.replace(/^(notebooks|workspace)\//, ''),
       contentHash: file.contentHash
     }))
 }
@@ -5308,6 +5562,12 @@ function toLocalIsoDate(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, '0')
   const day = String(date.getDate()).padStart(2, '0')
   return `${year}-${month}-${day}`
+}
+
+function scanProjects(projects: readonly Project[]): { id: string; name: string }[] {
+  return projects
+    .filter((project) => project.state !== 'archived')
+    .map((project) => ({ id: project.id, name: project.name }))
 }
 
 function decodeFileUri(value: string): string {

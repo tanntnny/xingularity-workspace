@@ -29,7 +29,9 @@ The paths below are relative to the selected vault root and follow the current s
 
 Legacy inputs such as `notes/`, `.appmeta/`, hidden `.xingularity/` metadata, root `tasks.json`, `calendar/tasks.json`, root-level aggregate project/weekly-plan/subscription files, and older schedule, agent, and Excalidraw files are compatibility paths. They may be detected, migrated, or projected, but they are not the canonical destinations for new domain writes. In particular, `calendar/tasks.json` is not the canonical task store.
 
-The status source for each capability is the [feature registry](../../src/shared/featureRegistry.ts). Read-only Google Calendar import, structured search, the reusable file watcher, vault diagnostics/backup/restore helpers, sync comparison, and plugin validation are currently experimental or foundation-only. They do not imply production credentials, remote transport, complete renderer wiring, or external write support. The weekly-plan and agent pages are now visible on desktop, while provider-backed agent workflows remain experimental.
+The [feature registry](../../src/shared/featureRegistry.ts) records implementation status for backlog items; it does not define current renderer navigation. Use the [App Features reference](../app-features.md) and the route/page-availability source for the current user-facing surface. Read-only Google Calendar import, structured search, the reusable file watcher, vault diagnostics/backup/restore helpers, sync comparison, and plugin validation remain experimental or foundation-only. They do not imply production credentials, remote transport, complete renderer wiring, or external write support.
+
+Weekly-plan and agent records still exist in storage and service contracts, but neither has a current top-level renderer route. Dashboard and Grid are also absent from current navigation. Earlier feature records preserve the state of the implementation when those changes landed; consult current route documentation for present availability.
 
 ## Record contract
 

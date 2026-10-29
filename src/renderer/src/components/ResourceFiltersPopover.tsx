@@ -150,7 +150,7 @@ export function ResourceFiltersPopover({
                   variant="ghost"
                   size="icon"
                   aria-label={`Remove filter ${filter.label}`}
-                  className="-mr-1 h-5 w-5 shrink-0 rounded-full p-0 text-muted-foreground hover:bg-muted hover:text-foreground"
+                  className="-mr-1 h-5 w-5 shrink-0 rounded-[var(--radius-button)] p-0 text-muted-foreground hover:bg-muted hover:text-foreground"
                   onClick={filter.onRemove}
                 >
                   <X size={12} aria-hidden="true" />

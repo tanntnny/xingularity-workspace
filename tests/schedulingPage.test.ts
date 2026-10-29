@@ -180,7 +180,7 @@ describe('Scheduling page UI', () => {
     expect(markup).toContain('data-testid="scheduling-copy-stderr"')
     expect(markup).toContain('aria-label="Copy stdout"')
     expect(markup).toContain('aria-label="Copy stderr"')
-    expect(markup).toContain('rounded-full')
+    expect(markup).toContain('rounded-[var(--radius-button)]')
   })
 
   it('renders the accessible Automation and History tab menu', () => {

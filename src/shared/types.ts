@@ -10,11 +10,21 @@ import type {
   WriteNoteResult
 } from './vaultProtocol'
 import type { RecentPageTarget } from './recentPages'
+import type {
+  LinkProjectFolderInput,
+  LinkedFolderApplyOutcome,
+  LinkedFolderApplyScanInput,
+  LinkedFolderScanReport,
+  LinkedFolderStatus,
+  UnlinkLinkedFolderInput,
+  UnlinkLinkedFolderResult
+} from './linkedFolders'
 import type { FolderColorMap } from './folderColors'
 
 export type Maybe<T> = T | null
 
 export interface VaultInfo {
+  workspaceFormat?: 2
   rootPath: string
   notebooksPath: string
   // Compatibility alias for older renderer/main call sites.
@@ -233,6 +243,7 @@ export type ResourceKind =
   | 'task'
   | 'local-file'
   | 'local-folder'
+  | 'linked-folder'
   | 'google-doc'
   | 'google-sheet'
   | 'google-slide'
@@ -294,6 +305,9 @@ export interface ResourceLocator {
   fileId?: string
   observedName?: string
   observedParent?: string
+  /** Linked folders only: the last marker check on this device (device-local, never synced). */
+  linkState?: string
+  checkedAt?: string
   updatedAt: string
 }
 
@@ -558,7 +572,15 @@ export const CALENDAR_TASK_TYPE_VALUES = [
 
 export type CalendarTaskType = (typeof CALENDAR_TASK_TYPE_VALUES)[number]
 
-export const WORKSPACE_VIEW_SOURCE_VALUES = ['tasks', 'resources'] as const
+export const WORKSPACE_VIEW_SOURCE_VALUES = [
+  'tasks',
+  'resources',
+  'projects',
+  'calendar',
+  'subscriptions',
+  'knowledge',
+  'stickyNote'
+] as const
 export type WorkspaceViewSource = (typeof WORKSPACE_VIEW_SOURCE_VALUES)[number]
 
 export const WORKSPACE_VIEW_TASK_GROUP_BY_VALUES = [
@@ -634,6 +656,15 @@ export type WorkspaceView =
       id: string
       name: string
       icon: ProjectIconStyle
+      source: 'projects' | 'calendar' | 'subscriptions' | 'knowledge' | 'stickyNote'
+      config: WorkspaceViewCollectionConfig
+      createdAt: string
+      updatedAt: string
+    }
+  | {
+      id: string
+      name: string
+      icon: ProjectIconStyle
       source: 'tasks'
       config: WorkspaceViewTaskConfig
       createdAt: string
@@ -648,6 +679,18 @@ export type WorkspaceView =
       createdAt: string
       updatedAt: string
     }
+
+export interface WorkspaceViewCollectionConfig {
+  searchQuery: string
+  sourceIds: string[]
+  fieldMapping: Record<string, string>
+  states: string[]
+  tags: string[]
+  groupBy: 'none' | 'state' | 'project'
+  columns: string[]
+  sortState: WorkspaceViewSortState | null
+  calendarMode: 'month' | 'week' | 'day'
+}
 
 export type WeeklyHeightMode = 'duration' | 'content'
 
@@ -929,6 +972,8 @@ export interface ProjectMeeting {
 }
 
 export interface Project {
+  tasksSheetId?: string
+  milestonesSheetId?: string
   id: string
   name: string
   // Description replaces summary in the redesigned project model.
@@ -955,6 +1000,7 @@ export interface Project {
 }
 
 export interface CreateProjectInput {
+  folderPath?: string
   name?: string
   description?: string
   icon?: ProjectIconInput
@@ -1155,6 +1201,8 @@ export interface StoredExcalidrawFileDocument {
 }
 
 export interface ExcalidrawMetadata {
+  id?: string
+  subtype?: 'sticky-notes'
   title?: string
   description?: string
   tags?: string[]
@@ -1993,6 +2041,8 @@ export interface LegacyExcalidrawImportResult {
 }
 
 export interface RendererVaultApi {
+  assistant: import('./assistant').AssistantApi
+  objects?: import('./workspaceObjects').WorkspaceObjectsApi
   mcp: {
     status: () => Promise<import('./workspaceMcp').WorkspaceMcpStatus>
     bindCurrent: () => Promise<import('./workspaceMcp').WorkspaceMcpStatus>
@@ -2145,6 +2195,15 @@ export interface RendererVaultApi {
       }>
       disconnect: () => Promise<void>
     }
+  }
+  linkedFolders: {
+    list: (projectId?: string) => Promise<LinkedFolderStatus[]>
+    link: (input: LinkProjectFolderInput) => Promise<LinkedFolderStatus>
+    verify: (resourceId: string) => Promise<LinkedFolderStatus>
+    relink: (resourceId: string, folderPath: string) => Promise<LinkedFolderStatus>
+    unlink: (input: UnlinkLinkedFolderInput) => Promise<UnlinkLinkedFolderResult>
+    scan: (root: string) => Promise<LinkedFolderScanReport>
+    applyScan: (input: LinkedFolderApplyScanInput) => Promise<LinkedFolderApplyOutcome[]>
   }
   attachments: {
     import: (sourcePath: string) => Promise<string>

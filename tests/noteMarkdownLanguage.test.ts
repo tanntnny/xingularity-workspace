@@ -1,11 +1,11 @@
-import { syntaxTree } from '@codemirror/language'
+import { ensureSyntaxTree, syntaxTree } from '@codemirror/language'
 import { EditorState } from '@codemirror/state'
 import { describe, expect, it } from 'vitest'
 import { noteMarkdownLanguage } from '../src/renderer/src/lib/noteMarkdownLanguage'
 
 function syntaxTreeText(source: string): string {
   const state = EditorState.create({ doc: source, extensions: [noteMarkdownLanguage] })
-  return syntaxTree(state).toString()
+  return (ensureSyntaxTree(state, state.doc.length, 1000) ?? syntaxTree(state)).toString()
 }
 
 describe('note Markdown language', () => {

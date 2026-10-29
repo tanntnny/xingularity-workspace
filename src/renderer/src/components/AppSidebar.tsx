@@ -61,10 +61,8 @@ interface AppSidebarProps {
   onOpenWorkspaceView?: (viewId: string, options?: WorkspaceOpenOptions) => void
   onCreateWorkspaceView?: (source: WorkspaceViewSource) => void
   onDeleteWorkspaceView?: (viewId: string) => void
+  onDuplicateWorkspaceView?: (viewId: string) => void
   resourceViewsEnabled?: boolean
-  recentPages?: readonly SidebarRecentPage[]
-  activeRecentPageId?: string | null
-  onOpenRecentPage?: (pageId: string, options?: WorkspaceOpenOptions) => void
 }
 
 type SidebarPageItem = {
@@ -74,24 +72,13 @@ type SidebarPageItem = {
   shortcut?: readonly ShortcutKey[]
 }
 
-type SidebarRecentPage = {
-  id: string
-  label: string
-  icon: ReactElement
-}
-
 type SidebarSection = {
-  id: 'recents' | 'inbox' | 'workspace' | 'view' | 'automation' | 'finance'
+  id: 'inbox' | 'workspace' | 'view' | 'automation' | 'finance'
   label: string
   items: readonly SidebarPageItem[]
 }
 
 const SIDEBAR_SECTIONS: readonly SidebarSection[] = [
-  {
-    id: 'recents',
-    label: 'Recents',
-    items: []
-  },
   {
     id: 'inbox',
     label: 'Inbox',
@@ -101,7 +88,7 @@ const SIDEBAR_SECTIONS: readonly SidebarSection[] = [
     id: 'workspace',
     label: 'Workspace',
     items: [
-      { id: 'notes', label: 'Notebooks', icon: APP_PAGE_ICONS.notes },
+      { id: 'notes', label: 'Workspace', icon: APP_PAGE_ICONS.notes },
       { id: 'projects', label: 'Projects', icon: APP_PAGE_ICONS.projects },
       { id: 'calendar', label: 'Calendar', icon: APP_PAGE_ICONS.calendar },
       { id: 'tasks', label: 'Tasks', icon: APP_PAGE_ICONS.resources },
@@ -131,7 +118,6 @@ const FOOTER_PAGES: readonly SidebarPageItem[] = [
 ]
 
 const SIDEBAR_SECTION_DEFAULTS: Record<SidebarSection['id'], boolean> = {
-  recents: true,
   inbox: true,
   workspace: true,
   view: true,
@@ -162,10 +148,8 @@ export function AppSidebar({
   onOpenWorkspaceView,
   onCreateWorkspaceView,
   onDeleteWorkspaceView,
-  resourceViewsEnabled = true,
-  recentPages = [],
-  activeRecentPageId = null,
-  onOpenRecentPage
+  onDuplicateWorkspaceView,
+  resourceViewsEnabled = true
 }: AppSidebarProps): ReactElement {
   const availablePageSet = useMemo(() => new Set(availablePages), [availablePages])
   const [openSections, setOpenSections] =
@@ -255,45 +239,6 @@ export function AppSidebar({
     )
   }
 
-  const renderRecentPage = (page: SidebarRecentPage): ReactElement => {
-    const disabled = isPageDisabled()
-
-    return (
-      <SidebarMenuItem key={page.id}>
-        <SidebarMenuButton
-          isActive={activeRecentPageId === page.id}
-          labelOverflow="fade"
-          onClick={
-            disabled
-              ? undefined
-              : (event) => onOpenRecentPage?.(page.id, getWorkspaceOpenOptions(event))
-          }
-          onAuxClick={
-            disabled
-              ? undefined
-              : (event) => {
-                  if (event.button !== 1) {
-                    return
-                  }
-                  event.preventDefault()
-                  event.stopPropagation()
-                  onOpenRecentPage?.(page.id, { openInNewTab: true })
-                }
-          }
-          disabled={disabled}
-          tooltip={page.label}
-          aria-label={page.label}
-          data-testid={`sidebar-recent-page:${page.id}`}
-        >
-          {page.icon}
-          <span className="workspace-text-fade sidebar-workspace-text-fade block max-w-full min-w-0 flex-1">
-            {page.label}
-          </span>
-        </SidebarMenuButton>
-      </SidebarMenuItem>
-    )
-  }
-
   const renderWorkspaceView = (view: WorkspaceView): ReactElement => {
     const disabled = isPageDisabled()
 
@@ -353,6 +298,12 @@ export function AppSidebar({
               Open view
             </DropdownMenuItem>
             <DropdownMenuItem
+              onSelect={() => onDuplicateWorkspaceView?.(view.id)}
+            >
+              <Plus aria-hidden="true" />
+              Duplicate view
+            </DropdownMenuItem>
+            <DropdownMenuItem
               onSelect={() => onDeleteWorkspaceView?.(view.id)}
               destructive
               data-testid={`sidebar-view-delete:${view.id}`}
@@ -381,6 +332,9 @@ export function AppSidebar({
           </SidebarMenuButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent side="right" align="start">
+          {(['projects', 'calendar', 'subscriptions', 'knowledge', 'stickyNote'] as const).map((source) => <DropdownMenuItem key={source} onSelect={() => onCreateWorkspaceView?.(source)} data-testid={`sidebar-create-view-option:${source}`}>
+            <Table aria-hidden="true" />{source === 'stickyNote' ? 'Sticky Notes' : source.charAt(0).toUpperCase() + source.slice(1)}
+          </DropdownMenuItem>)}
           <DropdownMenuItem
             onSelect={() => onCreateWorkspaceView?.('tasks')}
             data-testid="sidebar-create-view-option:tasks"
@@ -411,8 +365,8 @@ export function AppSidebar({
       brand={
         <AppNavigationBrand
           logoSrc={appLogo}
-          logoAlt="Xingular Workspace logo"
-          title="Xingular Workspace"
+          logoAlt="Xingular logo"
+          title="Xingular"
           subtitle="Workspace"
           shimmer
         />
@@ -464,10 +418,9 @@ export function AppSidebar({
           : undefined
       }
     >
-      {SIDEBAR_SECTIONS.filter((section) =>
-        section.id === 'recents'
-          ? recentPages.length > 0
-          : section.id === 'view' || section.items.some((item) => availablePageSet.has(item.id))
+      {SIDEBAR_SECTIONS.filter(
+        (section) =>
+          section.id === 'view' || section.items.some((item) => availablePageSet.has(item.id))
       ).map((section) => {
         const isOpen = openSections[section.id]
 
@@ -485,11 +438,9 @@ export function AppSidebar({
               }))
             }}
           >
-            {section.id === 'recents'
-              ? recentPages.map(renderRecentPage)
-              : section.id === 'view'
-                ? workspaceViews.map(renderWorkspaceView)
-                : section.items.filter((item) => availablePageSet.has(item.id)).map(renderItem)}
+            {section.id === 'view'
+              ? workspaceViews.map(renderWorkspaceView)
+              : section.items.filter((item) => availablePageSet.has(item.id)).map(renderItem)}
             {section.id === 'view' ? renderViewCreateAction() : null}
           </AppNavigationGroup>
         )

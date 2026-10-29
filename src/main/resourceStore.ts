@@ -1,6 +1,9 @@
 import fs from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import path from 'node:path'
+import { isObjectWorkspace } from './workspaceFormat'
+import { WorkspaceObjectStore } from './workspaceObjectStore'
+import { commitObjectFiles, withObjectOperation } from './workspaceObjectTransaction'
 import type {
   Project,
   ResourceInput,
@@ -59,6 +62,11 @@ export class ResourceStore {
   }
 
   private async readSnapshot(): Promise<ResourceStoreSnapshot> {
+    if (isObjectWorkspace(this.vaultRoot)) {
+      const store = new WorkspaceObjectStore(this.vaultRoot)
+      const locatorData = await readJson<LocatorFilePayload>(getVaultLocatorsPath(this.vaultRoot))
+      return { resources: await store.readRecords<ResourceRef>('resources'), relations: await store.readRecords<ResourceRelation>('relations'), locators: locatorData?.locators ?? [] }
+    }
     const [resources, relations, locators] = await Promise.all([
       readJson<ResourceFilePayload>(getVaultResourcesPath(this.vaultRoot)),
       readJson<RelationFilePayload>(getVaultRelationsPath(this.vaultRoot)),
@@ -85,6 +93,15 @@ export class ResourceStore {
   }
 
   private async writeSnapshot(snapshot: ResourceStoreSnapshot): Promise<void> {
+    if (isObjectWorkspace(this.vaultRoot)) {
+      const store = new WorkspaceObjectStore(this.vaultRoot)
+      await withObjectOperation(this.vaultRoot, async () => {
+        await store.writeRecords('resources', snapshot.resources)
+        await store.writeRecords('relations', snapshot.relations)
+        await commitObjectFiles(this.vaultRoot, { 'resources/locators.json': JSON.stringify({ version: RESOURCE_SCHEMA_VERSION, locators: snapshot.locators }) })
+      })
+      return
+    }
     await fs.mkdir(getVaultResourcesDir(this.vaultRoot), { recursive: true })
     await Promise.all([
       writeJsonAtomically(getVaultResourcesPath(this.vaultRoot), {

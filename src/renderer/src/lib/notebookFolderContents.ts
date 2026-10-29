@@ -58,7 +58,7 @@ export function getNotebookFolderContents(
   if (!path) {
     return {
       path: null,
-      name: 'Notebooks',
+      name: 'Workspace',
       parentPath: null,
       children: tree,
       folder: null
@@ -69,7 +69,7 @@ export function getNotebookFolderContents(
   if (!node || node.kind !== 'folder') {
     return {
       path: null,
-      name: 'Notebooks',
+      name: 'Workspace',
       parentPath: null,
       children: tree,
       folder: null

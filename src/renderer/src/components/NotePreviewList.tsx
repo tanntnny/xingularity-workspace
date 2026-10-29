@@ -1,5 +1,5 @@
 import { ReactElement, useMemo } from 'react'
-import { FileText, Pencil, Search } from '@xingular/ui/ui/icons'
+import { MarkdownFileIcon, Pencil, Search } from '@xingular/ui/ui/icons'
 import { stripNoteExtension } from '../../../shared/noteDocument'
 import type { NoteListItem } from '../../../shared/types'
 import { TagChip } from './TagChip'
@@ -210,7 +210,7 @@ function NoteSection({
       {notes.length === 0 ? (
         <EmptyState
           className="border-0 bg-transparent px-3 py-4"
-          icon={FileText}
+          icon={MarkdownFileIcon}
           title={emptyLabel}
           description="Notes that match this section will appear here."
         />
@@ -308,7 +308,7 @@ function NoteSection({
                 onDelete(note.relPath)
               }}
             >
-              <FileText className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+              <MarkdownFileIcon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
               <span className="min-w-0 flex-1">
                 <WorkspaceTextFade className="text-sm font-semibold">
                   {stripNoteExtension(note.name)}

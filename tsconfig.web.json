@@ -15,12 +15,57 @@
       "@renderer/*": [
         "src/renderer/src/*"
       ],
-      "@xingular/ui": ["../Xingular UI/src/index.ts"],
-      "@xingular/ui/*": ["../Xingular UI/src/*"],
-      "react": ["./node_modules/@types/react"],
-      "react/*": ["./node_modules/@types/react/*"],
-      "react-dom": ["./node_modules/@types/react-dom"],
-      "react-dom/*": ["./node_modules/@types/react-dom/*"]
+      "@xingular/ui": [
+        "../Xingular UI/src/index.ts"
+      ],
+      "@xingular/ui/*": [
+        "../Xingular UI/src/*"
+      ],
+      "react": [
+        "./node_modules/@types/react"
+      ],
+      "react/*": [
+        "./node_modules/@types/react/*"
+      ],
+      "react-dom": [
+        "./node_modules/@types/react-dom"
+      ],
+      "react-dom/*": [
+        "./node_modules/@types/react-dom/*"
+      ],
+      "@codemirror/search": [
+        "./node_modules/@codemirror/search/dist/index.d.ts"
+      ],
+      "@codemirror/lang-python": [
+        "./node_modules/@codemirror/lang-python/dist/index.d.ts"
+      ],
+      "@codemirror/language": [
+        "./node_modules/@codemirror/language/dist/index.d.ts"
+      ],
+      "@codemirror/lang-javascript": [
+        "./node_modules/@codemirror/lang-javascript/dist/index.d.ts"
+      ],
+      "@codemirror/lang-markdown": [
+        "./node_modules/@codemirror/lang-markdown/dist/index.d.ts"
+      ],
+      "@replit/codemirror-vim": [
+        "./node_modules/@replit/codemirror-vim/dist/index.d.ts"
+      ],
+      "@codemirror/state": [
+        "./node_modules/@codemirror/state/dist/index.d.ts"
+      ],
+      "@codemirror/commands": [
+        "./node_modules/@codemirror/commands/dist/index.d.ts"
+      ],
+      "@codemirror/autocomplete": [
+        "./node_modules/@codemirror/autocomplete/dist/index.d.ts"
+      ],
+      "@lezer/highlight": [
+        "./node_modules/@lezer/highlight/dist/index.d.ts"
+      ],
+      "@codemirror/view": [
+        "./node_modules/@codemirror/view/dist/index.d.ts"
+      ]
     }
   }
 }

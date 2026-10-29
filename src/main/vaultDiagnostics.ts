@@ -3,6 +3,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import type { Dirent } from 'node:fs'
 import { assertSafeRelativePath, normalizeRelativePath } from '../shared/pathSafety'
+import { isObjectWorkspace } from './workspaceFormat'
 import type { VaultDiagnosticIssue, VaultDiagnosticsReport } from '../shared/types'
 
 /**
@@ -265,6 +266,7 @@ export function checksumManifestFiles(
 
 export async function readVaultSchemaVersion(rootPath: string): Promise<number> {
   const root = path.resolve(rootPath)
+  if (isObjectWorkspace(root)) return 2
   const migrations = await readJsonObject(path.join(root, 'migrations.json'))
   if (typeof migrations?.version === 'number' && Number.isInteger(migrations.version)) {
     return migrations.version

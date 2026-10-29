@@ -3,6 +3,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { ensureVaultManifest, getVaultManifestPath } from '../main/vaultManifest'
+import { assertWorkspaceMigrationComplete, isObjectWorkspace } from '../main/workspaceFormat'
+import { initializeObjectWorkspace } from '../main/workspaceMigration'
 import { readVaultManifestReport } from '../main/vaultContext'
 import {
   getVaultAgentDir,
@@ -38,6 +40,8 @@ export interface XWorkspaceBindingStoreOptions {
 }
 
 export function getDefaultXWorkspaceConfigDir(): string {
+  const override = process.env.XINGULAR_WORKSPACE_CONFIG_DIR?.trim()
+  if (override) return path.resolve(override)
   if (process.platform === 'win32') {
     return path.join(
       process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'),
@@ -225,7 +229,9 @@ export class XWorkspaceBindingStore {
 }
 
 async function initializeHeadlessVault(rootPath: string): Promise<void> {
+  assertWorkspaceMigrationComplete(rootPath)
   await fs.mkdir(path.resolve(rootPath), { recursive: true })
+  if ((await fs.readdir(rootPath)).length === 0) await initializeObjectWorkspace(rootPath)
   const manifest = await ensureVaultManifest(rootPath)
   const directories = [
     getVaultFleetingDir(rootPath),
@@ -266,8 +272,16 @@ export async function manifestFingerprint(rootPath: string): Promise<string> {
 
 export async function workspaceContentFingerprint(rootPath: string): Promise<string> {
   const entries: Array<{ relativePath: string; contentHash: string }> = []
-  for (const rootName of ['notebooks', 'projects', 'tasks', 'calendar', 'resources']) {
+  for (const rootName of isObjectWorkspace(rootPath) ? ['workspace', 'views', 'templates'] : ['notebooks', 'projects', 'tasks', 'calendar', 'resources']) {
     await collectCanonicalFiles(path.resolve(rootPath), rootName, rootName, entries)
+  }
+  if (isObjectWorkspace(rootPath)) {
+    for (const relativePath of ['.xingularity/workspace-format.json', '.xingularity/calendar-settings.json']) {
+      try {
+        const raw = await fs.readFile(path.join(rootPath, relativePath))
+        entries.push({ relativePath, contentHash: createHash('sha256').update(raw).digest('hex') })
+      } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error }
+    }
   }
   entries.sort((left, right) => left.relativePath.localeCompare(right.relativePath))
   const digest = createHash('sha256')

@@ -2,7 +2,8 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { validateVault } from '../src/main/vaultManager'
+import { initializeVault, validateVault } from '../src/main/vaultManager'
+import { WorkspaceService } from '../src/main/workspaceService'
 import { readVaultManifest } from '../src/main/vaultManifest'
 
 const tempRoots: string[] = []
@@ -19,6 +20,30 @@ afterEach(async () => {
 })
 
 describe('vaultManager', () => {
+  it.each(['running', 'failed'])(
+    'rejects a %s migration before initializing or opening its destination',
+    async (status) => {
+      const root = trackTempRoot(await fs.mkdtemp(path.join(os.tmpdir(), 'xingularity-vault-')))
+      await fs.mkdir(path.join(root, '.xingularity'))
+      const reportPath = path.join(root, '.xingularity/object-migration.json')
+      const report = JSON.stringify({ version: 1, status, errors: [] })
+      await fs.writeFile(reportPath, report)
+      await expect(validateVault(root)).rejects.toThrow('migration is incomplete')
+      await expect(initializeVault(root, true)).rejects.toThrow('migration is incomplete')
+      expect(() => new WorkspaceService({ rootPath: root })).toThrow('migration is incomplete')
+      expect(await fs.readdir(root)).toEqual(['.xingularity'])
+      expect(await fs.readFile(reportPath, 'utf8')).toBe(report)
+    }
+  )
+
+  it('rejects an unreadable migration report before creating vault metadata', async () => {
+    const root = trackTempRoot(await fs.mkdtemp(path.join(os.tmpdir(), 'xingularity-vault-')))
+    await fs.mkdir(path.join(root, '.xingularity'))
+    await fs.writeFile(path.join(root, '.xingularity/object-migration.json'), '{partial')
+    await expect(validateVault(root)).rejects.toThrow('report is unreadable')
+    expect(await fs.readdir(root)).toEqual(['.xingularity'])
+  })
+
   it('migrates legacy notes and app metadata into the canonical vault layout', async () => {
     const root = trackTempRoot(await fs.mkdtemp(path.join(os.tmpdir(), 'xingularity-vault-')))
     await fs.mkdir(path.join(root, 'notes'), { recursive: true })

@@ -16,7 +16,7 @@ import {
 import {
   ChevronRight,
   FileDown,
-  FileText,
+  MarkdownFileIcon,
   Link,
   MoreHorizontal,
   ExcalidrawFileIcon,
@@ -519,7 +519,7 @@ export function NotesTreeView({
               ) : previewEntry.kind === 'excalidraw' ? (
                 <ExcalidrawFileIcon className="h-4 w-4 shrink-0" />
               ) : (
-                <FileText className="h-4 w-4 shrink-0 text-foreground" strokeWidth={1.9} />
+                <MarkdownFileIcon className="h-4 w-4 shrink-0 text-foreground" strokeWidth={1.9} />
               )}
               <WorkspaceTextFade className="font-medium">{label}</WorkspaceTextFade>
             </div>
@@ -962,7 +962,7 @@ function TreeNode({
             {
               id: 'create-note',
               label: 'New note',
-              icon: <FileText aria-hidden="true" />,
+              icon: <MarkdownFileIcon aria-hidden="true" />,
               onSelect: () => handleMenuAction('create-note')
             },
             {
@@ -1004,7 +1004,7 @@ function TreeNode({
                   {
                     id: 'export-folder-markdown',
                     label: 'as Markdown',
-                    icon: <FileText aria-hidden="true" />,
+                    icon: <MarkdownFileIcon aria-hidden="true" />,
                     contextTestId: `note-tree-export-folder-markdown-context:${nodeData.relPath}`,
                     dropdownTestId: `note-tree-export-folder-markdown-dropdown:${nodeData.relPath}`,
                     onSelect: () => handleMenuAction('export-folder-markdown')
@@ -1634,7 +1634,7 @@ function renderTreeFileIcon(kind: NoteTreeNode['kind']): ReactElement {
     return <ExcalidrawFileIcon className={TREE_ICON_CLASS} />
   }
 
-  return <FileText className={cn(TREE_ICON_CLASS, 'text-foreground')} strokeWidth={1.9} />
+  return <MarkdownFileIcon className={cn(TREE_ICON_CLASS, 'text-foreground')} strokeWidth={1.9} />
 }
 
 function getTreeNodeKindLabel(kind: NoteTreeNode['kind']): string {

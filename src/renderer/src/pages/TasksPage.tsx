@@ -9,6 +9,8 @@ import { Input } from '@xingular/ui/ui/input'
 import { Search, ListTodo } from '@xingular/ui/ui/icons'
 import { WorkspaceHeaderSecondaryActions } from '@xingular/ui/ui/document-workspace'
 import { usePersistentTableSort } from '../hooks/usePersistentTableSort'
+import { useRegisterAssistantSurface } from '../hooks/assistantSurface'
+import { makeAssistantSource } from '../lib/assistantSources'
 import {
   filterTaskRows,
   getTaskFilterOptions,
@@ -49,6 +51,8 @@ export function TaskSearchInput({ value, onChange }: TaskSearchInputProps): Reac
 }
 
 export interface TasksPageProps {
+  assistantOrigin?: string
+  assistantTitle?: string
   projects: Project[]
   tasks: CalendarTask[]
   onOpenTask: (taskId: string, options?: TaskOpenOptions) => void
@@ -58,6 +62,8 @@ export interface TasksPageProps {
 }
 
 export function TasksPage({
+  assistantOrigin = 'view:tasks',
+  assistantTitle = 'Tasks',
   projects,
   tasks,
   onOpenTask,
@@ -79,6 +85,14 @@ export function TasksPage({
     TASK_TABLE_SORTABLE_COLUMNS
   )
   const activeSortState = viewState ? viewState.sortState : sortState
+  useRegisterAssistantSurface({
+    origin: assistantOrigin,
+    title: assistantTitle,
+    capture: async () => [await makeAssistantSource({
+      id: assistantOrigin, path: '', title: assistantTitle, kind: 'view', scope: `${filteredRows.length} filtered task rows`,
+      content: JSON.stringify(filteredRows.map(({ task, status, priority, taskType, projectLabel, milestoneLabel, tags }) => ({ title: task.title, status, priority, type: taskType, project: projectLabel, milestone: milestoneLabel, tags, date: task.date, endDate: task.endDate, time: task.time })))
+    })]
+  })
   const updateViewState = (patch: Partial<TaskWorkspaceViewState>): void => {
     if (viewState && onViewStateChange) {
       onViewStateChange({ ...viewState, ...patch })

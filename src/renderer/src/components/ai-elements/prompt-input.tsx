@@ -3,6 +3,9 @@ import { ArrowUp, LoaderCircle } from '@xingular/ui/ui/icons'
 import { cn } from '@xingular/ui/lib/utils'
 import { Button } from '@xingular/ui/ui/button'
 import { Textarea } from '@xingular/ui/ui/textarea'
+import { ChatComposerLayout } from '@xingular/ui/ui/chat-composer'
+import { OutputSpeed } from '@xingular/ui/ui/output-speed'
+import { CacheUsageBadge } from '@xingular/ui/ui/cache-usage-badge'
 import { handleCommandEnterSubmit } from '../../lib/formShortcuts'
 
 export interface PromptInputMessage {
@@ -15,36 +18,80 @@ interface PromptInputContextValue {
 
 const PromptInputContext = React.createContext<PromptInputContextValue>({})
 
-export const PromptInput = React.forwardRef<
-  HTMLFormElement,
-  React.FormHTMLAttributes<HTMLFormElement> & {
-    onSubmit?: (message: PromptInputMessage, event: React.FormEvent<HTMLFormElement>) => void
-  }
->(({ className, onSubmit, onKeyDownCapture, children, ...props }, ref) => {
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>): void => {
-    event.preventDefault()
-    const formData = new FormData(event.currentTarget)
-    const textValue = formData.get('prompt-input-message')
-    onSubmit?.({ text: typeof textValue === 'string' ? textValue : '' }, event)
-  }
+interface PromptInputProps extends Omit<React.FormHTMLAttributes<HTMLFormElement>, 'onSubmit'> {
+  onSubmit?: (message: PromptInputMessage, event: React.FormEvent<HTMLFormElement>) => void
+  actions?: React.ReactNode
+  composerClassName?: string
+  outputSpeed?: number | null
+  inputTokens?: number | null
+  cacheReadTokens?: number | null
+  cacheWriteTokens?: number | null
+}
 
-  return (
-    <PromptInputContext.Provider value={{ onSubmit }}>
-      <form
-        ref={ref}
-        className={cn('rounded-lg border bg-card p-3 text-card-foreground', className)}
-        onSubmit={handleSubmit}
-        onKeyDownCapture={(event) => {
-          handleCommandEnterSubmit(event)
-          onKeyDownCapture?.(event)
-        }}
-        {...props}
-      >
-        {children}
-      </form>
-    </PromptInputContext.Provider>
-  )
-})
+export const PromptInput = React.forwardRef<HTMLFormElement, PromptInputProps>(
+  ({
+    className,
+    composerClassName,
+    onSubmit,
+    onKeyDownCapture,
+    actions,
+    children,
+    outputSpeed,
+    inputTokens,
+    cacheReadTokens,
+    cacheWriteTokens,
+    ...props
+  }, ref) => {
+    const handleSubmit = (event: React.FormEvent<HTMLFormElement>): void => {
+      event.preventDefault()
+      const formData = new FormData(event.currentTarget)
+      const textValue = formData.get('prompt-input-message')
+      onSubmit?.({ text: typeof textValue === 'string' ? textValue : '' }, event)
+    }
+
+    return (
+      <PromptInputContext.Provider value={{ onSubmit }}>
+        <form
+          ref={ref}
+          className={cn('w-full', className)}
+          onSubmit={handleSubmit}
+          onKeyDownCapture={(event) => {
+            handleCommandEnterSubmit(event)
+            onKeyDownCapture?.(event)
+          }}
+          {...props}
+        >
+          <ChatComposerLayout
+            className={cn('border text-card-foreground', composerClassName)}
+            input={children}
+            actions={actions}
+            status={
+              outputSpeed === undefined && inputTokens === undefined && cacheReadTokens === undefined && cacheWriteTokens === undefined
+                ? undefined
+                : (
+                  <div className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1">
+                    {outputSpeed !== undefined ? <OutputSpeed value={outputSpeed} /> : null}
+                    {inputTokens !== undefined ? (
+                      <span
+                        role="img"
+                        aria-label={`Uncached input: ${inputTokens === null ? 'not recorded' : `${inputTokens.toLocaleString()} tokens`}`}
+                        className="text-xs tabular-nums text-muted-foreground"
+                      >
+                        ↓ {inputTokens === null ? '—' : inputTokens.toLocaleString()} input
+                      </span>
+                    ) : null}
+                    {cacheReadTokens !== undefined || cacheWriteTokens !== undefined ? (
+                      <CacheUsageBadge cacheReadTokens={cacheReadTokens ?? null} cacheWriteTokens={cacheWriteTokens ?? null} />
+                    ) : null}
+                  </div>
+                )
+            }
+          />
+        </form>
+      </PromptInputContext.Provider>
+    )
+  }
+)
 PromptInput.displayName = 'PromptInput'
 
 export const PromptInputHeader = React.forwardRef<
@@ -89,7 +136,7 @@ export const PromptInputFooter = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn('flex items-center justify-between gap-3 px-2 pb-1 pt-1', className)}
+    className={cn('flex w-full items-center justify-between gap-3 px-2 pb-1 pt-1', className)}
     {...props}
   />
 ))

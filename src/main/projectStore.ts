@@ -1,6 +1,8 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import type { Project } from '../shared/types'
+import { isObjectWorkspace } from './workspaceFormat'
+import { WorkspaceObjectStore } from './workspaceObjectStore'
 import {
   deleteLegacyVaultPath,
   getLegacyPageVaultProjectsPath,
@@ -30,6 +32,7 @@ export class ProjectStore {
   }
 
   async read(): Promise<ProjectStorageSnapshot> {
+    if (isObjectWorkspace(this.vaultRoot)) return { canonicalFiles: true, projects: await new WorkspaceObjectStore(this.vaultRoot).readProjects(), projectIcons: {} }
     const canonical = await this.readCanonicalFiles()
     if (canonical) {
       return canonical
@@ -45,6 +48,7 @@ export class ProjectStore {
   }
 
   async writeAll(projects: Project[]): Promise<void> {
+    if (isObjectWorkspace(this.vaultRoot)) return new WorkspaceObjectStore(this.vaultRoot).writeProjects(projects)
     await fs.mkdir(this.projectsDir, { recursive: true })
     const existingEntries = await fs.readdir(this.projectsDir, { withFileTypes: true })
     const nextPaths = new Set<string>()
@@ -68,6 +72,7 @@ export class ProjectStore {
   }
 
   async cleanupLegacyFiles(): Promise<void> {
+    if (isObjectWorkspace(this.vaultRoot)) return
     await Promise.all([
       fs.rm(getLegacyPageVaultProjectsPath(this.vaultRoot), { force: true }),
       deleteLegacyVaultPath(getLegacyVaultProjectsPath(this.vaultRoot), this.vaultRoot),

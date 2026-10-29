@@ -14,6 +14,7 @@ import { ResourceFiltersPopover } from '../components/ResourceFiltersPopover'
 import {
   getResourceFilterOptions,
   getResourcePageRows,
+  filterResourceRows,
   type ResourceFilterState
 } from '../lib/resourceRows'
 import type { ResourceWorkspaceViewState } from '../lib/workspaceViewState'
@@ -22,6 +23,8 @@ import type { WorkspaceOpenOptions } from '../lib/workspaceOpen'
 import { Search } from '@xingular/ui/ui/icons'
 import { WorkspaceHeaderSecondaryActions } from '@xingular/ui/ui/document-workspace'
 import { Input } from '@xingular/ui/ui/input'
+import { useRegisterAssistantSurface } from '../hooks/assistantSurface'
+import { makeAssistantSource } from '../lib/assistantSources'
 
 export interface ResourceSearchInputProps {
   value: string
@@ -52,6 +55,8 @@ export function ResourceSearchInput({ value, onChange }: ResourceSearchInputProp
 }
 
 export interface ResourcesPageProps {
+  assistantOrigin?: string
+  assistantTitle?: string
   projects: Project[]
   noteTree: NoteTreeNode[]
   folderColors?: FolderColorMap
@@ -74,6 +79,8 @@ export interface ResourcesPageProps {
 }
 
 export function ResourcesPage({
+  assistantOrigin = 'view:resources',
+  assistantTitle = 'Resources',
   projects,
   noteTree,
   folderColors = {},
@@ -104,6 +111,14 @@ export function ResourcesPage({
     () => getResourceFilterOptions(resourceRows, projects),
     [projects, resourceRows]
   )
+  useRegisterAssistantSurface({
+    origin: assistantOrigin,
+    title: assistantTitle,
+    capture: async () => {
+      const visible = filterResourceRows(resourceRows, resourceFilters)
+      return [await makeAssistantSource({ id: assistantOrigin, path: '', title: assistantTitle, kind: 'view', scope: `${visible.length} filtered resource rows · visible metadata only`, content: JSON.stringify(visible.map(({ resource, projectNames }) => ({ title: resource.title, type: resource.type, provider: resource.provider, state: resource.state, projects: projectNames, labels: resource.labels }))) })]
+    }
+  })
   const updateResourceFilters = (nextFilters: ResourceFilterState): void => {
     if (viewState && onViewStateChange) {
       onViewStateChange({ ...viewState, filters: nextFilters })

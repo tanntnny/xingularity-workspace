@@ -1,10 +1,15 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
+import { assertWorkspaceMigrationComplete, isObjectWorkspace } from './workspaceFormat'
+import { WorkspaceObjectStore } from './workspaceObjectStore'
 import { FileService, sanitizeNotePath } from './fileService'
 import { ProjectStore } from './projectStore'
 import { TaskStore } from './taskStore'
 import { ResourceService } from './resourceService'
+import { LinkedFolderService } from './linkedFolderService'
+import { resolveLinkableFolder } from './linkedFolderMarker'
+import type { LinkedFolderScanReport, LinkedFolderStatus } from '../shared/linkedFolders'
 import { readVaultManifestReport, buildVaultContext, searchVaultContext } from './vaultContext'
 import { getVaultAttachmentsDir, getVaultNotebooksDir } from './vaultData'
 import { withWorkspaceMutationLock } from './workspaceMutationLock'
@@ -140,6 +145,8 @@ export type WorkspaceOperationInput =
   | { operation: 'resource.link'; input: ResourceProjectLinksInput }
   | { operation: 'resource.relate'; input: WorkspaceResourceRelationInput }
   | { operation: 'resource.refresh'; input: { resourceId: string } }
+  | { operation: 'project.folder.link'; input: { projectId: string; folderPath: string } }
+  | { operation: 'project.folder.unlink'; input: { resourceId: string; removeMarker?: boolean } }
 
 export class WorkspaceService {
   readonly rootPath: string
@@ -149,9 +156,11 @@ export class WorkspaceService {
   private readonly projectStore: ProjectStore
   private readonly taskStore: TaskStore
   private readonly resourceService: ResourceService
+  private readonly linkedFolders: LinkedFolderService
 
   constructor(options: WorkspaceServiceOptions) {
     this.rootPath = path.resolve(options.rootPath)
+    assertWorkspaceMigrationComplete(this.rootPath)
     this.now = options.now ?? (() => new Date())
     this.lockWaitMs = options.lockWaitMs ?? 5_000
     this.fileService = new FileService(
@@ -162,6 +171,10 @@ export class WorkspaceService {
     this.projectStore = new ProjectStore(this.rootPath)
     this.taskStore = new TaskStore(this.rootPath)
     this.resourceService = new ResourceService(this.rootPath, { mutationLock: false })
+    this.linkedFolders = new LinkedFolderService({
+      vaultRoot: this.rootPath,
+      resources: this.resourceService
+    })
   }
 
   async status(): Promise<WorkspaceStatus> {
@@ -297,6 +310,22 @@ export class WorkspaceService {
     return this.resourceService.preview(resourceId, allowContent)
   }
 
+  /** Folders linked to projects on this device. Paths are device-local; `context` and `search` never include them. */
+  listLinkedFolders(projectId?: string): Promise<LinkedFolderStatus[]> {
+    return this.linkedFolders.list(projectId)
+  }
+
+  /** Proposes folders for projects that have none on this device. It writes nothing. */
+  async discoverLinkedFolders(root: string): Promise<LinkedFolderScanReport> {
+    const snapshot = await this.projectStore.read()
+    return this.linkedFolders.scan({
+      root,
+      projects: snapshot.projects
+        .filter((project) => project.state !== 'archived')
+        .map((project) => ({ id: project.id, name: project.name }))
+    })
+  }
+
   previewOperation(
     operation: WorkspaceOperationInput['operation'],
     input: unknown
@@ -386,6 +415,28 @@ export class WorkspaceService {
       case 'project.meeting.delete':
         await this.getProject(String(input.projectId))
         return
+      case 'project.folder.link': {
+        await this.getProject(String(input.projectId))
+        if (typeof input.folderPath !== 'string' || !input.folderPath.trim()) {
+          throw new XWorkspaceError('invalid-input', 'A folder path is required')
+        }
+        try {
+          await resolveLinkableFolder(input.folderPath, { vaultRoot: this.rootPath })
+        } catch (error) {
+          throw new XWorkspaceError(
+            'invalid-input',
+            error instanceof Error ? error.message : String(error)
+          )
+        }
+        return
+      }
+      case 'project.folder.unlink': {
+        const links = await this.linkedFolders.list()
+        if (!links.some((link) => link.resourceId === String(input.resourceId))) {
+          throw new XWorkspaceError('not-found', `Linked folder not found: ${input.resourceId}`)
+        }
+        return
+      }
       case 'resource.create':
         if (typeof input.canonicalUri !== 'string' || !input.canonicalUri.trim()) {
           throw new XWorkspaceError('invalid-input', 'A resource canonicalUri is required')
@@ -450,6 +501,48 @@ export class WorkspaceService {
         return this.updateProjectMeeting(request.input)
       case 'project.meeting.delete':
         return this.deleteProjectMeeting(request.input.projectId, request.input.meetingId)
+      case 'project.folder.link': {
+        const linked = await this.linkedFolders.link(request.input)
+        const snapshot = await this.projectStore.read()
+        await this.projectStore.writeAll(
+          snapshot.projects.map((project) =>
+            project.id === request.input.projectId
+              ? {
+                  ...project,
+                  resourceRefs: [
+                    ...(project.resourceRefs ?? []).filter((ref) => ref.id !== linked.resource.id),
+                    linked.resource
+                  ]
+                }
+              : project
+          )
+        )
+        return { ...linked.status, marker: linked.marker.status, created: linked.created }
+      }
+      case 'project.folder.unlink': {
+        const operationId = randomUUID()
+        const resourceSnapshot = await this.resourceService.list()
+        const projectSnapshot = await this.projectStore.read()
+        await this.archiveJsonSnapshot(resourceSnapshot, 'resources.json', operationId)
+        await this.archiveJsonSnapshot(projectSnapshot.projects, 'projects.json', operationId)
+        const result = await this.linkedFolders.unlink(request.input.resourceId, {
+          removeMarker: request.input.removeMarker
+        })
+        await this.projectStore.writeAll(
+          projectSnapshot.projects.map((project) => ({
+            ...project,
+            resourceRefs: project.resourceRefs?.filter(
+              (ref) => ref.id !== request.input.resourceId
+            )
+          }))
+        )
+        return {
+          resourceId: request.input.resourceId,
+          unlinked: true,
+          marker: result.marker,
+          operationId
+        }
+      }
       case 'resource.create':
         return this.resourceService.add(request.input)
       case 'resource.update':
@@ -527,6 +620,7 @@ export class WorkspaceService {
     relPath: string
   ): Promise<{ path: string; deleted: true; operationId: string }> {
     const normalizedPath = sanitizeNotePath(relPath)
+    if (isObjectWorkspace(this.rootPath)) await new WorkspaceObjectStore(this.rootPath).assertCanDelete(normalizedPath)
     const source = path.join(getVaultNotebooksDir(this.rootPath), normalizedPath)
     const operationId = randomUUID()
     await this.archivePath(source, path.join('notebooks', normalizedPath), operationId)
@@ -544,6 +638,7 @@ export class WorkspaceService {
     const now = this.now().toISOString()
     const description = input.description?.trim() ?? ''
     const project: Project = {
+      ...(input.folderPath ? { folderPath: input.folderPath } : {}),
       id: `project-${randomUUID()}`,
       name,
       summary: description,
