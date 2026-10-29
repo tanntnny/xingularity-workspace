@@ -3,6 +3,7 @@
   "include": [
     "electron.vite.config.*",
     "scripts/**/*",
+    "src/core/**/*",
     "src/main/**/*",
     "src/preload/**/*",
     "src/shared/**/*",
