@@ -1,4 +1,0 @@
-#!/usr/bin/env node
-
-// Compatibility alias for the Xingular vault CLI.
-require('./xingular')

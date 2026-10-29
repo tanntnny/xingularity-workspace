@@ -8,6 +8,7 @@ import { TaskSearchInput, TasksPage } from '../src/renderer/src/pages/TasksPage'
 import { getTaskPageRows, type TaskFilterOptions } from '../src/renderer/src/lib/taskRows'
 import type { TaskWorkspaceViewState } from '../src/renderer/src/lib/workspaceViewState'
 import type { CalendarTask, Project } from '../src/shared/types'
+import type { SavedTaskView } from '../src/shared/workspaceApi'
 
 const project: Project = {
   id: 'project-1',
@@ -57,6 +58,96 @@ const taskRows = getTaskPageRows(
   [project]
 )
 
+const baseProps = {
+  projects: [project],
+  tasks: [] as CalendarTask[],
+  view: null,
+  weeklyHourHeightPx: 48,
+  onWeeklyHourHeightChange: () => undefined,
+  onOpenTask: () => undefined,
+  onUpdateTask: () => undefined,
+  onDeleteTask: () => undefined,
+  onCreateTaskOn: async () => task('created'),
+  onViewChange: () => undefined,
+  onSaveAsView: () => undefined
+}
+
+function savedView(
+  kind: SavedTaskView['kind'],
+  config: Record<string, unknown> = {}
+): SavedTaskView {
+  return {
+    id: `view-${kind}`,
+    name: `A ${kind}`,
+    kind,
+    config,
+    createdAt: '2026-08-01T00:00:00.000Z',
+    updatedAt: '2026-08-01T00:00:00.000Z'
+  }
+}
+
+describe('TasksPage view kinds', () => {
+  const tasks = [
+    task('task-board-1', { title: 'Write spec', status: 'in-progress' }),
+    task('task-board-2', { title: 'Ship it', status: 'completed', completed: true }),
+    task('task-board-3', { title: 'Someday', status: 'backlog' })
+  ]
+
+  it('renders a board with one column per status and the matching cards', () => {
+    const markup = renderToStaticMarkup(
+      createElement(TasksPage, { ...baseProps, tasks, view: savedView('board') })
+    )
+    expect(markup).toContain('data-testid="task-board"')
+    for (const status of [
+      'backlog',
+      'pending',
+      'in-progress',
+      'blocked',
+      'completed',
+      'canceled'
+    ]) {
+      expect(markup).toContain(`data-testid="task-board-column:${status}"`)
+    }
+    expect(markup).toContain('data-testid="task-board-card:task-board-1"')
+    expect(markup).toContain('data-testid="task-board-card:task-board-3"')
+    expect(markup).not.toContain('data-testid="tasks-table"')
+  })
+
+  it('applies a saved view filter to the board', () => {
+    const markup = renderToStaticMarkup(
+      createElement(TasksPage, {
+        ...baseProps,
+        tasks,
+        view: savedView('board', {
+          filters: { statuses: ['backlog'] },
+          groupBy: 'none',
+          sortState: null
+        })
+      })
+    )
+    expect(markup).toContain('data-testid="task-board-card:task-board-3"')
+    expect(markup).not.toContain('data-testid="task-board-card:task-board-1"')
+  })
+
+  it('renders calendar controls and the saved range for a calendar view', () => {
+    const markup = renderToStaticMarkup(
+      createElement(TasksPage, {
+        ...baseProps,
+        tasks,
+        view: savedView('calendar', {
+          filters: {},
+          groupBy: 'none',
+          sortState: null,
+          calendarMode: 'week'
+        })
+      })
+    )
+    expect(markup).toContain('data-testid="calendar-controls"')
+    expect(markup).toContain('data-testid="calendar-current-period"')
+    expect(markup).not.toContain('data-testid="tasks-table"')
+  })
+})
+
 describe('TasksPage', () => {
   it('renders a controlled workspace view without replacing the task table', () => {
     const viewState: TaskWorkspaceViewState = {
@@ -66,11 +157,9 @@ describe('TasksPage', () => {
     }
     const markup = renderToStaticMarkup(
       createElement(TasksPage, {
-        projects: [project],
+        ...baseProps,
         tasks: [taskRows[0]!.task, taskRows[1]!.task],
-        onOpenTask: () => undefined,
-        viewState,
-        onViewStateChange: () => undefined
+        view: savedView('table', viewState as unknown as Record<string, unknown>)
       })
     )
 
@@ -83,11 +172,7 @@ describe('TasksPage', () => {
 
   it('renders the global task table with planning context', () => {
     const markup = renderToStaticMarkup(
-      createElement(TasksPage, {
-        projects: [project],
-        tasks: [taskRows[0]!.task],
-        onOpenTask: () => undefined
-      })
+      createElement(TasksPage, { ...baseProps, tasks: [taskRows[0]!.task] })
     )
 
     expect(markup).toContain('data-testid="tasks-page"')
@@ -151,11 +236,7 @@ describe('TasksPage', () => {
       })
     )
     const emptyMarkup = renderToStaticMarkup(
-      createElement(TasksPage, {
-        projects: [],
-        tasks: [],
-        onOpenTask: () => undefined
-      })
+      createElement(TasksPage, { ...baseProps, projects: [], tasks: [] })
     )
 
     expect(groupedMarkup).toContain('data-testid="table-row-list-group:project:project-1"')
@@ -171,9 +252,8 @@ describe('TasksPage', () => {
   it('renders a duplicate button for each task when duplication is available', () => {
     const markup = renderToStaticMarkup(
       createElement(TasksPage, {
-        projects: [project],
+        ...baseProps,
         tasks: [taskRows[0]!.task],
-        onOpenTask: () => undefined,
         onDuplicateTask: () => undefined
       })
     )

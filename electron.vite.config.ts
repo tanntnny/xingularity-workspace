@@ -8,10 +8,7 @@ export default defineConfig({
     plugins: [xingularUi()],
     build: {
       rollupOptions: {
-        input: {
-          index: resolve('src/main/index.ts'),
-          assistantWorker: resolve('src/main/assistantWorker.ts')
-        }
+        input: { index: resolve('src/main/index.ts') }
       }
     }
   },

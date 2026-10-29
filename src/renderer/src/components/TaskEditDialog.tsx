@@ -32,6 +32,9 @@ import { Copy } from '@xingular/ui/ui/icons'
 import { WorkspaceIconButton } from '@xingular/ui/ui/document-workspace'
 import { TaskRecurrenceEditor } from './TaskRecurrenceEditor'
 
+// Vim editing is not part of the product; the shared editor still takes the prop.
+const NO_VIM_KEY_MAPPINGS: NoteVimKeyMapping[] = []
+
 const TASK_DIALOG_STATUS_CHIP_CLASS_NAME =
   'max-w-full justify-start rounded-[var(--radius-button-pill)]'
 const TASK_DIALOG_GROUPED_STATUS_CHIP_CLASS_NAME =
@@ -53,9 +56,6 @@ export interface TaskEditDialogProps {
     taskId: string,
     recurrence: TaskRecurrenceDraft | null
   ) => void | Promise<void>
-  onOpenFullPage: () => void | Promise<void>
-  vimModeEnabled: boolean
-  vimKeyMappings: NoteVimKeyMapping[]
 }
 
 export function TaskEditDialog({
@@ -68,10 +68,7 @@ export function TaskEditDialog({
   onSave,
   onDelete,
   onDuplicate,
-  onConfigureRecurrence,
-  onOpenFullPage,
-  vimModeEnabled,
-  vimKeyMappings
+  onConfigureRecurrence
 }: TaskEditDialogProps): ReactElement {
   const [titleDraft, setTitleDraft] = useState(() => (isNewTask ? '' : task.title))
   const [priority, setPriority] = useState<TaskPriority>(task.priority ?? 'low')
@@ -222,25 +219,6 @@ export function TaskEditDialog({
     onClose()
   }
 
-  const handleOpenFullPage = async (): Promise<void> => {
-    if (closeHandledRef.current) return
-
-    if (isNewTask && !titleDraft.trim()) {
-      titleInputRef.current?.focus()
-      return
-    }
-
-    closeHandledRef.current = true
-
-    await flushDescription()
-    const patch = buildPatch()
-    if (Object.keys(patch).length > 0) {
-      await onSave(task.id, patch)
-    }
-    onClose()
-    await onOpenFullPage()
-  }
-
   const handleDelete = (): void => {
     if (closeHandledRef.current) return
     closeHandledRef.current = true
@@ -283,7 +261,6 @@ export function TaskEditDialog({
       openFullPageTestId="task-open-full-page"
       onTitleChange={setTitleDraft}
       onClose={handleClose}
-      onOpenFullPage={handleOpenFullPage}
       headerLeadingAction={
         onConfigureRecurrence ? (
           <TaskRecurrenceEditor
@@ -323,8 +300,8 @@ export function TaskEditDialog({
             onDropFile={async () => null}
             onPasteImage={async () => null}
             notes={[]}
-            vimModeEnabled={vimModeEnabled}
-            vimKeyMappings={vimKeyMappings}
+            vimModeEnabled={false}
+            vimKeyMappings={NO_VIM_KEY_MAPPINGS}
           />
         </div>
         <div

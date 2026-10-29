@@ -1,33 +1,9 @@
-import type { AppPage } from '../navigation'
-import {
-  Bolt,
-  Box,
-  BookOpen,
-  BrandMastercard,
-  CalendarEvent,
-  ChartDots3,
-  Files,
-  ListTodo,
-  Shield,
-  Settings2,
-  StickyNotePageIcon,
-  Table,
-  type FilledIcon
-} from '@xingular/ui/ui/icons'
+import type { AppPage } from '../app/navigation'
+import { Box, ListTodo, Settings2, Table, type FilledIcon } from '@xingular/ui/ui/icons'
 
-export const APP_PAGE_ICONS: Record<AppPage, FilledIcon> = {
-  stickyNote: StickyNotePageIcon,
-  knowledge: ChartDots3,
-  notes: Files,
+export const APP_PAGE_ICONS = {
   projects: Box,
   tasks: ListTodo,
   resources: Table,
-  subscriptions: BrandMastercard,
-  calendar: CalendarEvent,
-  schedules: Bolt,
-  schedulingGuide: BookOpen,
-  designAudit: Shield,
   settings: Settings2
-}
-
-export const VaultIcon = Box
+} satisfies Record<AppPage, FilledIcon>

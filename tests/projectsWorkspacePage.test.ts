@@ -9,15 +9,11 @@ import {
 } from '../src/renderer/src/pages/ProjectsWorkspacePage'
 import { normalizeResourceInput, notebookResourceUri } from '../src/shared/resourceDomain'
 import { formatProjectUpdatedDate } from '../src/renderer/src/lib/projectDateLabels'
-import { filterProjectsByName, filterProjectsForWorkspace } from '../src/renderer/src/lib/projectTaskRows'
-import type {
-  CalendarTask,
-  NoteTreeNode,
-  Project,
-  ProjectMeeting,
-  ProjectMilestone,
-  ResourceRef
-} from '../src/shared/types'
+import {
+  filterProjectsByName,
+  filterProjectsForWorkspace
+} from '../src/renderer/src/lib/projectTaskRows'
+import type { CalendarTask, Project, ProjectMilestone, ResourceRef } from '../src/shared/types'
 
 const project: Project = {
   id: 'project-1',
@@ -50,22 +46,10 @@ const milestone: ProjectMilestone = {
   updatedAt: '2026-08-20T00:00:00.000Z'
 }
 
-const notebookTree: NoteTreeNode[] = [
-  {
-    id: 'folder:Projects/Alpha Project',
-    kind: 'folder',
-    relPath: 'Projects/Alpha Project',
-    name: 'Alpha Project',
-    isLinked: false,
-    children: []
-  }
-]
-
 function renderProjectsPage(
-  view: 'list' | 'home' | 'meetings' | 'resources' = 'list',
+  view: 'list' | 'home' | 'resources' = 'list',
   projectToRender: Project = project,
   resources: ResourceRef[] = [],
-  googleDriveEnabled = false,
   tasksToRender: CalendarTask[] = [task],
   favoriteProjectIds: string[] = []
 ): string {
@@ -82,30 +66,17 @@ function renderProjectsPage(
       onOpenProject: () => undefined,
       onToggleProjectFavorite: () => undefined,
       onToggleProjectArchive: () => undefined,
-      onExportProjectContext: () => undefined,
       onDeleteProject: () => undefined,
       onOpenProjectUpdates: () => undefined,
       onCreateProjectUpdate: async () => undefined,
       onUpdateProjectUpdate: async () => undefined,
       onDeleteProjectUpdate: async () => undefined,
-      onCreateProjectMeeting: async () => undefined,
-      onUpdateProjectMeeting: async () => undefined,
-      onDeleteProjectMeeting: async () => undefined,
-      noteTree: notebookTree,
-      folderColors: {},
       resources,
       relations: [],
       onAddResource: async () => undefined,
-      onSetProjectNotebook: async () => undefined,
       onUpdateResource: async () => undefined,
       onDetachResource: async () => undefined,
       onOpenResource: async () => undefined,
-      onOpenNotebookResource: () => undefined,
-      googleDriveEnabled,
-      notes: [],
-      vimModeEnabled: false,
-      vimKeyMappings: [],
-      onOpenNoteLink: () => undefined,
       onCreateTask: async () => task,
       onCreateMilestone: async () => milestone,
       onUpdateMilestone: () => undefined,
@@ -145,7 +116,7 @@ function renderProjectsRightPanel(
 
 describe('Projects workspace list UI', () => {
   it('renders All Projects as an accessible Scheduling-style table', () => {
-    const markup = renderProjectsPage('list', project, [], false, [task], [project.id])
+    const markup = renderProjectsPage('list', project, [], [task], [project.id])
 
     expect(markup).not.toContain('px-16')
     expect(markup).toContain('data-testid="all-projects-page"')
@@ -249,7 +220,7 @@ describe('Projects workspace list UI', () => {
       ...project,
       endDate: '2026-08-31'
     }
-    const markup = renderProjectsPage('list', datedProject, [], false, [completedTask])
+    const markup = renderProjectsPage('list', datedProject, [], [completedTask])
 
     expect(markup).toContain('>Project</span>')
     expect(markup).toContain('>Progress</span>')
@@ -324,10 +295,7 @@ describe('Projects workspace list UI', () => {
       milestoneId: currentMilestone.id,
       priority: 'high'
     }
-    const markup = renderProjectsPage('list', currentProject, [], false, [
-      completedTask,
-      currentTask
-    ])
+    const markup = renderProjectsPage('list', currentProject, [], [completedTask, currentTask])
 
     expect(markup).not.toContain('>Current milestone</th>')
     expect(markup).toContain('>Current launch</span>')
@@ -353,7 +321,6 @@ describe('Projects workspace list UI', () => {
       'list',
       { ...project, milestones: [completeMilestone] },
       [],
-      false,
       [completedTask]
     )
 
@@ -381,7 +348,7 @@ describe('Projects workspace list UI', () => {
       title: longTaskTitle,
       milestoneId: longMilestone.id
     }
-    const markup = renderProjectsPage('list', longProject, [], false, [longTask])
+    const markup = renderProjectsPage('list', longProject, [], [longTask])
     const rowStart = markup.indexOf('data-testid="all-project-row:project-1"')
     const rowEnd = markup.indexOf('</tr>', rowStart)
     const rowMarkup = markup.slice(rowStart, rowEnd)
@@ -429,7 +396,6 @@ describe('Projects workspace list UI', () => {
         milestones: [completeMilestone, currentMilestone, unreachedMilestone]
       },
       [],
-      false,
       [completedTask, currentTask]
     )
     const findIconTag = (milestoneId: string): string =>
@@ -479,9 +445,12 @@ describe('Projects workspace list UI', () => {
       completed: true,
       status: 'completed'
     }
-    const markup = renderProjectsPage('home', { ...project, milestones: [milestone] }, [], false, [
-      completedMilestoneTask
-    ])
+    const markup = renderProjectsPage(
+      'home',
+      { ...project, milestones: [milestone] },
+      [],
+      [completedMilestoneTask]
+    )
 
     expect(markup).toContain('data-testid="project-milestone-progress:milestone-1"')
     expect(markup).toContain('data-testid="project-milestone-progress-ring:milestone-1"')
@@ -542,24 +511,6 @@ describe('Projects workspace list UI', () => {
     expect(projectMarkup).toContain('>Description</p>')
   })
 
-  it('keeps Google Docs import in Google Drive resource actions', () => {
-    const googleDriveResource = normalizeResourceInput({
-      type: 'external',
-      canonicalUri: 'https://drive.google.com/open?id=drive-file-1',
-      title: 'Drive brief'
-    })
-    const markup = renderProjectsPage(
-      'resources',
-      { ...project, resourceRefs: [googleDriveResource] },
-      [googleDriveResource],
-      true
-    )
-
-    expect(markup).toContain(`data-testid="project-resource-row:${googleDriveResource.id}"`)
-    expect(markup).not.toContain('aria-label="Attach Google Docs"')
-    expect(markup).not.toContain('data-testid="project-resource-add-row"')
-  })
-
   it('renders project view tabs as standalone text buttons', () => {
     const markup = renderToStaticMarkup(
       createElement(ProjectsWorkspaceSecondaryActions, {
@@ -572,39 +523,15 @@ describe('Projects workspace list UI', () => {
     expect(markup).toContain('data-testid="project-view-tabs"')
     expect(markup).toContain('data-testid="project-view-tab:home"')
     expect(markup).toContain('data-testid="project-view-tab:pulse"')
-    expect(markup).toContain('data-testid="project-view-tab:meetings"')
     expect(markup).toContain('data-testid="project-view-tab:resources"')
     expect(markup).toContain('aria-controls="project-view-panel"')
     expect(markup).toContain('>Overview</span>')
     expect(markup).toContain('>Activity</span>')
-    expect(markup).toContain('>Meeting</span>')
     expect(markup).toContain('>Resources</span>')
     expect(markup).not.toContain('Project Home')
     expect(markup).not.toContain('>Pulse</button>')
     expect(markup).not.toContain('data-testid="project-view-tab-icon:home"')
     expect(markup).not.toContain('data-testid="project-view-tab-icon:pulse"')
-  })
-
-  it('renders the project meeting page with meeting metadata controls', () => {
-    const meeting: ProjectMeeting = {
-      id: 'meeting-1',
-      projectId: project.id,
-      markdown: 'Decided to ship the launch next week.',
-      type: 'planning',
-      outcome: 'decisions-made',
-      createdAt: '2026-08-20T11:00:00.000Z',
-      updatedAt: '2026-08-20T11:00:00.000Z'
-    }
-    const markup = renderProjectsPage('meetings', { ...project, meetings: [meeting] })
-
-    expect(markup).toContain('data-testid="project-meeting-page"')
-    expect(markup).toContain('data-testid="project-meeting-composer"')
-    expect(markup).toContain('data-testid="project-meeting-type-select"')
-    expect(markup).toContain('data-testid="project-meeting-outcome-select"')
-    expect(markup).toContain('data-testid="project-meeting-feed"')
-    expect(markup).toContain('data-testid="project-meeting-card:meeting-1"')
-    expect(markup).toContain('>Planning</span>')
-    expect(markup).toContain('>Decisions made</span>')
   })
 
   it('renders project descriptions as an inline Markdown editor', () => {
@@ -613,7 +540,7 @@ describe('Projects workspace list UI', () => {
         initialContent: '# Alpha brief\n\nA **Markdown** description.',
         onSave: () => undefined,
         testId: 'project-main-detail-description-editor',
-        vimModeEnabled: true,
+        vimModeEnabled: false,
         vimKeyMappings: []
       })
     )
@@ -622,7 +549,7 @@ describe('Projects workspace list UI', () => {
     expect(markup).toContain('aria-label="Project description"')
     expect(markup).toContain('data-testid="note-block-editor"')
     expect(markup).toContain('data-editor-density="compact"')
-    expect(markup).toContain('data-vim-mode="normal"')
+    expect(markup).not.toContain('data-vim-mode')
     expect(markup).not.toContain('data-testid="project-main-detail-description-editor-status"')
     expect(markup).not.toContain('data-testid="project-main-detail-description-editor-count"')
     expect(markup).not.toContain('border border-border')

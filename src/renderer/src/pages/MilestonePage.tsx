@@ -112,10 +112,7 @@ export function MilestonePageContent({
             />
           ) : null}
         </ChipGroup>
-        <span
-          className="min-w-0 flex-1 text-xs text-muted-foreground"
-          title={project.name}
-        >
+        <span className="min-w-0 flex-1 text-xs text-muted-foreground" title={project.name}>
           <WorkspaceTextFade className="min-w-0">{project.name} · Milestone</WorkspaceTextFade>
         </span>
       </div>

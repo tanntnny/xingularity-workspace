@@ -1,14 +1,12 @@
 import type { Project } from '../../../shared/types'
 import type { ActionMenuGroup } from '@xingular/ui/ui/action-menu'
-import { Archive, Download, FolderOpen, Star, StarOutline, Trash2 } from '@xingular/ui/ui/icons'
+import { Archive, FolderOpen, Star, StarOutline, Trash2 } from '@xingular/ui/ui/icons'
 
 export interface ProjectMenuActionHandlers {
   isFavorite: boolean
-  isExporting?: boolean
   onOpen: (project: Project) => void
   onToggleFavorite: (project: Project) => void
   onToggleArchive: (project: Project) => void
-  onExport: (project: Project) => void
   onDelete: (project: Project) => void
 }
 
@@ -49,13 +47,6 @@ export function getProjectMenuGroups(
           label: project.state === 'archived' ? 'Unarchive project' : 'Archive project',
           icon: <Archive aria-hidden="true" />,
           onSelect: () => handlers.onToggleArchive(project)
-        },
-        {
-          id: 'export',
-          label: handlers.isExporting ? 'Exporting project context…' : 'Export project context',
-          icon: <Download aria-hidden="true" />,
-          disabled: handlers.isExporting,
-          onSelect: () => handlers.onExport(project)
         }
       ]
     },

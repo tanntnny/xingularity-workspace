@@ -38,8 +38,6 @@ describe('ResourcesPage', () => {
     const markup = renderToStaticMarkup(
       createElement(ResourcesPage, {
         projects: [project],
-        noteTree: [],
-        folderColors: {},
         resources: [resource, unrelatedResource],
         relations: [],
         viewState,
@@ -48,8 +46,7 @@ describe('ResourcesPage', () => {
         onUpdateResource: async () => undefined,
         onSetResourceProjectLinks: async () => undefined,
         onRemoveResource: async () => undefined,
-        onOpenResource: async () => undefined,
-        onOpenNotebookResource: () => undefined
+        onOpenResource: async () => undefined
       })
     )
 
@@ -75,16 +72,13 @@ describe('ResourcesPage', () => {
     const markup = renderToStaticMarkup(
       createElement(ResourcesPage, {
         projects: [project],
-        noteTree: [],
-        folderColors: {},
         resources: [resource, unassignedResource],
         relations: [],
         onCreateResource: async () => undefined,
         onUpdateResource: async () => undefined,
         onSetResourceProjectLinks: async () => undefined,
         onRemoveResource: async () => undefined,
-        onOpenResource: async () => undefined,
-        onOpenNotebookResource: () => undefined
+        onOpenResource: async () => undefined
       })
     )
 
@@ -140,16 +134,13 @@ describe('ResourcesPage', () => {
     const markup = renderToStaticMarkup(
       createElement(ResourcesPage, {
         projects: [],
-        noteTree: [],
-        folderColors: {},
         resources: [],
         relations: [],
         onCreateResource: async () => undefined,
         onUpdateResource: async () => undefined,
         onSetResourceProjectLinks: async () => undefined,
         onRemoveResource: async () => undefined,
-        onOpenResource: async () => undefined,
-        onOpenNotebookResource: () => undefined
+        onOpenResource: async () => undefined
       })
     )
 

@@ -10,16 +10,12 @@ import {
   type ReactElement,
   type SyntheticEvent
 } from 'react'
-import type { LinkedFolderStatus } from '../../../shared/linkedFolders'
 import type {
   CalendarTask,
   NoteListItem,
-  NoteTreeNode,
   NoteVimKeyMapping,
   Project,
   ProjectIconStyle,
-  ProjectMeetingOutcome,
-  ProjectMeetingType,
   ProjectMilestone,
   UpdateProjectMilestoneInput,
   ProjectPropertiesPatch,
@@ -29,10 +25,8 @@ import type {
   ResourceRelation,
   ResourcePreview,
   ResourceInput,
-  ResourceUpdateInput,
-  GoogleDriveFileCandidate
+  ResourceUpdateInput
 } from '../../../shared/types'
-import type { FolderColorMap } from '../../../shared/folderColors'
 import { normalizeTag } from '../../../shared/noteTags'
 import { NoteShapeIcon } from '../components/NoteShapeIcon'
 import { ProjectIconPicker } from '../components/ProjectIconPicker'
@@ -53,7 +47,6 @@ import {
 } from '../components/ProjectDescriptionEditor'
 import { TagEditor } from '../components/TagEditor'
 import { ProjectPulsePage } from './ProjectPulsePage'
-import { ProjectMeetingPage } from './ProjectMeetingPage'
 import { getTaskStatus } from '../lib/taskStatus'
 import {
   PROJECT_FAVORITE_CHIP_OPTIONS,
@@ -143,7 +136,7 @@ import { usePersistentTableSort } from '../hooks/usePersistentTableSort'
 
 export type { ProjectsWorkspaceFilterMode } from '../lib/projectTaskRows'
 
-export type ProjectsWorkspaceView = 'list' | 'home' | 'pulse' | 'meetings' | 'resources'
+export type ProjectsWorkspaceView = 'list' | 'home' | 'pulse' | 'resources'
 
 type MilestoneDropBoundary = 'top' | 'bottom'
 
@@ -201,9 +194,7 @@ interface ProjectsWorkspacePageProps {
   onOpenProject: (projectId: string, options?: WorkspaceOpenOptions) => void
   onToggleProjectFavorite: (projectId: string) => void
   onToggleProjectArchive: (projectId: string) => void
-  onExportProjectContext: (project: Project) => void
   onDeleteProject: (projectId: string) => void
-  isProjectContextExporting?: boolean
   onOpenProjectUpdates: (projectId: string) => void
   onCreateProjectUpdate: (
     projectId: string,
@@ -215,43 +206,18 @@ interface ProjectsWorkspacePageProps {
     input: { markdown: string; status: ProjectUpdateStatus }
   ) => Promise<void>
   onDeleteProjectUpdate: (projectId: string, updateId: string) => Promise<void>
-  onCreateProjectMeeting: (
-    projectId: string,
-    input: { markdown: string; type: ProjectMeetingType; outcome: ProjectMeetingOutcome }
-  ) => Promise<void>
-  onUpdateProjectMeeting: (
-    projectId: string,
-    meetingId: string,
-    input: { markdown: string; type: ProjectMeetingType; outcome: ProjectMeetingOutcome }
-  ) => Promise<void>
-  onDeleteProjectMeeting: (projectId: string, meetingId: string) => Promise<void>
-  noteTree: NoteTreeNode[]
-  folderColors?: FolderColorMap
   resources: ResourceRef[]
   relations: ResourceRelation[]
   onAddResource: (projectId: string, input: ResourceInput) => Promise<void>
   addResourceRequestProjectId?: string | null
   onAddResourceRequestHandled?: () => void
-  onSetProjectNotebook: (projectId: string, notebookPath: string) => Promise<void>
   onUpdateResource: (input: ResourceUpdateInput) => Promise<void>
   onDetachResource: (projectId: string, resourceId: string) => Promise<void>
   onOpenResource: (resourceId: string) => Promise<void>
-  onOpenNotebookResource: (resourceId: string, options?: WorkspaceOpenOptions) => void
-  onLocateResource?: (resourceId: string) => Promise<void>
   onRevealResource?: (resourceId: string) => Promise<void>
   onRefreshResource?: (resourceId: string) => Promise<void>
-  linkedFolders?: readonly LinkedFolderStatus[]
-  onChooseFolder?: () => Promise<string | null>
-  onLinkFolder?: (projectId: string, folderPath: string) => Promise<void>
   onPreviewResource?: (resourceId: string) => Promise<ResourcePreview>
-  googleDriveEnabled?: boolean
-  googleDriveConnected?: boolean
-  onListGoogleDriveFiles?: () => Promise<GoogleDriveFileCandidate[]>
-  onAttachGoogleDriveResources?: (projectId: string, fileIds: string[]) => Promise<void>
-  notes: NoteListItem[]
-  vimModeEnabled: boolean
-  vimKeyMappings: NoteVimKeyMapping[]
-  onOpenNoteLink: (target: string, options?: { openInNewTab?: boolean }) => void
+  onChoosePath?: (target: 'file' | 'folder') => Promise<string | null>
   onCreateTask: (
     projectId: string | undefined,
     title: string,
@@ -276,6 +242,11 @@ interface ProjectsWorkspacePageProps {
   onOpenTask: (taskId: string, options?: TaskOpenOptions) => void
 }
 
+// Notes and Vim are gone from the product; the editors below still accept these props.
+const NO_NOTES: NoteListItem[] = []
+const NO_VIM_MAPPINGS: NoteVimKeyMapping[] = []
+const noop = (): void => undefined
+
 export function ProjectsWorkspacePage({
   projects,
   tasks,
@@ -288,43 +259,23 @@ export function ProjectsWorkspacePage({
   onOpenProject,
   onToggleProjectFavorite,
   onToggleProjectArchive,
-  onExportProjectContext,
   onDeleteProject,
-  isProjectContextExporting = false,
   onOpenProjectUpdates,
   onCreateProjectUpdate,
   onUpdateProjectUpdate,
   onDeleteProjectUpdate,
-  onCreateProjectMeeting,
-  onUpdateProjectMeeting,
-  onDeleteProjectMeeting,
-  noteTree,
-  folderColors = {},
   resources,
   relations,
   onAddResource,
   addResourceRequestProjectId,
   onAddResourceRequestHandled,
-  onSetProjectNotebook,
   onUpdateResource,
   onDetachResource,
   onOpenResource,
-  onOpenNotebookResource,
-  onLocateResource,
   onRevealResource,
   onRefreshResource,
-  linkedFolders,
-  onChooseFolder,
-  onLinkFolder,
   onPreviewResource,
-  googleDriveEnabled,
-  googleDriveConnected,
-  onListGoogleDriveFiles,
-  onAttachGoogleDriveResources,
-  notes,
-  vimModeEnabled,
-  vimKeyMappings,
-  onOpenNoteLink,
+  onChoosePath,
   onCreateTask,
   onCreateMilestone,
   onUpdateMilestone,
@@ -486,71 +437,39 @@ export function ProjectsWorkspacePage({
             onOpenProject={onOpenProject}
             onToggleProjectFavorite={onToggleProjectFavorite}
             onToggleProjectArchive={onToggleProjectArchive}
-            onExportProjectContext={onExportProjectContext}
             onDeleteProject={onDeleteProject}
-            isProjectContextExporting={isProjectContextExporting}
           />
         ) : view === 'resources' && selectedProject ? (
           <div id="project-view-panel" role="tabpanel" aria-labelledby="project-view-tab-resources">
             <ProjectResourcesTable
               project={selectedProject}
-              noteTree={noteTree}
-              folderColors={folderColors}
               resources={resources}
               relations={relations}
               onAddResource={onAddResource}
               addResourceRequestProjectId={addResourceRequestProjectId}
               onAddResourceRequestHandled={onAddResourceRequestHandled}
-              onSetProjectNotebook={onSetProjectNotebook}
               onUpdateResource={onUpdateResource}
               onDetachResource={onDetachResource}
               onOpenResource={onOpenResource}
-              onOpenNotebookResource={onOpenNotebookResource}
-              onLocateResource={onLocateResource}
               onRevealResource={onRevealResource}
               onRefreshResource={onRefreshResource}
-              linkedFolders={linkedFolders}
-              onChooseFolder={onChooseFolder}
-              onLinkFolder={onLinkFolder}
+              onChoosePath={onChoosePath}
               onPreviewResource={onPreviewResource}
-              googleDriveEnabled={googleDriveEnabled}
-              googleDriveConnected={googleDriveConnected}
-              onListGoogleDriveFiles={onListGoogleDriveFiles}
-              onAttachGoogleDriveResources={onAttachGoogleDriveResources}
             />
           </div>
         ) : view === 'pulse' && selectedProject ? (
           <div id="project-view-panel" role="tabpanel" aria-labelledby="project-view-tab-pulse">
             <ProjectPulsePage
               project={selectedProject}
-              notes={notes}
-              vimModeEnabled={vimModeEnabled}
-              vimKeyMappings={vimKeyMappings}
-              onOpenNoteLink={onOpenNoteLink}
+              notes={NO_NOTES}
+              vimModeEnabled={false}
+              vimKeyMappings={NO_VIM_MAPPINGS}
+              onOpenNoteLink={noop}
               onCreateUpdate={(input) => onCreateProjectUpdate(selectedProject.id, input)}
               onUpdateUpdate={(updateId, input) =>
                 onUpdateProjectUpdate(selectedProject.id, updateId, input)
               }
               onDeleteUpdate={(updateId) => onDeleteProjectUpdate(selectedProject.id, updateId)}
-            />
-          </div>
-        ) : view === 'meetings' && selectedProject ? (
-          <div id="project-view-panel" role="tabpanel" aria-labelledby="project-view-tab-meetings">
-            <ProjectMeetingPage
-              project={selectedProject}
-              notes={notes}
-              vimModeEnabled={vimModeEnabled}
-              vimKeyMappings={vimKeyMappings}
-              onOpenNoteLink={onOpenNoteLink}
-              onCreateMeeting={(input) => onCreateProjectMeeting(selectedProject.id, input)}
-              onUpdateMeeting={(meetingId, input) =>
-                onUpdateProjectMeeting(selectedProject.id, meetingId, input)
-              }
-              onDeleteMeeting={(meetingId) => onDeleteProjectMeeting(selectedProject.id, meetingId)}
-              onCreateFollowUpTask={async () => {
-                const task = await onCreateTask(selectedProject.id, 'Follow up from meeting')
-                onOpenTask(task.id, { isNewTask: true })
-              }}
             />
           </div>
         ) : (
@@ -566,17 +485,17 @@ export function ProjectsWorkspacePage({
                   key={selectedProject.id}
                   project={selectedProject}
                   onUpdateProject={onUpdateProject}
-                  vimModeEnabled={vimModeEnabled}
-                  vimKeyMappings={vimKeyMappings}
+                  vimModeEnabled={false}
+                  vimKeyMappings={NO_VIM_MAPPINGS}
                   dataTestId="project-main-detail-panel"
                   testIdPrefix="project-main-detail"
                 />
                 <ProjectLatestUpdate
                   project={selectedProject}
-                  notes={notes}
-                  vimModeEnabled={vimModeEnabled}
-                  vimKeyMappings={vimKeyMappings}
-                  onOpenNoteLink={onOpenNoteLink}
+                  notes={NO_NOTES}
+                  vimModeEnabled={false}
+                  vimKeyMappings={NO_VIM_MAPPINGS}
+                  onOpenNoteLink={noop}
                   onOpenUpdates={() => onOpenProjectUpdates(selectedProject.id)}
                 />
                 <ProjectMilestones
@@ -710,12 +629,7 @@ export function ProjectsWorkspaceSecondaryActions({
       <TabToggleGroup
         value={view}
         onValueChange={(value) => {
-          if (
-            value === 'home' ||
-            value === 'pulse' ||
-            value === 'meetings' ||
-            value === 'resources'
-          ) {
+          if (value === 'home' || value === 'pulse' || value === 'resources') {
             onViewChange(value)
           }
         }}
@@ -738,14 +652,6 @@ export function ProjectsWorkspaceSecondaryActions({
           data-testid="project-view-tab:pulse"
         >
           Activity
-        </TabToggleGroupItem>
-        <TabToggleGroupItem
-          value="meetings"
-          id="project-view-tab-meetings"
-          aria-controls="project-view-panel"
-          data-testid="project-view-tab:meetings"
-        >
-          Meeting
         </TabToggleGroupItem>
         <TabToggleGroupItem
           value="resources"
@@ -771,14 +677,7 @@ export function ProjectsWorkspaceBreadcrumb({
   onOpenAllProjects: (options?: WorkspaceOpenOptions) => void
   onOpenProjectHome: (options?: WorkspaceOpenOptions) => void
 }): ReactElement {
-  const viewLabel =
-    view === 'pulse'
-      ? 'Activity'
-      : view === 'meetings'
-        ? 'Meeting'
-        : view === 'resources'
-          ? 'Resources'
-          : 'Overview'
+  const viewLabel = view === 'pulse' ? 'Activity' : view === 'resources' ? 'Resources' : 'Overview'
 
   return (
     <Breadcrumb>
@@ -869,9 +768,7 @@ function AllProjectsTable({
   onOpenProject,
   onToggleProjectFavorite,
   onToggleProjectArchive,
-  onExportProjectContext,
-  onDeleteProject,
-  isProjectContextExporting
+  onDeleteProject
 }: {
   projects: Project[]
   tasks: CalendarTask[]
@@ -880,9 +777,7 @@ function AllProjectsTable({
   onOpenProject: (projectId: string, options?: WorkspaceOpenOptions) => void
   onToggleProjectFavorite: (projectId: string) => void
   onToggleProjectArchive: (projectId: string) => void
-  onExportProjectContext: (project: Project) => void
   onDeleteProject: (projectId: string) => void
-  isProjectContextExporting: boolean
 }): ReactElement {
   const [sortState, setSortState] = usePersistentTableSort(
     'xingularity:table-sort:projects',
@@ -892,11 +787,9 @@ function AllProjectsTable({
 
   const getProjectMenuHandlers = (project: Project): ProjectMenuActionHandlers => ({
     isFavorite: favoriteProjectIds.includes(project.id),
-    isExporting: isProjectContextExporting,
     onOpen: ({ id }) => onOpenProject(id),
     onToggleFavorite: ({ id }) => onToggleProjectFavorite(id),
     onToggleArchive: ({ id }) => onToggleProjectArchive(id),
-    onExport: onExportProjectContext,
     onDelete: ({ id }) => onDeleteProject(id)
   })
 

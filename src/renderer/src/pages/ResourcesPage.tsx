@@ -1,6 +1,5 @@
 import { useMemo, useState, type ReactElement } from 'react'
 import type {
-  NoteTreeNode,
   Project,
   ResourceInput,
   ResourcePreview,
@@ -8,23 +7,18 @@ import type {
   ResourceRelation,
   ResourceUpdateInput
 } from '../../../shared/types'
-import type { FolderColorMap } from '../../../shared/folderColors'
 import { ProjectResourcesTable } from '../components/ProjectResourcesPanel'
 import { ResourceFiltersPopover } from '../components/ResourceFiltersPopover'
 import {
   getResourceFilterOptions,
   getResourcePageRows,
-  filterResourceRows,
   type ResourceFilterState
 } from '../lib/resourceRows'
 import type { ResourceWorkspaceViewState } from '../lib/workspaceViewState'
 import type { TableSortState } from '@xingular/ui/lib/tableSort'
-import type { WorkspaceOpenOptions } from '../lib/workspaceOpen'
 import { Search } from '@xingular/ui/ui/icons'
 import { WorkspaceHeaderSecondaryActions } from '@xingular/ui/ui/document-workspace'
 import { Input } from '@xingular/ui/ui/input'
-import { useRegisterAssistantSurface } from '../hooks/assistantSurface'
-import { makeAssistantSource } from '../lib/assistantSources'
 
 export interface ResourceSearchInputProps {
   value: string
@@ -55,11 +49,7 @@ export function ResourceSearchInput({ value, onChange }: ResourceSearchInputProp
 }
 
 export interface ResourcesPageProps {
-  assistantOrigin?: string
-  assistantTitle?: string
   projects: Project[]
-  noteTree: NoteTreeNode[]
-  folderColors?: FolderColorMap
   resources: ResourceRef[]
   relations: ResourceRelation[]
   addResourceRequest?: boolean
@@ -69,21 +59,16 @@ export interface ResourcesPageProps {
   onSetResourceProjectLinks: (input: { resourceId: string; projectIds: string[] }) => Promise<void>
   onRemoveResource: (resourceId: string) => Promise<void>
   onOpenResource: (resourceId: string) => Promise<void>
-  onOpenNotebookResource: (resourceId: string, options?: WorkspaceOpenOptions) => void
-  onLocateResource?: (resourceId: string) => Promise<void>
   onRevealResource?: (resourceId: string) => Promise<void>
   onRefreshResource?: (resourceId: string) => Promise<void>
   onPreviewResource?: (resourceId: string) => Promise<ResourcePreview>
+  onChoosePath?: (target: 'file' | 'folder') => Promise<string | null>
   viewState?: ResourceWorkspaceViewState
   onViewStateChange?: (state: ResourceWorkspaceViewState) => void
 }
 
 export function ResourcesPage({
-  assistantOrigin = 'view:resources',
-  assistantTitle = 'Resources',
   projects,
-  noteTree,
-  folderColors = {},
   resources,
   relations,
   addResourceRequest = false,
@@ -93,11 +78,10 @@ export function ResourcesPage({
   onSetResourceProjectLinks,
   onRemoveResource,
   onOpenResource,
-  onOpenNotebookResource,
-  onLocateResource,
   onRevealResource,
   onRefreshResource,
   onPreviewResource,
+  onChoosePath,
   viewState,
   onViewStateChange
 }: ResourcesPageProps): ReactElement {
@@ -111,14 +95,6 @@ export function ResourcesPage({
     () => getResourceFilterOptions(resourceRows, projects),
     [projects, resourceRows]
   )
-  useRegisterAssistantSurface({
-    origin: assistantOrigin,
-    title: assistantTitle,
-    capture: async () => {
-      const visible = filterResourceRows(resourceRows, resourceFilters)
-      return [await makeAssistantSource({ id: assistantOrigin, path: '', title: assistantTitle, kind: 'view', scope: `${visible.length} filtered resource rows · visible metadata only`, content: JSON.stringify(visible.map(({ resource, projectNames }) => ({ title: resource.title, type: resource.type, provider: resource.provider, state: resource.state, projects: projectNames, labels: resource.labels }))) })]
-    }
-  })
   const updateResourceFilters = (nextFilters: ResourceFilterState): void => {
     if (viewState && onViewStateChange) {
       onViewStateChange({ ...viewState, filters: nextFilters })
@@ -148,8 +124,6 @@ export function ResourcesPage({
       <ProjectResourcesTable
         scope="global"
         projects={projects}
-        noteTree={noteTree}
-        folderColors={folderColors}
         resources={resources}
         relations={relations}
         resourceFilters={resourceFilters}
@@ -164,11 +138,10 @@ export function ResourcesPage({
         onDetachResource={async () => undefined}
         onRemoveResource={onRemoveResource}
         onOpenResource={onOpenResource}
-        onOpenNotebookResource={onOpenNotebookResource}
-        onLocateResource={onLocateResource}
         onRevealResource={onRevealResource}
         onRefreshResource={onRefreshResource}
         onPreviewResource={onPreviewResource}
+        onChoosePath={onChoosePath}
       />
     </>
   )

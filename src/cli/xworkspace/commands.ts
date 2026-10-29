@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { type WorkspaceCore, CoreError, type OperationName } from '../../core'
+import { installAgentSkill } from '../../core/agentSkill'
 import { exportWorkspace } from '../../core/export'
 import { page, readContext, readStatus } from '../../core/readModel'
 import { isTaskDone } from '../../shared/taskStatus'
@@ -252,6 +253,15 @@ export const COMMANDS: Record<string, Command> = {
       fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true })
       core.store.backupTo(path.resolve(out))
       return { backup: out }
+    }
+  },
+  'skill install': {
+    summary: 'Install the agent skill: --destination <skills folder>',
+    read: ({ flags }) => {
+      const destination = stringFlag(flags, 'destination')
+      if (!destination)
+        throw new CoreError('invalid-input', 'Missing --destination <skills folder>')
+      return installAgentSkill(destination)
     }
   },
   'import-vault': {

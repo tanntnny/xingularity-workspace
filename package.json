@@ -2,12 +2,10 @@
   "name": "xingular-workspace",
   "version": "1.0.0",
   "private": true,
-  "description": "Xingular Workspace — local-first desktop workspace for notes, projects, and automations",
+  "description": "Xingular Workspace \u2014 local-first desktop workspace for notes, projects, and automations",
   "bin": {
     "xworkspace": "./bin/xworkspace",
-    "xingularity": "./bin/xingularity",
     "x-workspace": "./bin/x-workspace",
-    "xingular": "./bin/xingular",
     "xingular-workspace": "./bin/xingular-workspace"
   },
   "main": "./out/main/index.js",
@@ -16,7 +14,16 @@
   "build": {
     "appId": "com.xingularity.app",
     "afterPack": "scripts/after-pack-quicklook.cjs",
-    "files": ["!outputs{,/**/*}", "!artifacts{,/**/*}", "!node_modules/@xingular/harness/outputs{,/**/*}", "!node_modules/@xingular/harness/artifacts{,/**/*}", "!node_modules/@xingular/harness/!(dist|builtin|docs|README.md|LICENSE|NOTICE.md|THIRD_PARTY_LICENSES.md|CHANGELOG.md|package.json){,/**/*}", "!node_modules/@xingular/harness/docs/evidence{,/**/*}", "!node_modules/@xingular/harness/dist/**/*.map", "!node_modules/@xingular/harness/dist/**/*.test.*"],
+    "files": [
+      "!outputs{,/**/*}",
+      "!artifacts{,/**/*}",
+      "!node_modules/@xingular/harness/outputs{,/**/*}",
+      "!node_modules/@xingular/harness/artifacts{,/**/*}",
+      "!node_modules/@xingular/harness/!(dist|builtin|docs|README.md|LICENSE|NOTICE.md|THIRD_PARTY_LICENSES.md|CHANGELOG.md|package.json){,/**/*}",
+      "!node_modules/@xingular/harness/docs/evidence{,/**/*}",
+      "!node_modules/@xingular/harness/dist/**/*.map",
+      "!node_modules/@xingular/harness/dist/**/*.test.*"
+    ],
     "productName": "Xingular Workspace",
     "directories": {
       "buildResources": "build"
@@ -52,14 +59,10 @@
     "xworkspace": "vite-node src/cli/xworkspace.ts",
     "x-workspace": "vite-node src/cli/xworkspace.ts",
     "build:cli": "vite build --config vite.cli.config.ts",
-    "install:x-workspace-skill": "node scripts/install-x-workspace-skill.cjs",
     "start": "electron-vite preview",
     "dev": "electron-vite dev",
-    "dev:seed": "vite-node scripts/seed-development-vault.ts",
     "build": "npm run sync:icons && npm run typecheck && npm run check:ui && npm run build:cli && electron-vite build",
     "check:ui": "node \"../ui/scripts/check-consistency.mjs\" . src/renderer/src",
-    "perf:audit": "npm run build && vite-node scripts/performance-audit.ts",
-    "perf:audit:smoke": "npm run build && vite-node scripts/performance-audit.ts --smoke",
     "test": "vitest",
     "test:run": "vitest run",
     "test:e2e": "npm run sync:icons && electron-vite build && playwright test",
@@ -67,9 +70,7 @@
     "build:unpack": "npm run build && electron-builder --dir",
     "build:win": "npm run sync:icons && npm run build && electron-builder --win",
     "build:mac": "npm run sync:icons && npm run build:cli && electron-vite build && electron-builder --mac",
-    "build:linux": "npm run sync:icons && npm run build:cli && electron-vite build && electron-builder --linux",
-    "xingular": "vite-node src/cli/xingular.ts",
-    "xingular-workspace": "vite-node src/cli/xWorkspace.ts"
+    "build:linux": "npm run sync:icons && npm run build:cli && electron-vite build && electron-builder --linux"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.1",
