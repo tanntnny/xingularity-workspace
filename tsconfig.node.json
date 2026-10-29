@@ -4,6 +4,7 @@
     "electron.vite.config.*",
     "scripts/**/*",
     "src/core/**/*",
+    "src/import/**/*",
     "src/main/**/*",
     "src/preload/**/*",
     "src/shared/**/*",
