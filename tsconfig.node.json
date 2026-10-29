@@ -5,6 +5,7 @@
     "scripts/**/*",
     "src/core/**/*",
     "src/import/**/*",
+    "src/mcp/**/*",
     "src/main/**/*",
     "src/preload/**/*",
     "src/shared/**/*",

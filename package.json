@@ -4,6 +4,7 @@
   "private": true,
   "description": "Xingular Workspace — local-first desktop workspace for notes, projects, and automations",
   "bin": {
+    "xworkspace": "./bin/xworkspace",
     "xingularity": "./bin/xingularity",
     "x-workspace": "./bin/x-workspace",
     "xingular": "./bin/xingular",
@@ -48,7 +49,8 @@
     "typecheck:web": "tsc --noEmit -p tsconfig.web.json --composite false",
     "typecheck": "npm run typecheck:node && npm run typecheck:web",
     "xingularity": "vite-node src/cli/xingularity.ts",
-    "x-workspace": "vite-node src/cli/xWorkspace.ts",
+    "xworkspace": "vite-node src/cli/xworkspace.ts",
+    "x-workspace": "vite-node src/cli/xworkspace.ts",
     "build:cli": "vite build --config vite.cli.config.ts",
     "install:x-workspace-skill": "node scripts/install-x-workspace-skill.cjs",
     "start": "electron-vite preview",

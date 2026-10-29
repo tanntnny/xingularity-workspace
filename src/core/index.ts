@@ -12,7 +12,12 @@ import { type PlanPreview, applyPlan, createPlan } from './plans'
 import { type Actor, type StoreOptions, WorkspaceStore } from './store'
 
 export { CoreError, isCoreError, type CoreErrorCode } from './errors'
-export { OPERATION_NAMES, resolveOperationName, type OperationName } from './inputs'
+export {
+  OPERATION_NAMES,
+  OPERATION_NAMES_WITH_ALIASES,
+  resolveOperationName,
+  type OperationName
+} from './inputs'
 export type { OperationOutcome } from './operations'
 export type { PlanPreview } from './plans'
 export * from './store'

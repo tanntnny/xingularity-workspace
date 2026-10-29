@@ -197,6 +197,12 @@ const OPERATION_ALIASES: Record<string, OperationName> = {
   'project.update.delete': 'update.delete'
 }
 
+/** Every name an MCP client may send, canonical and pre-redesign. */
+export const OPERATION_NAMES_WITH_ALIASES = [
+  ...OPERATION_NAMES,
+  ...Object.keys(OPERATION_ALIASES)
+] as [string, ...string[]]
+
 export function resolveOperationName(name: string): OperationName | undefined {
   if (name in operationSchemas) return name as OperationName
   return OPERATION_ALIASES[name]

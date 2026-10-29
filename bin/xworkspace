@@ -1,0 +1,22 @@
+#!/usr/bin/env node
+
+const { spawnSync } = require('node:child_process')
+const fs = require('node:fs')
+const path = require('node:path')
+
+const projectRoot = path.resolve(__dirname, '..')
+const built = path.join(projectRoot, 'out', 'cli', 'xworkspace.js')
+const viteNode = path.join(projectRoot, 'node_modules', 'vite-node', 'vite-node.mjs')
+const source = path.join(projectRoot, 'src', 'cli', 'xworkspace.ts')
+// A build is preferred; the source fallback is for development checkouts only.
+const args = fs.existsSync(built)
+  ? [built, ...process.argv.slice(2)]
+  : [viteNode, source, ...process.argv.slice(2)]
+const result = spawnSync(process.execPath, args, { cwd: projectRoot, stdio: 'inherit' })
+
+if (result.error) {
+  console.error(`Unable to start the Xingular Workspace CLI: ${result.error.message}`)
+  process.exitCode = 1
+} else {
+  process.exitCode = typeof result.status === 'number' ? result.status : 1
+}

@@ -8,11 +8,11 @@ export default defineConfig({
     outDir: 'out/cli',
     emptyOutDir: true,
     rollupOptions: {
-      input: resolve('src/cli/xWorkspace.ts'),
+      input: resolve('src/cli/xworkspace.ts'),
       external: [/^node:/, 'zod'],
       output: {
         format: 'cjs',
-        entryFileNames: 'xWorkspace.js'
+        entryFileNames: 'xworkspace.js'
       }
     }
   }

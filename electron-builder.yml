@@ -12,6 +12,7 @@ files:
   - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
 asarUnpack:
   - resources/**
+  - bin/xworkspace
   - bin/x-workspace
   - bin/xingular-workspace
   - out/cli/**

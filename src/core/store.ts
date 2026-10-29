@@ -125,6 +125,11 @@ export class WorkspaceStore {
     this.db.close()
   }
 
+  /** The underlying connection, for read-only diagnostics such as the schema version. */
+  get database(): DatabaseSync {
+    return this.db
+  }
+
   /** Changes whenever another connection commits; cheap enough to poll about once a second. */
   dataVersion(): number {
     return (this.db.prepare('PRAGMA data_version').get() as { data_version: number }).data_version
