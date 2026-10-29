@@ -43,6 +43,8 @@ Details: [architecture](architecture.md).
 
 - `npm run dev` runs the app as **Xingular Workspace (Dev)** with its own data folder (macOS:
   `~/Library/Application Support/Xingular Workspace Dev/data`). Use `xworkspace --dev …` for its store.
+  On first launch it seeds fictional sample data into an empty store (`src/core/sampleData.ts`);
+  `npm run dev:seed` adds it again.
 - `npm run typecheck`, `npm run lint`, `npm run test:run`, `npm run check:ui`, `npm run build`.
 - `npm run build:cli` builds `out/cli/xworkspace.js`; `npm run xworkspace -- <args>` runs the source.
 - `npm run test:e2e` runs the Electron spec (only when a workflow changed).

@@ -18,6 +18,7 @@ changes to it. Everything is stored in one local database; nothing is uploaded.
 ```bash
 npm install
 npm run dev          # Electron + Vite, as "Xingular Workspace (Dev)" with its own data folder
+npm run dev:seed     # add the sample data again to the dev store (-- --force)
 npm run typecheck
 npm run lint
 npm run test:run
@@ -34,6 +35,10 @@ development app's data. Requires Node 22.13 or newer (the store uses the built-i
 Packaging: `npm run build:mac`, `npm run build:win`, `npm run build:linux` (`electron-builder.yml`).
 The shared UI package is the sibling `../ui`; the agent app and harness are `../agent-app` and
 `../agent-harness`.
+
+## Sample data in development
+
+`npm run dev` fills an **empty** dev store with fictional projects, milestones, updates, tasks (every status, with overdue, today, upcoming and unscheduled dates, plus a repeating meeting), resources and three saved task views. Dates are relative to today. It runs once, never touches a store that already has data, and never happens in a packaged build. `npm run dev:seed` adds the set again on request (`-- --force` if it was already added). The data is in `src/core/sampleData.ts`.
 
 ## Data
 

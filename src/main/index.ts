@@ -2,7 +2,9 @@ import './branding'
 import path from 'node:path'
 import { app, BrowserWindow, Menu, systemPreferences } from 'electron'
 import { electronApp, optimizer } from '@electron-toolkit/utils'
+import { seedSampleDataIfEmpty } from '../core/sampleData'
 import { WORKSPACE_CHANNELS } from '../shared/workspaceApi'
+import { isDevelopmentSession } from './appProfile'
 import { broadcastMainProcessError } from './errorReporting'
 import { ReminderService } from './reminderService'
 import { createMainWindow } from './window'
@@ -53,6 +55,8 @@ app.whenReady().then(() => {
       : app.getAppPath()
   })
   host = workspace
+  // Only `npm run dev`, and only into an empty store, so real data is never mixed with samples.
+  if (isDevelopmentSession(app.isPackaged)) seedSampleDataIfEmpty(workspace.core)
   workspace.start()
 
   reminders.setScope(workspace.core.store.storeId)

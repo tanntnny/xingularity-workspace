@@ -33,7 +33,8 @@
     "build:unpack": "npm run build && electron-builder --dir",
     "build:win": "npm run sync:icons && npm run build && electron-builder --win",
     "build:mac": "npm run sync:icons && npm run build:cli && electron-vite build && electron-builder --mac",
-    "build:linux": "npm run sync:icons && npm run build:cli && electron-vite build && electron-builder --linux"
+    "build:linux": "npm run sync:icons && npm run build:cli && electron-vite build && electron-builder --linux",
+    "dev:seed": "vite-node src/cli/xworkspace.ts seed --dev"
   },
   "dependencies": {
     "gray-matter": "^4.0.3",

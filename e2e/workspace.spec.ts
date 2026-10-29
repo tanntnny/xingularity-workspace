@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 interface Session {
   app: ElectronApplication
@@ -12,7 +13,7 @@ interface Session {
   errors: string[]
 }
 
-async function launch(): Promise<Session> {
+async function launch(options: { devSession?: boolean } = {}): Promise<Session> {
   const userData = await fs.mkdtemp(path.join(os.tmpdir(), 'xworkspace-e2e-'))
   // XWORKSPACE_APP points at a packaged build (dist/mac-arm64/.../MacOS/Xingular Workspace).
   const packaged = process.env.XWORKSPACE_APP
@@ -20,7 +21,14 @@ async function launch(): Promise<Session> {
     ...(packaged ? { executablePath: packaged } : {}),
     args: [...(packaged ? [] : ['.']), `--user-data-dir=${userData}`],
     cwd: process.cwd(),
-    env: { ...process.env, CI: '1' }
+    env: {
+      ...process.env,
+      CI: '1',
+      // `npm run dev` is "not packaged, with a renderer URL"; the built renderer stands in for the dev server.
+      ...(options.devSession
+        ? { ELECTRON_RENDERER_URL: pathToFileURL(path.resolve('out/renderer/index.html')).href }
+        : {})
+    }
   })
   const page = await app.firstWindow()
   const errors: string[] = []
@@ -164,4 +172,49 @@ test('the search palette finds a project and runs a command', async () => {
   await expect(page.getByTestId('search-palette')).toContainText('Quarterly roadmap')
   await page.keyboard.press('Enter')
   await expect(page.getByTestId('project-main-detail-panel')).toBeVisible()
+})
+
+test.describe('development session', () => {
+  test.skip(Boolean(process.env.XWORKSPACE_APP), 'a packaged build is never a development session')
+
+  test('starts with sample projects, tasks, resources and saved views', async () => {
+    await session.app.close()
+    session = await launch({ devSession: true })
+    const { page, userData } = session
+
+    await expect(page.getByTestId('sidebar-page:projects')).toBeVisible()
+    await page.getByTestId('sidebar-page:tasks').click()
+    await expect(page.getByTestId('tasks-table')).toContainText('Draft homepage copy')
+    await expect(page.locator('[data-testid^="sidebar-view:"]')).toHaveCount(3)
+
+    const status = cli(userData, 'status').data as {
+      counts: { projects: number; tasks: number; resources: number }
+    }
+    expect(status.counts.projects).toBe(4)
+    expect(status.counts.tasks).toBeGreaterThan(20)
+    expect(status.counts.resources).toBe(6)
+  })
+
+  test('does not add samples again on the next launch', async () => {
+    await session.app.close()
+    session = await launch({ devSession: true })
+    const first = cli(session.userData, 'status').data as { counts: { tasks: number } }
+    const { userData } = session
+    await session.app.close()
+
+    const app = await electron.launch({
+      args: ['.', `--user-data-dir=${userData}`],
+      cwd: process.cwd(),
+      env: {
+        ...process.env,
+        CI: '1',
+        ELECTRON_RENDERER_URL: pathToFileURL(path.resolve('out/renderer/index.html')).href
+      }
+    })
+    const page = await app.firstWindow()
+    await page.waitForSelector('[data-testid="sidebar-page:projects"]')
+    session = { ...session, app, page }
+    const second = cli(userData, 'status').data as { counts: { tasks: number } }
+    expect(second.counts.tasks).toBe(first.counts.tasks)
+  })
 })

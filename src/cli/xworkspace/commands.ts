@@ -3,6 +3,7 @@ import path from 'node:path'
 import { type WorkspaceCore, CoreError, type OperationName } from '../../core'
 import { installAgentSkill } from '../../core/agentSkill'
 import { exportWorkspace } from '../../core/export'
+import { hasSampleData, seedSampleData } from '../../core/sampleData'
 import { page, readContext, readStatus } from '../../core/readModel'
 import { isTaskDone } from '../../shared/taskStatus'
 import { importLegacyVault } from '../../import/legacyVault'
@@ -253,6 +254,19 @@ export const COMMANDS: Record<string, Command> = {
       fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true })
       core.store.backupTo(path.resolve(out))
       return { backup: out }
+    }
+  },
+  seed: {
+    summary:
+      'Add fictional sample projects, tasks and resources for development (--force to add again)',
+    read: ({ core, flags }) => {
+      if (hasSampleData(core) && !flags.has('force')) {
+        throw new CoreError(
+          'conflict',
+          'Sample data was already added. Use --force to add it again.'
+        )
+      }
+      return seedSampleData(core)
     }
   },
   'skill install': {
