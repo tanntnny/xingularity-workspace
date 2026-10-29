@@ -2,14 +2,14 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 const stylesheet = [
-  '../../Xingular UI/styles/index.css',
-  '../../Xingular UI/styles/editor.css',
+  '../../ui/styles/index.css',
+  '../../ui/styles/editor.css',
   '../src/renderer/src/assets/main.css'
 ]
   .map((path) => readFileSync(new URL(path, import.meta.url), 'utf8'))
   .join('\n')
 const editorSource = readFileSync(
-  new URL('../../Xingular UI/src/editor/components/Editor.tsx', import.meta.url),
+  new URL('../../ui/src/editor/components/Editor.tsx', import.meta.url),
   'utf8'
 )
 

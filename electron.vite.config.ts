@@ -1,7 +1,7 @@
 import { resolve } from 'path'
 import { defineConfig } from 'electron-vite'
 import react from '@vitejs/plugin-react'
-import { xingularUi } from '../Xingular UI/vite.mjs'
+import { xingularUi } from '../ui/vite.mjs'
 
 export default defineConfig({
   main: {

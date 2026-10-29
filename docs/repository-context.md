@@ -106,7 +106,7 @@ Harness sessions/run records, and retention preferences are device-local under
 credential store. See [Workspace Assistant](features/workspace-assistant.md).
 
 Shared primitives, page compositions, the app shell, theme tokens, and shell styles
-live in the sibling Xingular UI package (../Xingular UI, imported as @xingular/ui) and
+live in the sibling Xingular UI package (../ui, imported as @xingular/ui) and
 are shared with Xingular Agent. src/renderer/src/components/ui holds only
 Workspace-specific primitives, and src/renderer/src/assets/main.css holds only
 Workspace feature styles.

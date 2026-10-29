@@ -62,7 +62,7 @@
 
 ## 1. Fixing and Editing UI
 
-- DO NOT fix the UI adhoc, fix at the primitive components in `../Xingular UI`
+- DO NOT fix the UI adhoc, fix at the primitive components in `../ui`
 - Keep the design consistent
 - Use design system principles like always use component-based UI, semantic HTML
 
@@ -73,12 +73,12 @@
 
 ## 3. Shared UI
 
-Workspace's tokens, primitives, icons, and app shell come from `../Xingular UI` (`@xingular/ui`),
+Workspace's tokens, primitives, icons, and app shell come from `../ui` (`@xingular/ui`),
 which Xingular Agent uses too. Read [`../AGENTS.md`](../AGENTS.md) and
-[`../Xingular UI/AGENTS.md`](../Xingular%20UI/AGENTS.md) before changing UI.
+[`../ui/AGENTS.md`](../ui/AGENTS.md) before changing UI.
 
 - Before editing, ask whether the change should apply to Agent as well. If yes, or if it changes
-  how a control, token, icon, or the shell looks or behaves, make it in `../Xingular UI`.
+  how a control, token, icon, or the shell looks or behaves, make it in `../ui`.
 - `src/renderer/src/components/ui` holds only Workspace-specific primitives (calendar, date
   picker, task badges, project and notebook icons, column folder picker). Do not add a copy or a
   variant of a shared primitive there.

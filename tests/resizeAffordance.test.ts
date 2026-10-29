@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 const rendererStylesheet = [
-  '../../Xingular UI/styles/index.css',
+  '../../ui/styles/index.css',
   '../src/renderer/src/assets/main.css'
 ]
   .map((path) => readFileSync(new URL(path, import.meta.url), 'utf8'))

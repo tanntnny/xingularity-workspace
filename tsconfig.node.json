@@ -17,10 +17,10 @@
     "baseUrl": ".",
     "paths": {
       "@xingular/ui": [
-        "../Xingular UI/src/index.ts"
+        "../ui/src/index.ts"
       ],
       "@xingular/ui/*": [
-        "../Xingular UI/src/*"
+        "../ui/src/*"
       ],
       "react": [
         "./node_modules/@types/react"
@@ -66,6 +66,78 @@
       ],
       "@codemirror/view": [
         "./node_modules/@codemirror/view/dist/index.d.ts"
+      ],
+      "@radix-ui/react-alert-dialog": [
+        "./node_modules/@radix-ui/react-alert-dialog"
+      ],
+      "@radix-ui/react-checkbox": [
+        "./node_modules/@radix-ui/react-checkbox"
+      ],
+      "@radix-ui/react-collapsible": [
+        "./node_modules/@radix-ui/react-collapsible"
+      ],
+      "@radix-ui/react-context-menu": [
+        "./node_modules/@radix-ui/react-context-menu"
+      ],
+      "@radix-ui/react-dialog": [
+        "./node_modules/@radix-ui/react-dialog"
+      ],
+      "@radix-ui/react-dropdown-menu": [
+        "./node_modules/@radix-ui/react-dropdown-menu"
+      ],
+      "@radix-ui/react-label": [
+        "./node_modules/@radix-ui/react-label"
+      ],
+      "@radix-ui/react-popover": [
+        "./node_modules/@radix-ui/react-popover"
+      ],
+      "@radix-ui/react-select": [
+        "./node_modules/@radix-ui/react-select"
+      ],
+      "@radix-ui/react-slot": [
+        "./node_modules/@radix-ui/react-slot"
+      ],
+      "@radix-ui/react-switch": [
+        "./node_modules/@radix-ui/react-switch"
+      ],
+      "@radix-ui/react-toggle-group": [
+        "./node_modules/@radix-ui/react-toggle-group"
+      ],
+      "@radix-ui/react-tooltip": [
+        "./node_modules/@radix-ui/react-tooltip"
+      ],
+      "class-variance-authority": [
+        "./node_modules/class-variance-authority"
+      ],
+      "clsx": [
+        "./node_modules/clsx"
+      ],
+      "cmdk": [
+        "./node_modules/cmdk"
+      ],
+      "lucide-react": [
+        "./node_modules/lucide-react"
+      ],
+      "react-markdown": [
+        "./node_modules/react-markdown"
+      ],
+      "react-resizable-panels": [
+        "./node_modules/react-resizable-panels"
+      ],
+      "remark-gfm": [
+        "./node_modules/remark-gfm"
+      ],
+      "sonner": [
+        "./node_modules/sonner"
+      ],
+      "tailwind-merge": [
+        "./node_modules/tailwind-merge"
+      ],
+      "katex": [
+        "./node_modules/katex"
+      ],
+      "pdfjs-dist": [
+        "./node_modules/pdfjs-dist"
       ]
     }
   }

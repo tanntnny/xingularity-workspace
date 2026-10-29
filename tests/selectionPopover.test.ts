@@ -7,7 +7,7 @@ import { SelectionPopover } from '@xingular/ui/ui/selection-popover'
 
 const options = [{ value: 'heading2', label: 'Heading 2' }]
 const selectionPopoverSource = readFileSync(
-  new URL('../../Xingular UI/src/ui/selection-popover.tsx', import.meta.url),
+  new URL('../../ui/src/ui/selection-popover.tsx', import.meta.url),
   'utf8'
 )
 

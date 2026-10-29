@@ -1,5 +1,5 @@
 import { defineConfig } from 'vitest/config'
-import { xingularUi } from '../Xingular UI/vite.mjs'
+import { xingularUi } from '../ui/vite.mjs'
 
 export default defineConfig({
   plugins: [xingularUi()],

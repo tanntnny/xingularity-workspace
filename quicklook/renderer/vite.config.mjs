@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite'
 import { fileURLToPath } from 'node:url'
 import { resolve, dirname } from 'node:path'
-import { xingularUi } from '../../../Xingular UI/vite.mjs'
+import { xingularUi } from '../../../ui/vite.mjs'
 
 const root = dirname(fileURLToPath(import.meta.url))
 export default defineConfig({

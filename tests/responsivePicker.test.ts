@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { badgeVariants, SelectionCounter } from '@xingular/ui/ui/badge'
 
 const responsivePickerSource = readFileSync(
-  new URL('../../Xingular UI/src/ui/responsive-picker.tsx', import.meta.url),
+  new URL('../../ui/src/ui/responsive-picker.tsx', import.meta.url),
   'utf8'
 )
 
