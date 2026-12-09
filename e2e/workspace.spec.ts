@@ -285,7 +285,7 @@ test('saves a board as a named view that appears in the sidebar', async () => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
 
   const outside = page.locator('[data-workspace-page-area]')
-  const readBackgrounds = () =>
+  const readBackgrounds = (): Promise<{ row: string; action: string }> =>
     primary.evaluate((button) => {
       const row = button.closest('[data-sidebar="menu-item"]')!
       const action = row.querySelector('[data-sidebar="menu-action"]')!
@@ -297,11 +297,11 @@ test('saves a board as a named view that appears in the sidebar', async () => {
       const canvas = document.createElement('canvas')
       canvas.width = canvas.height = 1
       const context = canvas.getContext('2d')!
-      const paint = (element: Element) => {
+      const paint = (element: Element): void => {
         context.fillStyle = getComputedStyle(element).backgroundColor
         context.fillRect(0, 0, 1, 1)
       }
-      const pixel = () => Array.from(context.getImageData(0, 0, 1, 1).data).join(',')
+      const pixel = (): string => Array.from(context.getImageData(0, 0, 1, 1).data).join(',')
       layers.forEach(paint)
       const rowBackground = pixel()
       context.globalAlpha = Number(getComputedStyle(action).opacity)
