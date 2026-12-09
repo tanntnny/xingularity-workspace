@@ -141,5 +141,65 @@ export const MIGRATIONS: string[] = [
     body,
     tokenize = 'unicode61 remove_diacritics 2'
   );
+  `,
+  `
+  CREATE TABLE workspace_folders (
+    id         TEXT PRIMARY KEY,
+    name       TEXT NOT NULL,
+    position   INTEGER NOT NULL DEFAULT 0,
+    version    INTEGER NOT NULL DEFAULT 1,
+    updated_at TEXT NOT NULL,
+    data       TEXT NOT NULL
+  );
+
+  CREATE TABLE folder_locators (
+    folder_id TEXT NOT NULL REFERENCES workspace_folders(id) ON DELETE CASCADE,
+    device_id TEXT NOT NULL,
+    path      TEXT NOT NULL,
+    PRIMARY KEY (folder_id, device_id)
+  );
+
+  -- A cache of the markdown files in each folder; rebuilt from disk at any time.
+  CREATE TABLE note_index (
+    folder_id  TEXT NOT NULL REFERENCES workspace_folders(id) ON DELETE CASCADE,
+    rel_path   TEXT NOT NULL,
+    title      TEXT NOT NULL,
+    tags       TEXT NOT NULL,
+    links      TEXT NOT NULL,
+    mtime_ms   REAL NOT NULL,
+    size       INTEGER NOT NULL,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (folder_id, rel_path)
+  );
+  `,
+  `
+  CREATE TABLE tombstones (
+    entity     TEXT NOT NULL,
+    entity_id  TEXT NOT NULL,
+    deleted_at TEXT NOT NULL,
+    hlc        TEXT NOT NULL,
+    device_id  TEXT NOT NULL,
+    PRIMARY KEY (entity, entity_id)
+  );
+
+  CREATE TABLE entity_sync (
+    entity    TEXT NOT NULL,
+    entity_id TEXT NOT NULL,
+    hlc       TEXT NOT NULL,
+    device_id TEXT NOT NULL,
+    hash      TEXT NOT NULL,
+    PRIMARY KEY (entity, entity_id)
+  );
+
+  CREATE TABLE sync_meta (
+    key   TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
+
+  CREATE TABLE folder_sync (
+    folder_id      TEXT PRIMARY KEY REFERENCES workspace_folders(id) ON DELETE CASCADE,
+    mode           TEXT NOT NULL DEFAULT 'external',
+    last_synced_at TEXT
+  );
   `
 ]

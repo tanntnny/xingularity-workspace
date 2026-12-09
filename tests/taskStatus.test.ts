@@ -49,8 +49,8 @@ describe('task status metadata', () => {
       expect(markup).toContain(`data-status="${status}"`)
       expect(markup).toContain('aria-hidden="true"')
       expect(markup).toContain('viewBox="0 0 24 24"')
-      expect(markup).toContain('height="18"')
-      expect(markup).toContain('width="18"')
+      expect(markup).toContain('height:18px')
+      expect(markup).toContain('width:18px')
       expect(markup).toContain('max-height:18px')
       expect(markup).toContain('max-width:18px')
       expect(markup).toContain('min-height:18px')
@@ -62,12 +62,12 @@ describe('task status metadata', () => {
   it('uses a distinct icon for each status', () => {
     const iconClasses = statuses.map((status) => {
       const markup = renderStatusIcon(status)
-      return markup.match(/lucide-[a-z0-9-]+/g)?.join(' ') ?? ''
+      return markup.match(/solar-[a-z0-9-]+/g)?.join(' ') ?? ''
     })
 
     expect(iconClasses.every((classes) => classes.length > 0)).toBe(true)
     expect(new Set(iconClasses).size).toBe(statuses.length)
-    expect(renderStatusIcon('completed')).toContain('lucide-circle-check')
+    expect(renderStatusIcon('completed')).toContain('solar-check-circle-outline')
   })
 
   it('uses the completed visual for the legacy completed fallback', () => {

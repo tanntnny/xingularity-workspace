@@ -6,7 +6,13 @@ const path = require('node:path')
 const execFileAsync = promisify(execFile)
 
 async function signTarget(targetPath, identity, { entitlements, deep } = {}) {
-  const args = ['--force', '--options', 'runtime']
+  const args = ['--force']
+
+  // The hardened runtime only loads libraries signed by the same team. Ad-hoc signatures have
+  // no team, so with it on the app cannot load its own Electron framework and dies at launch.
+  if (identity !== '-') {
+    args.push('--options', 'runtime')
+  }
 
   if (deep) {
     args.push('--deep')

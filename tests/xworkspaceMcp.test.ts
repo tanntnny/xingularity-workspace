@@ -83,11 +83,12 @@ describe('read tools', () => {
     expect(status.data.counts.projects).toBe(0)
   })
 
-  it('lists tools without writes unless allowed, and never offers note or meeting tools', async () => {
+  it('lists tools without writes unless allowed, and never offers meeting tools', async () => {
     const readOnly = (await (await connect()).listTools()).tools.map((tool) => tool.name)
     expect(readOnly).toContain('x_workspace_task_list')
     expect(readOnly).not.toContain('x_workspace_mutation_apply')
-    expect(readOnly.some((name) => /note|meeting/.test(name))).toBe(false)
+    expect(readOnly).toContain('x_workspace_note_get')
+    expect(readOnly.some((name) => /meeting/.test(name))).toBe(false)
     const writable = (await (await connect({ allowWrites: true })).listTools()).tools.map(
       (tool) => tool.name
     )
@@ -220,5 +221,43 @@ describe('preview and apply', () => {
       await change(client, 'project.task.create', { title: 'legacy name', projectId: project.id })
     ).toMatchObject({ ok: true })
     expect(core.store.listTasks().map((task) => task.title)).toEqual(['legacy name'])
+  })
+})
+
+describe('notes', () => {
+  it('lists, reads and changes notes through preview and apply', async () => {
+    const notes = fs.mkdtempSync(path.join(os.tmpdir(), 'xworkspace-mcp-notes-'))
+    try {
+      fs.writeFileSync(path.join(notes, 'hello.md'), '# Hello\nworld')
+      const folderId = (core.execute('folder.add', { path: notes }).result as { id: string }).id
+      const client = await connect({ allowWrites: true })
+
+      const folders = await call(client, 'x_workspace_folder_list')
+      expect(folders.data.records[0].id).toBe(folderId)
+      const listed = await call(client, 'x_workspace_note_list', { folderId })
+      expect(listed.data.records[0]).toMatchObject({ relPath: 'hello.md', title: 'Hello' })
+      const read = await call(client, 'x_workspace_note_get', { folderId, relPath: 'hello.md' })
+      expect(read.data.content).toBe('# Hello\nworld')
+      expect(read.sources[0].uri).toContain(`/note/${encodeURIComponent(`${folderId}:hello.md`)}`)
+
+      const preview = await call(client, 'x_workspace_mutation_preview', {
+        operation: 'file.write',
+        input: {
+          folderId,
+          relPath: 'hello.md',
+          content: 'changed',
+          expectedRevision: read.data.revision
+        }
+      })
+      expect(preview.data.before.content).toBe('# Hello\nworld')
+      expect(fs.readFileSync(path.join(notes, 'hello.md'), 'utf8')).toBe('# Hello\nworld')
+      const applied = await call(client, 'x_workspace_mutation_apply', {
+        approvalToken: preview.data.approvalToken
+      })
+      expect(applied.ok, JSON.stringify(applied)).toBe(true)
+      expect(fs.readFileSync(path.join(notes, 'hello.md'), 'utf8')).toBe('changed')
+    } finally {
+      fs.rmSync(notes, { recursive: true, force: true })
+    }
   })
 })

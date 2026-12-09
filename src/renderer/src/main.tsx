@@ -1,14 +1,22 @@
 import './assets/main.css'
 
-import { StrictMode, useCallback, useEffect, useState } from 'react'
+import { StrictMode, Suspense, lazy, useCallback, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createAppErrorEvent, isNonFatalRendererErrorMessage } from '../../shared/appErrors'
 import type { AppErrorEvent } from '../../shared/types'
 import App from './App'
+import { readDocumentQuery } from './lib/documentQuery'
 import { AppErrorBoundary } from './components/AppErrorBoundary'
 import { AppErrorPage } from './components/AppErrorPage'
 import { AppPlatformProvider, useAppPlatform } from './platform'
 import { TooltipProvider } from '@xingular/ui/ui/tooltip'
+
+const documentQuery = readDocumentQuery(window.location.search)
+
+// A markdown window needs the note editor; the app shell does not.
+const DocumentWindow = lazy(() =>
+  import('./DocumentWindow').then((module) => ({ default: module.DocumentWindow }))
+)
 
 function AppRoot() {
   const platform = useAppPlatform()
@@ -91,7 +99,9 @@ function AppRoot() {
 
   return (
     <AppErrorBoundary onError={reportFatalError}>
-      <App />
+      <Suspense fallback={null}>
+        {documentQuery ? <DocumentWindow {...documentQuery} /> : <App />}
+      </Suspense>
     </AppErrorBoundary>
   )
 }

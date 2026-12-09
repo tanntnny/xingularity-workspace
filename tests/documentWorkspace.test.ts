@@ -14,7 +14,8 @@ import {
   WorkspacePageContextMenu,
   WorkspacePanelStack,
   WorkspaceRightPanel,
-  WorkspaceResizableLayout
+  WorkspaceResizableLayout,
+  WorkspaceTabManager
 } from '@xingular/ui/ui/document-workspace'
 import { BreadcrumbButton } from '@xingular/ui/ui/breadcrumb'
 import { Card } from '@xingular/ui/ui/card'
@@ -53,10 +54,10 @@ describe('document workspace right panel', () => {
 
     expect(secondaryRow).toContain('bg-panel')
     expect(secondaryRow).toContain(
-      '[&amp;_button:not([data-tab-toggle-group-item]):hover]:bg-panel-hover'
+      '[&amp;_button:not([data-tab-toggle-group-item]):not(.bg-accent):hover]:bg-panel-hover'
     )
     expect(secondaryRow).toContain(
-      '[&amp;_button:not([data-tab-toggle-group-item]):focus-visible]:bg-panel-hover'
+      '[&amp;_button:not([data-tab-toggle-group-item]):not(.bg-accent):focus-visible]:bg-panel-hover'
     )
     expect(markup).toContain('aria-label="Close right sidebar"')
   })
@@ -244,7 +245,7 @@ describe('document workspace right panel', () => {
     expect(labeledActionMarkup).not.toContain('text-muted-foreground')
   })
 
-  it('uses the softer panel border token across shared surfaces', () => {
+  it('uses the structural border for the workspace and keeps softer card borders', () => {
     const markup = renderToStaticMarkup(
       createElement(
         'div',
@@ -255,8 +256,8 @@ describe('document workspace right panel', () => {
       )
     )
 
-    expect(markup.match(/border-panel-border/g)).toHaveLength(3)
-    expect(markup).toContain('border border-panel-border')
+    expect(markup.match(/border-panel-border/g)).toHaveLength(2)
+    expect(markup).toContain('border border-border')
     expect(markup).not.toContain('border-[0.5px]')
   })
 
@@ -385,7 +386,7 @@ describe('document workspace right panel', () => {
     expect(markup).toContain('data-testid="workspace-right-panel-resize"')
     expect(markup).toContain('aria-label="Resize right sidebar"')
     expect(markup).toContain('cursor-ew-resize')
-    expect(markup).toContain('w-2')
+    expect(markup).toContain('w-4')
     expect(markup).toContain('bg-transparent')
     expect(markup).toContain('data-resize-direction="x"')
     expect(markup).toContain('resize-affordance')
@@ -423,5 +424,101 @@ describe('document workspace right panel', () => {
     expect(markup).toContain('data-resize-direction="x"')
     expect(markup).toContain('resize-affordance')
     expect(markup).toContain('aria-orientation="vertical"')
+  })
+})
+
+describe('document workspace page tabs', () => {
+  it('puts the tab strip in its own row, the breadcrumb and page action in the primary row, and the page controls in the secondary row', () => {
+    const markup = renderToStaticMarkup(
+      createElement(
+        WorkspaceContextProvider,
+        { hasPanel: true, onTogglePanel: () => undefined },
+        createElement(DocumentWorkspaceMainHeader, {
+          breadcrumb: createElement('span', { 'data-testid': 'page-breadcrumb' }, 'All Projects'),
+          tabs: createElement('div', { 'data-testid': 'page-tabs' }, 'Tasks'),
+          primaryRightActions: createElement('button', { 'data-testid': 'page-action' }, 'New'),
+          secondaryActions: createElement('span', { 'data-testid': 'page-filter' }, 'Filter')
+        })
+      )
+    )
+
+    const tabsStart = markup.indexOf('<div data-workspace-header-row="tabs"')
+    const primaryStart = markup.indexOf('<div data-workspace-header-row="primary"')
+    const secondaryStart = markup.indexOf('<div data-workspace-header-row="secondary"')
+    const tabsRow = markup.slice(tabsStart, primaryStart)
+    const primaryRow = markup.slice(primaryStart, secondaryStart)
+    const secondaryRow = markup.slice(secondaryStart)
+
+    expect(tabsStart).toBeGreaterThanOrEqual(0)
+    expect(primaryStart).toBeGreaterThan(tabsStart)
+    expect(secondaryStart).toBeGreaterThan(primaryStart)
+    expect(markup).toContain('grid-rows-[48px_48px_48px]')
+    expect(markup).toContain('h-36')
+    expect(tabsRow).toContain('data-testid="page-tabs"')
+    expect(tabsRow).toContain('border-b border-border')
+    expect(tabsRow).not.toContain('data-testid="page-breadcrumb"')
+    expect(tabsRow).not.toContain('data-testid="page-action"')
+    expect(primaryRow).toContain('data-testid="page-breadcrumb"')
+    expect(primaryRow).toContain('data-testid="page-action"')
+    expect(primaryRow).not.toContain('data-testid="page-filter"')
+    expect(secondaryRow).toContain('data-testid="page-filter"')
+    expect(secondaryRow).not.toContain('data-testid="page-action"')
+    expect(secondaryRow.indexOf('workspace-right-panel-toggle')).toBeGreaterThanOrEqual(0)
+    expect(markup).toContain('bg-workspace')
+  })
+
+  it('keeps the breadcrumb in the primary row without a tab strip', () => {
+    const markup = renderToStaticMarkup(
+      createElement(
+        WorkspaceContextProvider,
+        null,
+        createElement(DocumentWorkspaceMainHeader, {
+          breadcrumb: createElement('span', { 'data-testid': 'page-breadcrumb' }, 'Tasks')
+        })
+      )
+    )
+
+    const primaryRow = markup.slice(
+      markup.indexOf('<div data-workspace-header-row="primary"'),
+      markup.indexOf('<div data-workspace-header-row="secondary"')
+    )
+    expect(primaryRow).toContain('data-testid="page-breadcrumb"')
+  })
+})
+
+describe('workspace tab strip dragging', () => {
+  const strip = (wantTrailing = false): string =>
+    renderToStaticMarkup(
+      createElement(WorkspaceTabManager, {
+        compact: true,
+        tabs: [{ id: 'one', label: 'Tasks', contentId: 'workspace-page:one' }],
+        activeTabId: 'one',
+        onSelectTab: () => undefined,
+        onCloseTab: () => undefined,
+        onAddTab: () => undefined,
+        ...(wantTrailing ? { trailing: createElement('span', null, 'View') } : {})
+      })
+    )
+
+  const elementFor = (markup: string, testId: string): string =>
+    markup.match(new RegExp(`<[^>]*data-testid="${testId}"[^>]*>`))?.[0] ?? ''
+
+  it('drags from the strip and its empty space', () => {
+    const markup = strip()
+
+    expect(markup).toMatch(/<nav[^>]*class="[^"]*app-drag-region/)
+    expect(markup).toContain('class="app-drag-region min-w-0 flex-1 overflow-x-auto"')
+    expect(markup).toContain('class="app-drag-region flex w-max items-center gap-1"')
+  })
+
+  it('keeps tabs, the add control and trailing controls clickable', () => {
+    const markup = strip(true)
+
+    expect(elementFor(markup, 'workspace-tab-card:one')).toContain('app-no-drag')
+    expect(elementFor(markup, 'workspace-tab:one')).not.toContain('app-no-drag')
+    expect(elementFor(markup, 'workspace-tab-add')).toContain('app-no-drag')
+    expect(markup).toContain(
+      '<div class="app-no-drag flex min-w-0 items-center"><span>View</span></div>'
+    )
   })
 })

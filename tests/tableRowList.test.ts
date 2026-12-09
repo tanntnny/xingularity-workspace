@@ -127,14 +127,14 @@ describe('TableRowList', () => {
 
     expect(markup).toContain('aria-sort="ascending"')
     expect(markup).toContain('type="button"')
-    expect(markup).toContain('lucide-chevron-up')
-    expect(markup).toContain('lucide-chevron-down')
+    expect(markup).toContain('solar-alt-arrow-up-outline')
+    expect(markup).toContain('solar-alt-arrow-down-outline')
     expect(markup).toContain('relative size-3 shrink-0')
     expect(markup).toContain('workspace-text-fade')
     expect(markup).toContain('-translate-y-1')
     expect(markup).toContain('translate-y-1')
-    expect(markup.match(/width="12" height="12"/g)).toHaveLength(3)
-    expect(markup.match(/lucide-chevron-up/g)).toHaveLength(2)
+    expect(markup.match(/width:12px;height:12px/g)).toHaveLength(3)
+    expect(markup.match(/solar-alt-arrow-up-outline/g)).toHaveLength(2)
     expect(markup.indexOf('>Alpha</td>')).toBeLessThan(markup.indexOf('>Beta</td>'))
 
     const descendingMarkup = renderToStaticMarkup(
@@ -151,12 +151,12 @@ describe('TableRowList', () => {
     )
 
     expect(descendingMarkup).toContain('aria-sort="descending"')
-    expect(descendingMarkup).toContain('lucide-chevron-down')
+    expect(descendingMarkup).toContain('solar-alt-arrow-down-outline')
     expect(descendingMarkup).toContain('relative size-3 shrink-0')
     expect(descendingMarkup).toContain('-translate-y-1')
     expect(descendingMarkup).toContain('translate-y-1')
-    expect(descendingMarkup.match(/width="12" height="12"/g)).toHaveLength(3)
-    expect(descendingMarkup.match(/lucide-chevron-down/g)).toHaveLength(2)
+    expect(descendingMarkup.match(/width:12px;height:12px/g)).toHaveLength(3)
+    expect(descendingMarkup.match(/solar-alt-arrow-down-outline/g)).toHaveLength(2)
   })
 
   it('renders grouped sections while preserving row rendering and sorting', () => {

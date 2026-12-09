@@ -8,14 +8,25 @@ import type { AppPrepareToCloseRequest, AppPrepareToCloseResponse } from '../sha
 import icon from '../../assets/logo.png?asset'
 import { createWindowErrorPageHtml } from './windowErrorPage'
 import { isDevelopmentSession } from './appProfile'
+import { rendererStartupMark, startupDiagnosticsEnabled, startupMark } from './startupDiagnostics'
 
-export async function loadMainWindowApp(window: BrowserWindow): Promise<void> {
+const windowQueries = new WeakMap<BrowserWindow, Record<string, string>>()
+
+/** Loads the renderer; `query` picks what the window shows and is kept for reloads. */
+export async function loadMainWindowApp(
+  window: BrowserWindow,
+  query?: Record<string, string>
+): Promise<void> {
+  if (query) windowQueries.set(window, query)
+  const search = windowQueries.get(window) ?? {}
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
-    await window.loadURL(process.env['ELECTRON_RENDERER_URL'])
+    const url = new URL(process.env['ELECTRON_RENDERER_URL'])
+    for (const [key, value] of Object.entries(search)) url.searchParams.set(key, value)
+    await window.loadURL(url.toString())
     return
   }
 
-  await window.loadFile(join(__dirname, '../renderer/index.html'))
+  await window.loadFile(join(__dirname, '../renderer/index.html'), { query: search })
 }
 
 async function showWindowErrorPage(
@@ -44,7 +55,9 @@ function isAppPrepareToCloseResponse(value: unknown): value is AppPrepareToClose
   )
 }
 
-function requestRendererPrepareToClose(window: BrowserWindow): Promise<AppPrepareToCloseResponse> {
+export function requestRendererPrepareToClose(
+  window: BrowserWindow
+): Promise<AppPrepareToCloseResponse> {
   const request: AppPrepareToCloseRequest = { requestId: randomUUID() }
 
   return new Promise((resolve, reject) => {
@@ -83,9 +96,31 @@ function requestRendererPrepareToClose(window: BrowserWindow): Promise<AppPrepar
   })
 }
 
+let mainWindowRef: BrowserWindow | null = null
+
 export function createMainWindow(): BrowserWindow {
+  mainWindowRef = createMainWindowInstance()
+  mainWindowRef.on('closed', () => {
+    mainWindowRef = null
+  })
+  return mainWindowRef
+}
+
+/** Focuses the projects/tasks window, opening it if it is closed. */
+export function showMainWindow(): BrowserWindow {
+  if (mainWindowRef && !mainWindowRef.isDestroyed()) {
+    if (mainWindowRef.isMinimized()) mainWindowRef.restore()
+    mainWindowRef.show()
+    mainWindowRef.focus()
+    return mainWindowRef
+  }
+  return createMainWindow()
+}
+
+function createMainWindowInstance(): BrowserWindow {
   const isMac = process.platform === 'darwin'
 
+  startupMark('window-create-start')
   const mainWindow = new BrowserWindow({
     width: 1320,
     height: 840,
@@ -95,8 +130,15 @@ export function createMainWindow(): BrowserWindow {
     autoHideMenuBar: true,
     title: app.getName(),
     titleBarStyle: isMac ? 'hiddenInset' : 'default',
-    ...(isMac ? { trafficLightPosition: { x: 16, y: 24 } } : {}),
-    backgroundColor: '#f6f7f9',
+    ...(isMac ? { trafficLightPosition: { x: 16, y: 14 } } : {}),
+    backgroundColor: isMac ? '#00000000' : '#f6f7f9',
+    ...(isMac
+      ? {
+          transparent: true,
+          vibrancy: 'sidebar' as const,
+          visualEffectState: 'followWindow' as const
+        }
+      : {}),
     ...(process.platform === 'linux' ? { icon } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -107,6 +149,11 @@ export function createMainWindow(): BrowserWindow {
       allowRunningInsecureContent: false
     }
   })
+
+  startupMark('window-created')
+  if (startupDiagnosticsEnabled) {
+    mainWindow.webContents.on('console-message', (event) => rendererStartupMark(event.message))
+  }
 
   let rendererReady = false
   let closeAllowed = false
@@ -122,6 +169,7 @@ export function createMainWindow(): BrowserWindow {
   const handleRendererReady = (event: IpcMainEvent): void => {
     if (event.sender === mainWindow.webContents) {
       rendererReady = true
+      startupMark('renderer-ready')
     }
   }
   ipcMain.on(IPC_CHANNELS.appRendererReady, handleRendererReady)
@@ -152,7 +200,11 @@ export function createMainWindow(): BrowserWindow {
 
         closeAllowed = true
         mainWindow.close()
-        app.quit()
+        // Markdown files opened from Finder keep their own windows open.
+        const others = BrowserWindow.getAllWindows().filter(
+          (window) => window !== mainWindow && !window.isDestroyed()
+        )
+        if (others.length === 0) app.quit()
       })
       .catch((error) => {
         console.error('[window] renderer close handshake failed', error)
@@ -168,6 +220,7 @@ export function createMainWindow(): BrowserWindow {
   })
 
   mainWindow.on('ready-to-show', () => {
+    startupMark('window-ready-to-show')
     mainWindow.center()
     if (!mainWindow.isVisible()) {
       mainWindow.show()
@@ -176,6 +229,7 @@ export function createMainWindow(): BrowserWindow {
   })
 
   mainWindow.webContents.on('did-finish-load', () => {
+    startupMark('window-finished-load')
     mainWindow.center()
     if (!mainWindow.isVisible()) {
       mainWindow.show()
@@ -246,7 +300,10 @@ export function createMainWindow(): BrowserWindow {
     return { action: 'deny' }
   })
 
-  void loadMainWindowApp(mainWindow)
+  void loadMainWindowApp(
+    mainWindow,
+    startupDiagnosticsEnabled ? { startupDiagnostics: '1' } : undefined
+  )
 
   return mainWindow
 }

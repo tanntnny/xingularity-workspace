@@ -24,6 +24,9 @@ export const useWorkspaceStore = create<WorkspaceState>(() => ({
 
 let refreshInFlight: Promise<void> | null = null
 let refreshQueued = false
+const startupDiagnostics =
+  new URLSearchParams(window.location.search).get('startupDiagnostics') === '1'
+let firstSnapshot = true
 
 /** Reads the whole snapshot. Overlapping requests collapse into one follow-up read. */
 export function refreshWorkspace(): Promise<void> {
@@ -35,7 +38,17 @@ export function refreshWorkspace(): Promise<void> {
     try {
       do {
         refreshQueued = false
-        const snapshot = await requireWorkspaceApi().snapshot()
+        const measureSnapshot = startupDiagnostics && firstSnapshot
+        firstSnapshot = false
+        if (measureSnapshot) console.info('xworkspace:startup:snapshot-start')
+        let snapshot: WorkspaceSnapshot
+        try {
+          snapshot = await requireWorkspaceApi().snapshot()
+          if (measureSnapshot) console.info('xworkspace:startup:snapshot-end')
+        } catch (error) {
+          if (measureSnapshot) console.info('xworkspace:startup:snapshot-error')
+          throw error
+        }
         useWorkspaceStore.setState({ snapshot, phase: 'ready', error: null })
       } while (refreshQueued)
     } catch (error) {

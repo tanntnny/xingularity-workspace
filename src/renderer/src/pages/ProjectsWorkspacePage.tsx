@@ -140,35 +140,6 @@ export type ProjectsWorkspaceView = 'list' | 'home' | 'pulse' | 'resources'
 
 type MilestoneDropBoundary = 'top' | 'bottom'
 
-function ProjectSearchInput({
-  value,
-  onChange
-}: {
-  value: string
-  onChange: (value: string) => void
-}): ReactElement {
-  return (
-    <div className="relative w-64 max-w-[calc(100vw-1.5rem)] shrink-0 rounded-[var(--radius-button-pill)] border border-input bg-panel transition-[width] duration-[var(--motion-duration-content)] ease-[var(--motion-ease-standard)] focus-within:w-80">
-      <Search
-        size={14}
-        aria-hidden="true"
-        className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
-      />
-      <Input
-        variant="plain"
-        radius="pill"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        placeholder="Search projects"
-        aria-label="Search projects"
-        data-testid="project-search-input"
-        data-workspace-page-search="projects"
-        className="h-[var(--compact-control-height)] pl-8 pr-3 text-xs focus-visible:bg-transparent focus-visible:outline-none focus-visible:ring-0"
-      />
-    </div>
-  )
-}
-
 function getProjectMilestoneIds(items: readonly ProjectMilestone[]): string[] {
   return items.map((milestone) => milestone.id)
 }
@@ -188,6 +159,8 @@ interface ProjectsWorkspacePageProps {
   favoriteProjectIds: string[]
   selectedProjectId: string | null
   view: ProjectsWorkspaceView
+  /** The id of App's visible Projects heading, when it supplies one. */
+  headingId?: string
   filterMode: ProjectsWorkspaceFilterMode
   onFilterModeChange: (mode: ProjectsWorkspaceFilterMode) => void
   onUpdateProjectProperties: (projectId: string, patch: ProjectPropertiesPatch) => void
@@ -253,6 +226,7 @@ export function ProjectsWorkspacePage({
   favoriteProjectIds,
   selectedProjectId,
   view,
+  headingId,
   filterMode,
   onFilterModeChange,
   onUpdateProjectProperties,
@@ -294,6 +268,7 @@ export function ProjectsWorkspacePage({
   const [isCreatingMilestone, setIsCreatingMilestone] = useState(false)
   const [expandedMilestoneIds, setExpandedMilestoneIds] = useState<Set<string>>(() => new Set())
   const [projectSearchQuery, setProjectSearchQuery] = useState('')
+  const projectSearchRef = useRef<HTMLInputElement>(null)
 
   const visibleProjects = useMemo(
     () =>
@@ -402,16 +377,37 @@ export function ProjectsWorkspacePage({
 
   const toolbar =
     view === 'list' ? (
-      <div className="flex min-w-max items-center gap-2">
-        <ProjectSearchInput value={projectSearchQuery} onChange={setProjectSearchQuery} />
+      <div className="flex min-w-0 items-center gap-2">
+        <div className="relative w-56 min-w-36">
+          <Search
+            size={14}
+            aria-hidden="true"
+            className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            ref={projectSearchRef}
+            type="search"
+            density="compact"
+            radius="control"
+            value={projectSearchQuery}
+            onChange={(event) => setProjectSearchQuery(event.target.value)}
+            placeholder="Search projects"
+            aria-label="Search projects"
+            data-testid="project-search-input"
+            data-workspace-page-search="projects"
+            className="pl-8"
+          />
+        </div>
         <TabToggleGroup
           value={filterMode}
           onValueChange={(value) => {
-            if (value) onFilterModeChange(value as ProjectsWorkspaceFilterMode)
+            const option = PROJECTS_WORKSPACE_FILTER_OPTIONS.find(
+              (option) => option.value === value
+            )
+            if (option) onFilterModeChange(option.value)
           }}
           aria-label="Project filter"
           data-testid="project-filter"
-          className="max-w-none"
         >
           {PROJECTS_WORKSPACE_FILTER_OPTIONS.map((option) => (
             <TabToggleGroupItem key={option.value} value={option.value}>
@@ -431,6 +427,16 @@ export function ProjectsWorkspacePage({
         {view === 'list' ? (
           <AllProjectsTable
             projects={visibleProjects}
+            headingId={headingId}
+            onClearFilters={
+              filterMode !== 'all' || projectSearchQuery.trim()
+                ? () => {
+                    setProjectSearchQuery('')
+                    if (filterMode !== 'all') onFilterModeChange('all')
+                    projectSearchRef.current?.focus()
+                  }
+                : undefined
+            }
             tasks={tasks}
             favoriteProjectIds={favoriteProjectIds}
             onUpdateProjectProperties={onUpdateProjectProperties}
@@ -762,6 +768,8 @@ export function ProjectsWorkspaceBreadcrumb({
 
 function AllProjectsTable({
   projects,
+  headingId,
+  onClearFilters,
   tasks,
   favoriteProjectIds,
   onUpdateProjectProperties,
@@ -771,6 +779,8 @@ function AllProjectsTable({
   onDeleteProject
 }: {
   projects: Project[]
+  headingId?: string
+  onClearFilters?: () => void
   tasks: CalendarTask[]
   favoriteProjectIds: string[]
   onUpdateProjectProperties: (projectId: string, patch: ProjectPropertiesPatch) => void
@@ -816,7 +826,7 @@ function AllProjectsTable({
     {
       id: 'project',
       header: 'Project',
-      cellClassName: 'w-[clamp(20rem,42vw,40rem)] min-w-[20rem] max-w-[40rem]',
+      headerClassName: 'w-[clamp(12rem,22vw,32rem)]',
       sortValue: ({ project }) => project.name,
       renderCell: ({ project, projectMilestones, currentMilestone, mostUrgentTask }) => {
         const summaryTitle = [
@@ -900,6 +910,7 @@ function AllProjectsTable({
     {
       id: 'health',
       header: 'Health',
+      headerClassName: 'w-32',
       cellClassName: 'whitespace-nowrap',
       sortValue: ({ latestUpdate }) => latestUpdate?.status,
       renderCell: ({ project, latestUpdate }) => (
@@ -914,7 +925,7 @@ function AllProjectsTable({
     {
       id: 'progress',
       header: 'Progress',
-      cellClassName: 'min-w-24',
+      headerClassName: 'w-28',
       sortValue: ({ taskHealth }) => taskHealth.completionRatio,
       sortDefaultDirection: 'desc',
       renderCell: ({ project, taskHealth }) => {
@@ -940,6 +951,7 @@ function AllProjectsTable({
     {
       id: 'end-date',
       header: 'End date',
+      headerClassName: 'w-32',
       cellClassName: 'whitespace-nowrap',
       sortValue: ({ project }) => project.endDate,
       renderCell: ({ project }) => {
@@ -968,7 +980,8 @@ function AllProjectsTable({
     {
       id: 'updated',
       header: 'Updated',
-      cellClassName: 'whitespace-nowrap',
+      headerClassName: 'hidden w-28 lg:table-cell',
+      cellClassName: 'hidden whitespace-nowrap lg:table-cell',
       sortValue: ({ project }) => project.updatedAt,
       sortDefaultDirection: 'desc',
       renderCell: ({ project }) => {
@@ -994,8 +1007,8 @@ function AllProjectsTable({
     {
       id: 'favorite',
       header: <span className="sr-only">Favorite</span>,
-      headerClassName: 'w-10',
-      cellClassName: 'w-10 text-right',
+      headerClassName: 'w-12',
+      cellClassName: 'text-center',
       renderCell: ({ project }) => {
         const isFavorite = favoriteProjectIds.includes(project.id)
         const favoriteActionLabel = isFavorite
@@ -1007,7 +1020,6 @@ function AllProjectsTable({
             type="button"
             variant="rowAction"
             size="icon"
-            className="ml-auto"
             aria-label={favoriteActionLabel}
             title={favoriteActionLabel}
             data-testid={`all-project-favorite:${project.id}`}
@@ -1032,8 +1044,8 @@ function AllProjectsTable({
     {
       id: 'actions',
       header: <span className="sr-only">Actions</span>,
-      headerClassName: 'w-10',
-      cellClassName: 'w-10 text-right',
+      headerClassName: 'w-12',
+      cellClassName: 'text-center',
       renderCell: ({ project }) => (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -1041,7 +1053,6 @@ function AllProjectsTable({
               type="button"
               variant="rowAction"
               size="icon"
-              className="ml-auto"
               aria-label={`Open actions for project: ${project.name}`}
               title="Open project actions"
               data-testid={`all-project-menu:${project.id}`}
@@ -1066,22 +1077,36 @@ function AllProjectsTable({
     <section
       className="flex min-h-full min-w-0 flex-col gap-6"
       data-testid="all-projects-page"
-      aria-labelledby="all-projects-heading"
+      aria-labelledby={headingId ?? 'all-projects-heading'}
     >
-      <h1 id="all-projects-heading" className="sr-only">
-        All Projects
-      </h1>
+      {!headingId ? (
+        <h1 id="all-projects-heading" className="sr-only">
+          All Projects
+        </h1>
+      ) : null}
       {projects.length === 0 ? (
         <EmptyState
           icon={APP_PAGE_ICONS.projects}
-          title="No projects found"
-          description="Create a project to start organizing work across milestones, tasks, and updates."
+          title={onClearFilters ? 'No matching projects' : 'No projects found'}
+          description={
+            onClearFilters
+              ? 'Try a different search or clear the project filters.'
+              : 'Create a project to start organizing work across milestones, tasks, and updates.'
+          }
+          action={
+            onClearFilters ? (
+              <Button type="button" variant="outline" size="sm" onClick={onClearFilters}>
+                Clear filters
+              </Button>
+            ) : undefined
+          }
           data-testid="all-projects-empty"
         />
       ) : (
         <TableRowList
           aria-label="Projects"
           data-testid="all-projects-table"
+          className="min-w-[40rem] table-fixed [&_td]:px-2 [&_th]:px-2"
           columns={columns}
           items={projectRows}
           sortState={sortState}

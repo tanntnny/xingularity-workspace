@@ -85,7 +85,7 @@ export function ProjectJournalComposer({
       onKeyDownCapture={(event) => handleCommandEnterAction(event, handleSubmit)}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">{metadata}</div>
-      <div className="note-editor-surface mt-3 min-h-64 rounded-md px-3 py-2">
+      <div className="note-editor-surface md-compact mt-3 min-h-64 rounded-md px-3 py-2">
         <Editor
           key={`${entry?.id ?? 'new'}-${editorVersion}`}
           ref={editorRef}

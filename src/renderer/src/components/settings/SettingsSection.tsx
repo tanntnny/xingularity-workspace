@@ -6,25 +6,31 @@ export interface SettingsSectionProps extends React.HTMLAttributes<HTMLElement> 
   heading: React.ReactNode
   headingId: string
   description?: React.ReactNode
+  descriptionId?: string
   actions?: React.ReactNode
 }
 
 export const SettingsSection = React.forwardRef<HTMLElement, SettingsSectionProps>(
-  ({ className, heading, headingId, description, actions, children, ...props }, ref) => (
+  (
+    { className, heading, headingId, description, descriptionId, actions, children, ...props },
+    ref
+  ) => (
     <section
       ref={ref}
       aria-labelledby={headingId}
       data-settings-section="true"
-      className={cn('overflow-hidden rounded-shell border border-panel-border bg-panel', className)}
+      className={cn('overflow-hidden rounded-shell border border-border bg-panel', className)}
       {...props}
     >
-      <header className="flex items-start justify-between gap-4 border-b border-panel-border px-4 py-3">
+      <header className="flex items-start justify-between gap-4 border-b border-border px-4 py-3">
         <div className="min-w-0">
           <h2 id={headingId} className="text-sm font-semibold text-foreground">
             {heading}
           </h2>
           {description ? (
-            <p className="mt-1 max-w-2xl text-xs text-muted-foreground">{description}</p>
+            <p id={descriptionId} className="mt-1 max-w-2xl text-xs text-muted-foreground">
+              {description}
+            </p>
           ) : null}
         </div>
         {actions ? <div className="shrink-0">{actions}</div> : null}
@@ -93,10 +99,7 @@ export const SettingsRow = React.forwardRef<HTMLDivElement, SettingsRowProps>(
           </p>
         ) : null}
       </div>
-      <div
-        className={cn('min-w-0 space-y-2', valueClassName)}
-        aria-describedby={[descriptionId, errorId].filter(Boolean).join(' ') || undefined}
-      >
+      <div className={cn('min-w-0 space-y-2', valueClassName)}>
         {children}
         {error ? (
           <p id={errorId} className="text-xs font-medium text-destructive" role="alert">

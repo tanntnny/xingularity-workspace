@@ -8,7 +8,8 @@ import type {
 import {
   WORKSPACE_CHANNELS,
   type RendererWorkspaceApi,
-  type WorkspaceChangeOrigin
+  type WorkspaceChangeOrigin,
+  type WorkspaceFilesEvent
 } from '../shared/workspaceApi'
 
 function subscribe<T>(channel: string, listener: (payload: T) => void): () => void {
@@ -41,10 +42,45 @@ const api: RendererWorkspaceApi = {
   },
   agent: {
     connection: () => ipcRenderer.invoke(WORKSPACE_CHANNELS.agentConnection),
-    installSkill: () => ipcRenderer.invoke(WORKSPACE_CHANNELS.agentInstallSkill)
+    installSkill: () => ipcRenderer.invoke(WORKSPACE_CHANNELS.agentInstallSkill),
+    shares: () => ipcRenderer.invoke(WORKSPACE_CHANNELS.agentShares),
+    attach: (threadId) => ipcRenderer.invoke(WORKSPACE_CHANNELS.agentAttach, threadId),
+    disconnectSession: () => ipcRenderer.invoke(WORKSPACE_CHANNELS.agentSessionDisconnect),
+    sessionCall: (method, params) =>
+      ipcRenderer.invoke(WORKSPACE_CHANNELS.agentSessionCall, method, params)
   },
   reminders: {
     onClick: (listener) => subscribe(WORKSPACE_CHANNELS.reminderClicked, listener)
+  },
+  files: {
+    tree: (folderId) => ipcRenderer.invoke(WORKSPACE_CHANNELS.filesTree, folderId),
+    read: (folderId, relPath) =>
+      ipcRenderer.invoke(WORKSPACE_CHANNELS.filesRead, folderId, relPath),
+    write: (input) => ipcRenderer.invoke(WORKSPACE_CHANNELS.filesWrite, input),
+    create: (input) => ipcRenderer.invoke(WORKSPACE_CHANNELS.filesCreate, input),
+    createUntitled: (input) => ipcRenderer.invoke(WORKSPACE_CHANNELS.filesCreateUntitled, input),
+    move: (input) => ipcRenderer.invoke(WORKSPACE_CHANNELS.filesMove, input),
+    delete: (ref) => ipcRenderer.invoke(WORKSPACE_CHANNELS.filesDelete, ref),
+    attach: (input) => ipcRenderer.invoke(WORKSPACE_CHANNELS.filesAttach, input),
+    notes: (folderId) => ipcRenderer.invoke(WORKSPACE_CHANNELS.filesNotes, folderId),
+    backlinks: (folderId, relPath) =>
+      ipcRenderer.invoke(WORKSPACE_CHANNELS.filesBacklinks, folderId, relPath),
+    reveal: (folderId, relPath) =>
+      ipcRenderer.invoke(WORKSPACE_CHANNELS.filesReveal, folderId, relPath),
+    openExternal: (folderId, relPath) =>
+      ipcRenderer.invoke(WORKSPACE_CHANNELS.filesOpenExternal, folderId, relPath),
+    chooseFolder: () => ipcRenderer.invoke(WORKSPACE_CHANNELS.filesChooseFolder),
+    openDocument: (ref) => ipcRenderer.invoke(WORKSPACE_CHANNELS.filesOpenDocument, ref),
+    onChanged: (listener) =>
+      subscribe<WorkspaceFilesEvent>(WORKSPACE_CHANNELS.filesChanged, listener)
+  },
+  sync: {
+    status: () => ipcRenderer.invoke(WORKSPACE_CHANNELS.syncStatus),
+    configure: (input) => ipcRenderer.invoke(WORKSPACE_CHANNELS.syncConfigure, input),
+    setFolderMode: (folderId, mode) =>
+      ipcRenderer.invoke(WORKSPACE_CHANNELS.syncSetFolderMode, folderId, mode),
+    now: () => ipcRenderer.invoke(WORKSPACE_CHANNELS.syncNow),
+    chooseFolder: () => ipcRenderer.invoke(WORKSPACE_CHANNELS.syncChooseFolder)
   },
   ui: {
     platform: process.platform,

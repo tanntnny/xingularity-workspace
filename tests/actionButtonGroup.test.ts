@@ -40,7 +40,8 @@ describe('ActionButtonGroup', () => {
     expect(buttonVariants({ shape: 'pill' })).toContain('rounded-[var(--radius-button-pill)]')
     expect(buttonVariants({ size: 'icon' })).toContain('ui-compact-control')
     expect(buttonVariants({ size: 'icon' })).toContain('w-[var(--compact-control-height)]')
-    expect(buttonVariants({ variant: 'default' })).toContain('hover:bg-primary/90')
+    expect(buttonVariants({ variant: 'default' })).toContain('hover:bg-accent-hover')
+    expect(buttonVariants({ variant: 'default' })).toContain('bg-accent')
     expect(buttonVariants({ variant: 'outline' })).toContain('border-input')
     expect(buttonVariants({ variant: 'outline' })).toContain('hover:bg-muted')
     expect(buttonVariants({ variant: 'secondary' })).toContain('hover:bg-secondary/80')
@@ -80,7 +81,7 @@ describe('ActionButtonGroup', () => {
   it('uses the outline maximize icon for full-page actions', () => {
     const markup = renderToStaticMarkup(createElement(Maximize, { 'aria-hidden': true }))
 
-    expect(markup).toContain('lucide-maximize')
+    expect(markup).toContain('solar-maximize-outline')
     expect(markup).toContain('fill="none"')
   })
 

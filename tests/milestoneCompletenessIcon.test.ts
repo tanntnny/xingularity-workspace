@@ -10,12 +10,11 @@ describe('MilestoneCompletenessIcon', () => {
     )
 
     expect(markup).toContain(
-      'class="lucide lucide-diamond shrink-0 text-milestone-current"'
+      'class="solar solar-diamond-outline shrink-0 text-milestone-current"'
     )
     expect(markup).toContain('data-milestone-status="current"')
     expect(markup).toContain('data-completed="false"')
     expect(markup).toContain('fill="none"')
-    expect(markup).toContain('stroke="currentColor"')
   })
 
   it('renders the blue filled diamonds icon for a finished milestone', () => {
@@ -24,7 +23,7 @@ describe('MilestoneCompletenessIcon', () => {
     )
 
     expect(markup).toContain(
-      'class="lucide lucide-diamond shrink-0 text-milestone-complete"'
+      'class="solar solar-diamond-bold shrink-0 text-milestone-complete"'
     )
     expect(markup).toContain('data-milestone-status="complete"')
     expect(markup).toContain('data-completed="true"')
@@ -37,7 +36,7 @@ describe('MilestoneCompletenessIcon', () => {
     )
 
     expect(markup).toContain(
-      'class="lucide lucide-diamond shrink-0 text-milestone-unreached"'
+      'class="solar solar-diamond-outline shrink-0 text-milestone-unreached"'
     )
     expect(markup).toContain('data-milestone-status="unreached"')
     expect(markup).toContain('data-completed="false"')

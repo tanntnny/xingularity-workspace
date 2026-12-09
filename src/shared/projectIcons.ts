@@ -16,16 +16,16 @@ export const PROJECT_ICON_SHAPES: ProjectIconShape[] = [
   'hex'
 ]
 
-export const PROJECT_ICON_SETS: ProjectIconSet[] = ['lucide']
+export const PROJECT_ICON_SETS: ProjectIconSet[] = ['solar']
 export const PROJECT_ICON_SYMBOLS: ProjectIconSymbol[] = [
-  'briefcase',
+  'case',
   'folder-kanban',
   'rocket',
   'lightbulb',
   'target',
-  'book-open',
-  'package',
-  'flask-conical',
+  'book',
+  'box',
+  'test-tube',
   'sparkles',
   'pen-tool',
   'monitor',
@@ -35,7 +35,7 @@ export const PROJECT_ICON_SYMBOLS: ProjectIconSymbol[] = [
   'camera',
   'calendar'
 ]
-// Lucide has one style. The field stays in stored icons for compatibility.
+// Project icons use Solar Outline; the field stays for compatibility.
 export const PROJECT_ICON_VARIANTS: ProjectIconVariant[] = ['outlined']
 
 export const PROJECT_ICON_COLORS: string[] = [
@@ -66,7 +66,7 @@ export function createRandomProjectIcon(seed: string): ProjectIconStyle {
   const glyph = PROJECT_ICON_SYMBOLS[hash % PROJECT_ICON_SYMBOLS.length]
 
   return {
-    set: 'lucide',
+    set: 'solar',
     glyph,
     shape: undefined,
     variant: 'outlined',
@@ -87,17 +87,18 @@ export function normalizeProjectIcon(
   const preservesSymbolGlyph =
     icon.set === 'tabler' ||
     icon.set === 'lucide' ||
-    (icon.set === undefined && PROJECT_ICON_SYMBOLS.includes(candidateGlyph as ProjectIconSymbol))
+    icon.set === 'solar' ||
+    (icon.set === undefined && !!candidateGlyph && (PROJECT_ICON_SYMBOLS.includes(candidateGlyph) || candidateGlyph in LUCIDE_TO_SOLAR_GLYPHS))
   const glyph = preservesSymbolGlyph
-    ? icon.set === 'tabler'
-      ? toLucideGlyph(normalizeSymbolGlyph(candidateGlyph))
+    ? icon.set !== 'solar'
+      ? toSolarGlyph(normalizeSymbolGlyph(candidateGlyph), icon.set === 'tabler' ? 'tabler' : 'lucide')
       : normalizeSymbolGlyph(candidateGlyph)
     : PROJECT_ICON_SYMBOLS[
         hashString(`${fallbackSeed}:${candidateGlyph ?? ''}`) % PROJECT_ICON_SYMBOLS.length
       ]
 
   return {
-    set: 'lucide',
+    set: 'solar',
     glyph,
     shape: undefined,
     variant: 'outlined',
@@ -143,8 +144,20 @@ export function toLucideGlyph(tablerGlyph: string): ProjectIconSymbol {
   return TABLER_TO_LUCIDE_GLYPHS[base] ?? base
 }
 
+const LUCIDE_TO_SOLAR_GLYPHS: Record<string, string> = {
+  briefcase: 'case', 'book-open': 'book', package: 'box',
+  'flask-conical': 'test-tube', house: 'home-2', smartphone: 'smartphone-2',
+  'graduation-cap': 'square-academic-cap', 'shopping-cart': 'cart', wrench: 'settings',
+  'trash-2': 'trash-bin-trash'
+}
+
+export function toSolarGlyph(glyph: string, set: 'tabler' | 'lucide'): ProjectIconSymbol {
+  const lucide = set === 'tabler' ? toLucideGlyph(glyph) : glyph
+  return LUCIDE_TO_SOLAR_GLYPHS[lucide] ?? lucide
+}
+
 export function resolveProjectIconSet(): ProjectIconSet {
-  return 'lucide'
+  return 'solar'
 }
 
 export function resolveProjectIconGlyph(

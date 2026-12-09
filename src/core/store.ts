@@ -9,6 +9,7 @@ import type {
   ResourceRef,
   ResourceRelation
 } from '../shared/types'
+import { normalizeProjectIcon } from '../shared/projectIcons'
 import { type Row, type SqlParam, openDatabase, toCoreError } from './db'
 import { CoreError } from './errors'
 
@@ -21,6 +22,8 @@ export type EntityKind =
   | 'view'
   | 'resource'
   | 'relation'
+  | 'folder'
+  | 'note'
 
 export interface JournalEntry {
   entity: EntityKind
@@ -52,7 +55,7 @@ export interface ChangeRecord {
 }
 
 export interface SearchHit {
-  entity: 'project' | 'task' | 'resource' | 'milestone' | 'update'
+  entity: 'project' | 'task' | 'resource' | 'milestone' | 'update' | 'note'
   id: string
   title: string
   snippet: string
@@ -93,8 +96,27 @@ const TABLES = {
   update: 'project_updates',
   task: 'tasks',
   view: 'task_views',
-  resource: 'resources'
+  resource: 'resources',
+  folder: 'workspace_folders'
 } as const
+
+export interface FolderRecord {
+  id: string
+  name: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface NoteIndexEntry {
+  folderId: string
+  relPath: string
+  title: string
+  tags: string[]
+  links: string[]
+  mtimeMs: number
+  size: number
+  updatedAt: string
+}
 
 export function newId(prefix: string): string {
   return `${prefix}-${randomUUID()}`
@@ -406,6 +428,7 @@ export class WorkspaceStore {
       ...data,
       id: String(row.id),
       name: String(row.name),
+      icon: normalizeProjectIcon(data.icon, String(row.id)),
       state: String(row.state) as Project['state'],
       updatedAt: String(row.updated_at),
       milestones,
@@ -853,6 +876,150 @@ export class WorkspaceStore {
     )
   }
 
+  // ---- workspace folders ------------------------------------------------------------------
+
+  listFolders(): Array<FolderRecord & { path: string | null }> {
+    const paths = new Map<string, string>()
+    for (const row of this.all(
+      'SELECT folder_id, path FROM folder_locators WHERE device_id = ?',
+      this.deviceId
+    )) {
+      paths.set(String(row.folder_id), String(row.path))
+    }
+    return this.all('SELECT * FROM workspace_folders ORDER BY position, name').map((row) => ({
+      ...this.rowData<FolderRecord>(row),
+      path: paths.get(String(row.id)) ?? null
+    }))
+  }
+
+  getFolder(id: string): FolderRecord & { path: string | null } {
+    const found = this.listFolders().find((folder) => folder.id === id)
+    if (!found) throw new CoreError('not-found', `Folder not found: ${id}`)
+    return found
+  }
+
+  putFolder(folder: FolderRecord): void {
+    this.inTransaction(() => {
+      const existing = this.get('SELECT position FROM workspace_folders WHERE id = ?', folder.id)
+      const position = existing
+        ? Number(existing.position)
+        : Number(
+            (
+              this.get(
+                'SELECT COALESCE(MAX(position), -1) + 1 AS next FROM workspace_folders'
+              ) as Row
+            ).next
+          )
+      this.upsert(
+        'folder',
+        folder.id,
+        { name: folder.name, position, updated_at: folder.updatedAt },
+        { ...folder },
+        folder.name
+      )
+    })
+  }
+
+  setFolderPath(folderId: string, folderPath: string, deviceId = this.deviceId): void {
+    this.exec(
+      `INSERT INTO folder_locators (folder_id, device_id, path) VALUES (?, ?, ?)
+       ON CONFLICT(folder_id, device_id) DO UPDATE SET path = excluded.path`,
+      folderId,
+      deviceId,
+      folderPath
+    )
+  }
+
+  deleteFolder(id: string): boolean {
+    return this.remove('folder', id, 'folder')
+  }
+
+  reorderFolders(orderedIds: string[]): void {
+    this.inTransaction(() => {
+      orderedIds.forEach((id, position) => {
+        const before = this.versionOf('folder', id)
+        if (before === null) throw new CoreError('not-found', `Folder not found: ${id}`)
+        this.exec(
+          'UPDATE workspace_folders SET position = ?, version = version + 1 WHERE id = ?',
+          position,
+          id
+        )
+        this.journal?.push({ entity: 'folder', id, op: 'update', before, summary: 'reorder' })
+      })
+    })
+  }
+
+  // ---- note index (a cache of files on disk) ----------------------------------------------
+
+  listNoteIndex(folderId?: string): NoteIndexEntry[] {
+    const rows = folderId
+      ? this.all('SELECT * FROM note_index WHERE folder_id = ? ORDER BY rel_path', folderId)
+      : this.all('SELECT * FROM note_index ORDER BY folder_id, rel_path')
+    return rows.map((row) => ({
+      folderId: String(row.folder_id),
+      relPath: String(row.rel_path),
+      title: String(row.title),
+      tags: JSON.parse(String(row.tags)) as string[],
+      links: JSON.parse(String(row.links)) as string[],
+      mtimeMs: Number(row.mtime_ms),
+      size: Number(row.size),
+      updatedAt: String(row.updated_at)
+    }))
+  }
+
+  putNoteIndex(entry: NoteIndexEntry, body: string): void {
+    this.exec(
+      `INSERT INTO note_index (folder_id, rel_path, title, tags, links, mtime_ms, size, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(folder_id, rel_path) DO UPDATE SET title = excluded.title, tags = excluded.tags,
+         links = excluded.links, mtime_ms = excluded.mtime_ms, size = excluded.size,
+         updated_at = excluded.updated_at`,
+      entry.folderId,
+      entry.relPath,
+      entry.title,
+      JSON.stringify(entry.tags),
+      JSON.stringify(entry.links),
+      entry.mtimeMs,
+      entry.size,
+      entry.updatedAt
+    )
+    this.index('note', `${entry.folderId}:${entry.relPath}`, entry.title, [
+      entry.relPath,
+      entry.tags.join(' '),
+      body
+    ])
+  }
+
+  deleteNoteIndex(folderId: string, relPath: string): void {
+    this.exec('DELETE FROM note_index WHERE folder_id = ? AND rel_path = ?', folderId, relPath)
+    this.exec(
+      "DELETE FROM search_index WHERE entity = 'note' AND entity_id = ?",
+      `${folderId}:${relPath}`
+    )
+  }
+
+  /**
+   * Drops the index rows for a file and everything under it as a folder. Matches through the
+   * primary key (`a/b/` <= path < `a/b0`, since `0` follows `/`), so a path that was never
+   * indexed costs one index lookup instead of a read of the whole index.
+   */
+  deleteNoteIndexUnder(folderId: string, relPath: string): number {
+    const rows = this.all(
+      'SELECT rel_path FROM note_index WHERE folder_id = ? AND (rel_path = ? OR (rel_path >= ? AND rel_path < ?))',
+      folderId,
+      relPath,
+      `${relPath}/`,
+      `${relPath}0`
+    )
+    for (const row of rows) this.deleteNoteIndex(folderId, String(row.rel_path))
+    return rows.length
+  }
+
+  /** Records a file write in the change log; files are not rows, so there is no version. */
+  journalFile(entry: Omit<JournalEntry, 'before'>): void {
+    this.journal?.push({ ...entry, before: null })
+  }
+
   // ---- settings -------------------------------------------------------------------------
 
   getSetting<T>(key: string): T | undefined {
@@ -941,6 +1108,14 @@ export class WorkspaceStore {
 
   private unindex(entity: string, id: string): void {
     if (entity === 'view' || entity === 'relation') return
+    if (entity === 'folder') {
+      this.exec(
+        "DELETE FROM search_index WHERE entity = 'note' AND substr(entity_id, 1, ?) = ?",
+        id.length + 1,
+        `${id}:`
+      )
+      return
+    }
     this.exec('DELETE FROM search_index WHERE entity = ? AND entity_id = ?', entity, id)
   }
 

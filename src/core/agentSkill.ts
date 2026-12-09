@@ -6,7 +6,7 @@ export const AGENT_SKILL_NAME = 'xworkspace'
 /** Teaches an agent how to read and change the user's projects, tasks and resources. */
 export const AGENT_SKILL_MARKDOWN = `---
 name: xworkspace
-description: Read and update the user's personal Xingular Workspace projects, milestones, tasks and resources. Use when asked about their tasks, deadlines, projects or saved links, or to add or change them.
+description: Read and update the user's personal Xingular Workspace projects, milestones, tasks, resources and markdown notes. Use when asked about their tasks, deadlines, projects, saved links or notes, or to add or change them.
 ---
 
 # Xingular Workspace
@@ -30,6 +30,8 @@ Read:
     xworkspace milestone list --project <id> | update list --project <id>
     xworkspace resource list --project <id> | view list
     xworkspace changes --actor mcp             # what agents changed recently
+    xworkspace folder list | note list --folder <id|name> --tag <tag>
+    xworkspace note read <folder>:<path.md>    # content and revision
 
 Change (applies immediately; add \`--dry-run\` to see the effect first):
 
@@ -42,6 +44,9 @@ Change (applies immediately; add \`--dry-run\` to see the effect first):
     xworkspace update create --project <id> --status on-track --markdown "Shipped the beta."
     xworkspace resource create --canonical-uri https://example.com/spec --title Spec --projects <id>
     xworkspace project archive <id> | project delete <id> --tasks unassign
+    xworkspace note create <folder>:Ideas/Plan --content "# Plan"
+    xworkspace note write <folder>:Ideas/Plan.md --stdin --revision <rev>
+    xworkspace note move <folder>:Ideas/Plan.md Archive/Plan.md | note delete <folder>:Old.md
 
 Rules of thumb:
 
@@ -49,6 +54,8 @@ Rules of thumb:
 - Lists are comma separated (\`--tags a,b\`). For anything else pass JSON: \`--input '{...}'\` or \`--input -\`.
 - Statuses: pending, backlog, in-progress, blocked, canceled, completed. Priorities: low, medium, high.
 - Deleting a project requires \`--tasks delete\` or \`--tasks unassign\`. Deletions cannot be undone; confirm first.
+- Notes are plain markdown files; tags live in front matter (\`tags: [a, b]\`), links are \`[[Note]]\`.
+  Read a note first and pass its revision when writing so newer edits are not overwritten.
 - Do not invent ids. Run a list or search command and copy the \`id\` from the result.
 - Unknown flags are rejected, so a typo fails loudly instead of being ignored.
 

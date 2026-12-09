@@ -48,7 +48,7 @@ export function ProjectLatestUpdate({
             />
           </header>
           <div
-            className="note-editor-surface px-3 py-2"
+            className="note-editor-surface md-compact px-3 py-2"
             data-testid={`project-latest-update-content:${latestUpdate.id}`}
           >
             <Editor

@@ -1,8 +1,12 @@
 import { BrowserWindow, dialog, shell } from 'electron'
 import { z } from 'zod'
+import { CoreError } from '../core/errors'
 import { IPC_CHANNELS } from '../shared/ipc'
 import { WORKSPACE_CHANNELS, type AppPreferencesUpdate } from '../shared/workspaceApi'
 import { installAgentSkill } from './agentSkill'
+import { AgentSessionClient } from './agentSessionClient'
+import { findAgentShare, listAgentShares } from './agentShares'
+import { noteFileMoved, openDocumentRef } from './documentWindows'
 import { handleIpc } from './errorReporting'
 import { nativeMenuRequestSchema, popupNativeMenu } from './nativeMenu'
 import { loadMainWindowApp } from './window'
@@ -42,6 +46,56 @@ async function chooseFolder(
 }
 
 export function registerWorkspaceIpc(host: WorkspaceHost): void {
+  const session = new AgentSessionClient()
+  const sessionRequest = async <T>(action: () => T | Promise<T>): Promise<T> => {
+    try {
+      return await action()
+    } catch (error) {
+      throw new CoreError(
+        'operational-error',
+        error instanceof z.ZodError
+          ? 'Invalid Agent session request.'
+          : error instanceof Error
+            ? error.message
+            : 'Agent session request failed.'
+      )
+    }
+  }
+  handleIpc(WORKSPACE_CHANNELS.agentShares, () => listAgentShares())
+  handleIpc(WORKSPACE_CHANNELS.agentAttach, (_event, threadId: unknown) =>
+    sessionRequest(() => {
+      const share = findAgentShare(z.string().min(1).max(256).parse(threadId))
+      if (!share)
+        throw new Error('Agent is not sharing this conversation. Share it in Agent first.')
+      session.connect(JSON.stringify(share.grant))
+      return {
+        threadId: share.threadId,
+        title: share.title,
+        sharedAt: share.sharedAt,
+        live: share.live
+      }
+    })
+  )
+  handleIpc(WORKSPACE_CHANNELS.agentSessionDisconnect, () => session.disconnect())
+  handleIpc(WORKSPACE_CHANNELS.agentSessionCall, (_event, method: unknown, params: unknown) =>
+    sessionRequest(() =>
+      session.call(
+        z
+          .enum([
+            'snapshot',
+            'events',
+            'pending',
+            'send',
+            'interrupt',
+            'approve',
+            'answer',
+            'answers'
+          ])
+          .parse(method),
+        z.record(z.string(), z.unknown()).parse(params ?? {})
+      )
+    )
+  )
   handleIpc(WORKSPACE_CHANNELS.snapshot, () => host.snapshot())
   handleIpc(WORKSPACE_CHANNELS.execute, (_event, operation: unknown, input: unknown) =>
     host.execute(idSchema.parse(operation), input)
@@ -106,6 +160,145 @@ export function registerWorkspaceIpc(host: WorkspaceHost): void {
       parsed.source ?? (await chooseFolder(windowOf(event), 'Choose the previous vault folder'))
     return source ? host.importVault(source, { dryRun: parsed.dryRun, force: parsed.force }) : null
   })
+
+  const folderIdSchema = idSchema
+  const relPathSchema = z.string().min(1).max(2000)
+  const kindSchema = z.enum(['note', 'drawing', 'folder'])
+  handleIpc(WORKSPACE_CHANNELS.filesTree, (_event, folderId: unknown) =>
+    host.fileTree(folderIdSchema.parse(folderId))
+  )
+  handleIpc(WORKSPACE_CHANNELS.filesRead, (_event, folderId: unknown, relPath: unknown) =>
+    host.readFile(folderIdSchema.parse(folderId), relPathSchema.parse(relPath))
+  )
+  handleIpc(WORKSPACE_CHANNELS.filesWrite, (_event, input: unknown) =>
+    host.writeFile(
+      z
+        .object({
+          folderId: folderIdSchema,
+          relPath: relPathSchema,
+          content: z.string().max(5 * 1024 * 1024),
+          expectedRevision: z.string().max(200).optional()
+        })
+        .strict()
+        .parse(input)
+    )
+  )
+  handleIpc(WORKSPACE_CHANNELS.filesCreate, (_event, input: unknown) =>
+    host.createFile(
+      z
+        .object({
+          folderId: folderIdSchema,
+          relPath: relPathSchema,
+          kind: kindSchema,
+          content: z
+            .string()
+            .max(5 * 1024 * 1024)
+            .optional()
+        })
+        .strict()
+        .parse(input)
+    )
+  )
+  handleIpc(WORKSPACE_CHANNELS.filesCreateUntitled, (_event, input: unknown) =>
+    host.createUntitled(
+      z
+        .object({
+          folderId: folderIdSchema,
+          dir: z.string().max(2000),
+          kind: kindSchema,
+          baseName: z.string().max(200).optional()
+        })
+        .strict()
+        .parse(input)
+    )
+  )
+  handleIpc(WORKSPACE_CHANNELS.filesMove, (_event, input: unknown) => {
+    const parsed = z
+      .object({
+        folderId: folderIdSchema,
+        relPath: relPathSchema,
+        toFolderId: folderIdSchema.optional(),
+        toRelPath: relPathSchema
+      })
+      .strict()
+      .parse(input)
+    const result = host.moveFile(parsed)
+    noteFileMoved(
+      { folderId: parsed.folderId, relPath: parsed.relPath },
+      { folderId: parsed.toFolderId ?? parsed.folderId, relPath: parsed.toRelPath }
+    )
+    return result
+  })
+  handleIpc(WORKSPACE_CHANNELS.filesDelete, (_event, ref: unknown) =>
+    host.deleteFile(
+      z.object({ folderId: folderIdSchema, relPath: relPathSchema }).strict().parse(ref)
+    )
+  )
+  handleIpc(WORKSPACE_CHANNELS.filesAttach, (_event, input: unknown) =>
+    host.saveAttachment(
+      z
+        .object({
+          folderId: folderIdSchema,
+          noteRelPath: relPathSchema,
+          data: z.instanceof(Uint8Array).optional(),
+          sourcePath: z.string().min(1).max(4096).optional(),
+          extension: z.string().max(20).optional()
+        })
+        .strict()
+        .parse(input)
+    )
+  )
+  handleIpc(WORKSPACE_CHANNELS.filesNotes, (_event, folderId: unknown) =>
+    host.notes(folderIdSchema.optional().parse(folderId ?? undefined))
+  )
+  handleIpc(WORKSPACE_CHANNELS.filesBacklinks, (_event, folderId: unknown, relPath: unknown) =>
+    host.backlinks(folderIdSchema.parse(folderId), relPathSchema.parse(relPath))
+  )
+  handleIpc(WORKSPACE_CHANNELS.filesReveal, (_event, folderId: unknown, relPath: unknown) =>
+    host.revealFile(
+      folderIdSchema.parse(folderId),
+      relPathSchema.optional().parse(relPath ?? undefined)
+    )
+  )
+  handleIpc(WORKSPACE_CHANNELS.filesOpenExternal, (_event, folderId: unknown, relPath: unknown) =>
+    host.openFileExternally(folderIdSchema.parse(folderId), relPathSchema.parse(relPath))
+  )
+  handleIpc(WORKSPACE_CHANNELS.filesOpenDocument, (_event, ref: unknown) =>
+    openDocumentRef(
+      z.object({ folderId: folderIdSchema, relPath: relPathSchema }).strict().parse(ref)
+    )
+  )
+  handleIpc(WORKSPACE_CHANNELS.filesChooseFolder, (event) =>
+    chooseFolder(windowOf(event), 'Add a folder to the Workspace')
+  )
+
+  handleIpc(WORKSPACE_CHANNELS.syncStatus, () => host.syncStatus())
+  handleIpc(WORKSPACE_CHANNELS.syncConfigure, (_event, input: unknown) => {
+    const parsed = z
+      .object({
+        mode: z.enum(['none', 'folder', 'server']).optional(),
+        folderPath: z.string().min(1).max(4096).nullable().optional(),
+        serverUrl: z.string().url().max(2048).nullable().optional(),
+        authToken: z.string().min(1).max(512).optional(),
+        vaultKeyHex: z
+          .string()
+          .regex(/^[a-f0-9]{64}$/i)
+          .optional()
+      })
+      .strict()
+      .parse(input)
+    return host.syncConfigure(parsed)
+  })
+  handleIpc(WORKSPACE_CHANNELS.syncSetFolderMode, (_event, folderId: unknown, mode: unknown) =>
+    host.syncSetFolderMode(
+      folderIdSchema.parse(folderId),
+      z.enum(['managed', 'external']).parse(mode)
+    )
+  )
+  handleIpc(WORKSPACE_CHANNELS.syncNow, () => host.syncNow())
+  handleIpc(WORKSPACE_CHANNELS.syncChooseFolder, (event) =>
+    chooseFolder(windowOf(event), 'Choose an encrypted sync folder for Workspace')
+  )
 
   handleIpc(WORKSPACE_CHANNELS.agentConnection, () => host.agentConnection())
   handleIpc(WORKSPACE_CHANNELS.agentInstallSkill, async (event) => {

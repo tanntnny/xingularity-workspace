@@ -5,6 +5,7 @@ import { TaskFiltersPopover } from '../src/renderer/src/components/TaskFiltersPo
 import { TaskGroupByPopover } from '../src/renderer/src/components/TaskGroupByPopover'
 import { TaskTable } from '../src/renderer/src/components/TaskTable'
 import { TaskSearchInput, TasksPage } from '../src/renderer/src/pages/TasksPage'
+import { createTasksPageViewState } from '../src/renderer/src/lib/tasksPageViewState'
 import { getTaskPageRows, type TaskFilterOptions } from '../src/renderer/src/lib/taskRows'
 import type { TaskWorkspaceViewState } from '../src/renderer/src/lib/workspaceViewState'
 import type { CalendarTask, Project } from '../src/shared/types'
@@ -85,6 +86,54 @@ function savedView(
     updatedAt: '2026-08-01T00:00:00.000Z'
   }
 }
+
+describe('tab view state', () => {
+  it('seeds a serializable tab state from a saved view', () => {
+    const initial = createTasksPageViewState(
+      savedView('calendar', { filters: { statuses: ['pending'] }, calendarMode: 'week' }),
+      { selectedDate: '2026-08-05' }
+    )
+    expect(JSON.parse(JSON.stringify(initial))).toEqual({
+      kind: 'calendar',
+      filters: { statuses: ['pending'] },
+      groupBy: 'none',
+      sortState: null,
+      calendarMode: 'week',
+      selectedDate: '2026-08-05'
+    })
+  })
+
+  it('restores independent tab snapshots over the same saved view', () => {
+    const view = savedView('table')
+    const first = {
+      ...createTasksPageViewState(view, { selectedDate: '2026-08-05' }),
+      kind: 'board' as const,
+      filters: { searchQuery: 'Launch' }
+    }
+    const second = {
+      ...createTasksPageViewState(view, { selectedDate: '2026-09-15' }),
+      kind: 'calendar' as const,
+      calendarMode: 'day' as const
+    }
+    const render = (state: typeof first | typeof second): string =>
+      renderToStaticMarkup(
+        createElement(TasksPage, {
+          ...baseProps,
+          tasks: [taskRows[0]!.task, taskRows[1]!.task],
+          view,
+          tabViewState: JSON.parse(JSON.stringify(state)),
+          onTabViewStateChange: () => undefined
+        })
+      )
+    const board = render(first)
+    const calendar = render(second)
+    expect(board).toContain('data-testid="task-board-card:task-1"')
+    expect(board).not.toContain('data-testid="task-board-card:task-2"')
+    expect(calendar).toContain('data-testid="calendar-controls"')
+    expect(calendar).toContain('September 15, 2026')
+    expect(render(first)).toContain('data-testid="task-board-card:task-1"')
+  })
+})
 
 describe('TasksPage view kinds', () => {
   const tasks = [

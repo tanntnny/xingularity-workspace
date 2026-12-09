@@ -86,7 +86,9 @@ which Xingular Agent uses too. Read [`../AGENTS.md`](../AGENTS.md) and
 - `src/renderer/src/components/ui` holds only Workspace-specific primitives (date and time
   pickers for tasks and milestones). Do not add a copy or a
   variant of a shared primitive there.
-- Icons are Lucide, imported from `@xingular/ui`. Do not import `lucide-react` directly; add a
-  missing icon to the shared registry. Project icons are stored as Lucide glyph names.
+- Icons are Solar, imported from `@xingular/ui`. Do not import icon libraries directly; add a
+  missing icon to the shared registry. Project icons are stored as Solar glyph names. Only the
+  Workspace Files tree and folder overview use the shared `FolderDuotone` and `FolderOpenDuotone`
+  variants; use standard `Folder` and `FolderOpen` elsewhere.
 - After a shared change, run this repo's checks and Xingular Agent's.
 - `npm run check:ui` and `npm run verify:icons` enforce these rules.

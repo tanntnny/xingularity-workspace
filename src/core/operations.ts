@@ -1,3 +1,5 @@
+import fs from 'node:fs'
+import path from 'node:path'
 import type {
   CalendarTask,
   Project,
@@ -25,7 +27,13 @@ import {
   operationSchemas,
   resolveOperationName
 } from './inputs'
-import { type JournalEntry, type TaskViewRecord, type WorkspaceStore, newId } from './store'
+import {
+  type FolderRecord,
+  type JournalEntry,
+  type TaskViewRecord,
+  type WorkspaceStore,
+  newId
+} from './store'
 
 export interface OperationContext {
   store: WorkspaceStore
@@ -608,7 +616,70 @@ const handlers: { [N in OperationName]: Handler<N> } = {
     store.getView(input.viewId)
     store.deleteView(input.viewId)
     return { viewId: input.viewId, deleted: true }
+  },
+
+  'folder.add': (ctx, input) => {
+    const folderPath = requireDirectory(input.path)
+    const existing = ctx.store.listFolders().find((folder) => folder.path === folderPath)
+    if (existing) throw new CoreError('conflict', `Folder already added: ${folderPath}`)
+    const stamp = iso(ctx)
+    const folder: FolderRecord = {
+      id: newId('folder'),
+      name: input.name ?? (path.basename(folderPath) || folderPath),
+      createdAt: stamp,
+      updatedAt: stamp
+    }
+    ctx.store.putFolder(folder)
+    ctx.store.setFolderPath(folder.id, folderPath)
+    return { ...folder, path: folderPath }
+  },
+
+  'folder.rename': (ctx, input) => {
+    const { path: folderPath, ...existing } = ctx.store.getFolder(input.folderId)
+    const folder: FolderRecord = { ...existing, name: input.name, updatedAt: iso(ctx) }
+    ctx.store.putFolder(folder)
+    return { ...folder, path: folderPath }
+  },
+
+  'folder.relocate': (ctx, input) => {
+    const current = ctx.store.getFolder(input.folderId)
+    const folderPath = requireDirectory(input.path)
+    const folder: FolderRecord = {
+      id: current.id,
+      name: current.name,
+      createdAt: current.createdAt,
+      updatedAt: iso(ctx)
+    }
+    ctx.store.putFolder(folder)
+    ctx.store.setFolderPath(folder.id, folderPath)
+    return { ...folder, path: folderPath }
+  },
+
+  'folder.remove': ({ store }, input) => {
+    store.getFolder(input.folderId)
+    store.deleteFolder(input.folderId)
+    return { folderId: input.folderId, removed: true, filesKept: true }
+  },
+
+  'folder.reorder': ({ store }, input) => {
+    store.reorderFolders(input.folderIds)
+    return { folderIds: input.folderIds }
   }
+}
+
+function requireDirectory(input: string): string {
+  if (!path.isAbsolute(input)) {
+    throw new CoreError('invalid-input', `Folder path must be absolute: ${input}`)
+  }
+  const resolved = path.resolve(input)
+  let stats: fs.Stats
+  try {
+    stats = fs.statSync(resolved)
+  } catch {
+    throw new CoreError('not-found', `Folder does not exist: ${resolved}`)
+  }
+  if (!stats.isDirectory()) throw new CoreError('invalid-input', `Not a folder: ${resolved}`)
+  return resolved
 }
 
 function touchProject(store: WorkspaceStore, projectId: string, stamp: string): void {

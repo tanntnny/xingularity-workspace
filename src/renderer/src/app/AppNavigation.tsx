@@ -1,7 +1,8 @@
 import type { ReactElement } from 'react'
 import {
-  AppNavigationBrand,
-  AppNavigationGroup,
+  AppNavigationFooterRow,
+  AppNavigationList,
+  AppNavigationSection,
   AppNavigationSidebar,
   DropdownMenu,
   DropdownMenuContent,
@@ -11,14 +12,14 @@ import {
   SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
-  WorkspaceTextFade
+  WorkspaceIconButton,
+  WorkspaceTextFade,
+  useSidebar
 } from '@xingular/ui'
-import { MoreHorizontal, Search, Trash2 } from '@xingular/ui/ui/icons'
-import { Shortcut } from '@xingular/ui/ui/kbd'
+import { ChatIcon, MoreHorizontal, PanelLeft, Search, Trash2 } from '@xingular/ui/ui/icons'
 import {
   getKeyboardShortcut,
-  getKeyboardShortcutAriaKeyshortcuts,
-  getKeyboardShortcutDisplayKeys
+  getKeyboardShortcutAriaKeyshortcuts
 } from '../../../shared/keyboardShortcuts'
 import type { KeyboardShortcutOverrides } from '../../../shared/types'
 import type { SavedTaskView } from '../../../shared/workspaceApi'
@@ -39,12 +40,15 @@ interface AppNavigationProps {
   onOpenView: (viewId: string) => void
   onDeleteView: (viewId: string) => void
   onOpenSearch: () => void
+  chatOpen: boolean
+  onToggleChat: () => void
 }
 
 const WORKSPACE_PAGES: ReadonlyArray<{ id: AppPage; label: string }> = [
   { id: 'projects', label: 'Projects' },
   { id: 'tasks', label: 'Tasks' },
-  { id: 'resources', label: 'Resources' }
+  { id: 'resources', label: 'Resources' },
+  { id: 'files', label: 'Workspace' }
 ]
 
 export function AppNavigation({
@@ -59,77 +63,87 @@ export function AppNavigation({
   onNavigate,
   onOpenView,
   onDeleteView,
-  onOpenSearch
+  onOpenSearch,
+  chatOpen,
+  onToggleChat
 }: AppNavigationProps): ReactElement {
-  const searchShortcut = getKeyboardShortcut('searchPalette', shortcutOverrides, shortcutPlatform)
-  const settingsShortcut = getKeyboardShortcut('openSettings', shortcutOverrides, shortcutPlatform)
+  const { open, toggleSidebar } = useSidebar()
+  const ariaShortcut = (action: 'searchPalette' | 'openSettings' | 'toggleSidebar'): string =>
+    getKeyboardShortcutAriaKeyshortcuts(
+      getKeyboardShortcut(action, shortcutOverrides, shortcutPlatform),
+      shortcutPlatform
+    )
+  const sidebarLabel = open ? 'Collapse sidebar' : 'Expand sidebar'
   const SettingsIcon = APP_PAGE_ICONS.settings
 
   return (
     <AppNavigationSidebar
       collapsible="min"
+      headerLayout="chrome"
+      appearance="primary"
       macosTrafficLightInset={macosTrafficLightInset}
       brand={
-        <AppNavigationBrand
-          logoSrc={appLogo}
-          logoAlt="Xingular logo"
-          title="Xingular"
-          subtitle="Workspace"
-          shimmer
-        />
-      }
-      utilities={
-        <SidebarMenuItem>
-          <SidebarMenuButton
-            onClick={onOpenSearch}
-            tooltip="Search workspace"
-            aria-label="Search workspace"
-            aria-keyshortcuts={getKeyboardShortcutAriaKeyshortcuts(
-              searchShortcut,
-              shortcutPlatform
-            )}
-            data-testid="sidebar-command-palette"
-          >
-            <Search aria-hidden="true" />
-            <WorkspaceTextFade className="min-w-0 flex-1">Search workspace</WorkspaceTextFade>
-            <Shortcut
-              keys={getKeyboardShortcutDisplayKeys(searchShortcut, shortcutPlatform)}
-              className="ml-auto shrink-0 group-data-[collapsible=icon]:hidden"
-            />
-          </SidebarMenuButton>
-        </SidebarMenuItem>
+        <>
+          <WorkspaceIconButton
+            icon={<PanelLeft aria-hidden="true" />}
+            tooltip={sidebarLabel}
+            aria-label={sidebarLabel}
+            aria-expanded={open}
+            aria-keyshortcuts={ariaShortcut('toggleSidebar')}
+            borderless
+            onClick={toggleSidebar}
+          />
+          <img src={appLogo} alt="" draggable={false} className="size-5 shrink-0 rounded-md" />
+          <WorkspaceTextFade className="min-w-0 text-sm font-semibold" title="Xingular Workspace">
+            Workspace
+          </WorkspaceTextFade>
+        </>
       }
       footer={
-        <SidebarMenuItem>
-          <SidebarMenuButton
-            isActive={page === 'settings'}
-            onClick={() => onNavigate('settings')}
+        <AppNavigationFooterRow>
+          <WorkspaceIconButton
+            icon={<ChatIcon aria-hidden="true" />}
+            tooltip="Chat"
+            aria-label="Chat"
+            aria-expanded={chatOpen}
+            data-testid="sidebar-chat"
+            active={chatOpen}
+            borderless
+            onClick={onToggleChat}
+          />
+          <WorkspaceIconButton
+            icon={<Search aria-hidden="true" />}
+            tooltip="Search workspace"
+            aria-label="Search workspace"
+            aria-keyshortcuts={ariaShortcut('searchPalette')}
+            data-testid="sidebar-command-palette"
+            borderless
+            onClick={onOpenSearch}
+          />
+          <WorkspaceIconButton
+            icon={<SettingsIcon aria-hidden="true" />}
             tooltip="Settings"
             aria-label="Settings"
-            aria-keyshortcuts={getKeyboardShortcutAriaKeyshortcuts(
-              settingsShortcut,
-              shortcutPlatform
-            )}
+            aria-current={page === 'settings' ? 'page' : undefined}
+            aria-keyshortcuts={ariaShortcut('openSettings')}
             data-testid="sidebar-page:settings"
-          >
-            <SettingsIcon aria-hidden="true" />
-            <WorkspaceTextFade className="min-w-0 flex-1">Settings</WorkspaceTextFade>
-            <Shortcut
-              keys={getKeyboardShortcutDisplayKeys(settingsShortcut, shortcutPlatform)}
-              className="ml-auto shrink-0 group-data-[collapsible=icon]:hidden"
-            />
-          </SidebarMenuButton>
-        </SidebarMenuItem>
+            active={page === 'settings'}
+            borderless
+            onClick={() => onNavigate('settings')}
+          />
+        </AppNavigationFooterRow>
       }
     >
-      <AppNavigationGroup label="Workspace" open onOpenChange={() => undefined}>
+      <AppNavigationList>
         {WORKSPACE_PAGES.map(({ id, label }) => {
           const Icon = APP_PAGE_ICONS[id]
           const count = id === 'projects' ? projectCount : id === 'tasks' ? openTaskCount : 0
+          const active = page === id && !(id === 'tasks' && taskViewId)
           return (
             <SidebarMenuItem key={id}>
               <SidebarMenuButton
-                isActive={page === id && !(id === 'tasks' && taskViewId)}
+                isActive={active}
+                aria-current={active ? 'page' : undefined}
                 onClick={() => onNavigate(id)}
                 tooltip={label}
                 aria-label={label}
@@ -142,13 +156,14 @@ export function AppNavigation({
             </SidebarMenuItem>
           )
         })}
-      </AppNavigationGroup>
+      </AppNavigationList>
       {views.length > 0 ? (
-        <AppNavigationGroup label="Task views" open onOpenChange={() => undefined}>
+        <AppNavigationSection label="Task views">
           {views.map((view) => (
             <SidebarMenuItem key={view.id}>
               <SidebarMenuButton
                 isActive={page === 'tasks' && taskViewId === view.id}
+                aria-current={page === 'tasks' && taskViewId === view.id ? 'page' : undefined}
                 labelOverflow="fade"
                 onClick={() => onOpenView(view.id)}
                 tooltip={view.name}
@@ -181,7 +196,7 @@ export function AppNavigation({
               </DropdownMenu>
             </SidebarMenuItem>
           ))}
-        </AppNavigationGroup>
+        </AppNavigationSection>
       ) : null}
     </AppNavigationSidebar>
   )

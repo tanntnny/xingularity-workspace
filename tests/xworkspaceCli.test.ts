@@ -264,3 +264,47 @@ describe('resources, views, search and store management', () => {
     expect(second.counts.projects).toBe(0)
   })
 })
+
+describe('folders and notes', () => {
+  it('adds a folder, writes notes, and finds them', async () => {
+    const notes = path.join(scratch, 'notes')
+    fs.mkdirSync(notes)
+    const folder = await data<{ id: string; name: string }>('folder', 'add', notes)
+    expect(folder.name).toBe('notes')
+
+    await data('note', 'create', 'notes:Plans/Trip', '--content', '# Trip\n#packing list')
+    expect(fs.readFileSync(path.join(notes, 'Plans/Trip.md'), 'utf8')).toBe('# Trip\n#packing list')
+
+    const read = await data<{ content: string; revision: string }>('note', 'read', 'Plans/Trip.md')
+    expect(read.content).toContain('Trip')
+    await data(
+      'note',
+      'write',
+      `${folder.id}:Plans/Trip.md`,
+      '--content',
+      'v2',
+      '--revision',
+      read.revision
+    )
+    expect(
+      await run('note', 'write', 'Plans/Trip.md', '--content', 'v3', '--revision', read.revision)
+    ).toMatchObject({
+      exitCode: EXIT_CODES.conflict
+    })
+
+    const dry = await data<{ dryRun: boolean }>('note', 'delete', 'Plans/Trip.md', '--dry-run')
+    expect(dry.dryRun).toBe(true)
+    expect(fs.existsSync(path.join(notes, 'Plans/Trip.md'))).toBe(true)
+
+    const listed = await data<{ records: Array<{ relPath: string }> }>('note', 'list')
+    expect(listed.records.map((note) => note.relPath)).toEqual(['Plans/Trip.md'])
+    const hits = await data<Array<{ entity: string }>>('search', 'v2')
+    expect(hits[0]).toMatchObject({ entity: 'note' })
+
+    await data('note', 'move', 'Plans/Trip.md', 'Trip.md')
+    await data('note', 'delete', 'Trip.md')
+    expect(fs.existsSync(path.join(notes, 'Trip.md'))).toBe(false)
+    await data('folder', 'remove', 'notes')
+    expect(await data('folder', 'list')).toEqual([])
+  })
+})

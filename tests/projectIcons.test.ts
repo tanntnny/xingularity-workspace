@@ -3,106 +3,44 @@ import {
   createRandomProjectIcon,
   normalizeProjectIcon,
   PROJECT_ICON_COLORS,
-  toLucideGlyph
+  toSolarGlyph
 } from '../src/shared/projectIcons'
 
 describe('project icon helpers', () => {
-  it('creates deterministic icon for same seed', () => {
+  it('creates deterministic Solar icons', () => {
     const first = createRandomProjectIcon('project-seed')
-    const second = createRandomProjectIcon('project-seed')
-    expect(first).toEqual(second)
-    expect(first.set).toBe('lucide')
+    expect(first).toEqual(createRandomProjectIcon('project-seed'))
+    expect(first).not.toEqual(createRandomProjectIcon('another-seed'))
+    expect(first.set).toBe('solar')
     expect(first.variant).toBe('outlined')
     expect(PROJECT_ICON_COLORS).toContain(first.color)
   })
 
-  it('creates different icons for different seeds', () => {
-    const first = createRandomProjectIcon('project-a')
-    const second = createRandomProjectIcon('project-b')
-    expect(first).not.toEqual(second)
+  it('converts legacy Lucide and Tabler glyphs without losing color', () => {
+    expect(normalizeProjectIcon({ set: 'lucide', glyph: 'briefcase', color: '#60a5fa' }, 'a'))
+      .toEqual({ set: 'solar', glyph: 'case', shape: undefined, variant: 'outlined', color: '#60a5fa' })
+    expect(normalizeProjectIcon({ set: 'tabler', glyph: 'bulb-filled', color: '#38bdf8' }, 'b').glyph)
+      .toBe('lightbulb')
+    expect(toSolarGlyph('device-desktop', 'tabler')).toBe('monitor')
+    expect(toSolarGlyph('folder-kanban', 'lucide')).toBe('folder-kanban')
   })
 
-  it('normalizes legacy shape icons into the current model', () => {
-    expect(
-      normalizeProjectIcon(
-        {
-          shape: 'diamond',
-          variant: 'outlined',
-          color: '#38bdf8'
-        },
-        'alpha'
-      )
-    ).toEqual({
-      set: 'lucide',
-      glyph: 'folder-kanban',
-      shape: undefined,
-      variant: 'outlined',
-      color: '#38bdf8'
-    })
+  it('preserves Solar glyphs and normalizes legacy shapes deterministically', () => {
+    expect(normalizeProjectIcon({ set: 'solar', glyph: 'rocket', color: '#38bdf8' }, 'a').glyph).toBe('rocket')
+    const legacy = { shape: 'diamond' as const, color: '#38bdf8' }
+    expect(normalizeProjectIcon(legacy, 'a')).toEqual(normalizeProjectIcon(legacy, 'a'))
+    expect(normalizeProjectIcon(legacy, 'a').set).toBe('solar')
   })
 
-  it('keeps Lucide glyphs as they are', () => {
-    expect(
-      normalizeProjectIcon(
-        {
-          set: 'lucide',
-          glyph: 'sparkles',
-          variant: 'outlined',
-          color: '#60a5fa'
-        },
-        'beta'
-      )
-    ).toEqual({
-      set: 'lucide',
-      glyph: 'sparkles',
-      shape: undefined,
-      variant: 'outlined',
-      color: '#60a5fa'
-    })
-  })
-
-  it('keeps a saved Tabler glyph whose name is the same in Lucide', () => {
-    expect(
-      normalizeProjectIcon(
-        { set: 'tabler', glyph: 'rocket', variant: 'filled', color: '#38bdf8' },
-        'gamma'
-      )
-    ).toEqual({
-      set: 'lucide',
-      glyph: 'rocket',
-      shape: undefined,
-      variant: 'outlined',
-      color: '#38bdf8'
-    })
-  })
-
-  it('maps saved Tabler glyphs with different Lucide names', () => {
-    expect(
-      normalizeProjectIcon(
-        { set: 'tabler', glyph: 'device-desktop', variant: 'outlined', color: '#38bdf8' },
-        'delta'
-      ).glyph
-    ).toBe('monitor')
-    expect(toLucideGlyph('bulb-filled')).toBe('lightbulb')
-    expect(toLucideGlyph('heart-filled')).toBe('heart')
-  })
-
-  it('passes through a Tabler glyph with no known Lucide name', () => {
-    expect(toLucideGlyph('3d-cube-sphere')).toBe('3d-cube-sphere')
+  it('preserves unknown legacy names for catalog fallback', () => {
+    expect(toSolarGlyph('unknown-glyph', 'lucide')).toBe('unknown-glyph')
   })
 
   it('remaps low-contrast project colors deterministically', () => {
-    const first = normalizeProjectIcon(
-      { glyph: 'rocket', variant: 'filled', color: '#334155' },
-      'legacy-project'
-    )
-    const second = normalizeProjectIcon(
-      { glyph: 'rocket', variant: 'filled', color: '#334155' },
-      'legacy-project'
-    )
-
+    const icon = { glyph: 'rocket', variant: 'filled' as const, color: '#334155' }
+    const first = normalizeProjectIcon(icon, 'legacy-project')
     expect(first.color).not.toBe('#334155')
     expect(PROJECT_ICON_COLORS).toContain(first.color)
-    expect(second.color).toBe(first.color)
+    expect(normalizeProjectIcon(icon, 'legacy-project').color).toBe(first.color)
   })
 })

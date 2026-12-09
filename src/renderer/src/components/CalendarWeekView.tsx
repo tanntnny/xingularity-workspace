@@ -1020,13 +1020,13 @@ export function CalendarWeekView({
     <section
       ref={calendarRootRef}
       data-testid="calendar-week-view"
-      className="flex min-h-full flex-1 flex-col overflow-hidden rounded-shell border border-panel-border bg-[var(--calendar-surface)]"
+      className="flex min-h-full flex-1 flex-col overflow-hidden rounded-shell border border-border bg-[var(--calendar-surface)]"
     >
       <div
         data-testid="calendar-week-weekday-header"
-        className="grid shrink-0 grid-cols-[72px_repeat(7,minmax(0,1fr))] border-b border-panel-border bg-card"
+        className="grid shrink-0 grid-cols-[72px_repeat(7,minmax(0,1fr))] border-b border-border bg-card"
       >
-        <div className="border-r border-panel-border bg-[var(--calendar-surface)] px-3 py-4" />
+        <div className="border-r border-border bg-[var(--calendar-surface)] px-3 py-4" />
         {weekDays.map(({ date, value }) => {
           const isSelected = date === selectedDate
           const isToday = date === todayIso

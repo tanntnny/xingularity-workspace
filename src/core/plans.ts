@@ -2,14 +2,25 @@ import { createHash, randomBytes } from 'node:crypto'
 import { CoreError } from './errors'
 import {
   type OperationContext,
-  type OperationOutcome,
   applyOperation,
   parseOperation,
   previewOperation
 } from './operations'
+import {
+  type FileRevisionCheck,
+  type WorkspaceFiles,
+  isFileOperation
+} from './files/workspaceFiles'
 import type { Actor, EntityKind, JournalEntry } from './store'
 
 export const PLAN_TTL_MS = 5 * 60 * 1000
+
+/** What applying a plan did; file operations report a plain operation name. */
+export interface PlanOutcome {
+  operation: string
+  result: unknown
+  changes: JournalEntry[]
+}
 
 export interface PlanPreview {
   kind: 'preview'
@@ -27,7 +38,8 @@ const VERSIONED: ReadonlySet<EntityKind> = new Set([
   'update',
   'task',
   'view',
-  'resource'
+  'resource',
+  'folder'
 ])
 
 function hashToken(token: string): string {
@@ -53,21 +65,39 @@ export function createPlan(
   name: string,
   rawInput: unknown,
   actor: Actor,
+  files?: WorkspaceFiles,
   ttlMs = PLAN_TTL_MS
 ): PlanPreview {
-  const parsed = parseOperation(name, rawInput)
-  const outcome = previewOperation(ctx, parsed)
+  let operation: string
+  let input: unknown
+  let changes: JournalEntry[]
+  let result: unknown
+  let touched: unknown
+  if (isFileOperation(name)) {
+    if (!files) throw new CoreError('operational-error', 'File operations are unavailable')
+    const preview = files.preview(name, rawInput)
+    ;({ input, changes, result } = preview)
+    operation = name
+    touched = { files: preview.touched }
+  } else {
+    const parsed = parseOperation(name, rawInput)
+    const outcome = previewOperation(ctx, parsed)
+    operation = parsed.operation
+    input = parsed.input
+    changes = outcome.changes
+    result = outcome.result
+    touched = outcome.changes
+      .filter((change) => change.before !== null && VERSIONED.has(change.entity))
+      .map((change) => ({ entity: change.entity, id: change.id, version: change.before }))
+  }
   const now = ctx.now()
   const token = randomBytes(24).toString('base64url')
   const expiresAt = new Date(now.getTime() + ttlMs).toISOString()
-  const touched = outcome.changes
-    .filter((change) => change.before !== null && VERSIONED.has(change.entity))
-    .map((change) => ({ entity: change.entity, id: change.id, version: change.before }))
   ctx.store.transact(() => {
     ctx.store.pruneExpiredPlans(now.toISOString())
     ctx.store.putPlan(hashToken(token), {
-      operation: parsed.operation,
-      input: JSON.stringify(parsed.input),
+      operation,
+      input: JSON.stringify(input),
       actor,
       expiresAt,
       touched: JSON.stringify(touched)
@@ -77,10 +107,10 @@ export function createPlan(
     kind: 'preview',
     approvalToken: token,
     expiresAt,
-    operation: parsed.operation,
-    summary: summarizeChanges(outcome.changes),
-    changes: outcome.changes,
-    result: outcome.result
+    operation,
+    summary: summarizeChanges(changes),
+    changes,
+    result
   }
 }
 
@@ -88,16 +118,26 @@ export function createPlan(
  * Consumes a token and applies its operation. The token is spent even when the plan turns out
  * to be expired or stale, so the caller has to preview again.
  */
-export function applyPlan(ctx: OperationContext, token: string, actor: Actor): OperationOutcome {
+export function applyPlan(
+  ctx: OperationContext,
+  token: string,
+  actor: Actor,
+  files?: WorkspaceFiles
+): PlanOutcome {
   const key = hashToken(token)
   const plan = ctx.store.takePlan(key)
   if (!plan) throw new CoreError('plan-invalid', 'Unknown or already used approval token')
   if (Date.parse(plan.expiresAt) <= ctx.now().getTime()) {
     throw new CoreError('plan-expired', 'The approval token has expired; preview the change again')
   }
+  if (isFileOperation(plan.operation)) {
+    if (!files) throw new CoreError('operational-error', 'File operations are unavailable')
+    const { files: checks } = JSON.parse(plan.touched) as { files: FileRevisionCheck[] }
+    return files.applyChecked(plan.operation, JSON.parse(plan.input), checks, actor)
+  }
   const parsed = parseOperation(plan.operation, JSON.parse(plan.input))
   const touched = JSON.parse(plan.touched) as Array<{
-    entity: Exclude<EntityKind, 'relation'>
+    entity: Exclude<EntityKind, 'relation' | 'note'>
     id: string
     version: number
   }>

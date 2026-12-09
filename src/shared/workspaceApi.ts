@@ -7,6 +7,14 @@ import type {
   ResourceRelation,
   RendererVaultApi
 } from './types'
+import type {
+  WorkspaceFileChange,
+  WorkspaceFileContent,
+  WorkspaceFileNode,
+  WorkspaceFileRef,
+  WorkspaceFolder,
+  WorkspaceNoteSummary
+} from './workspaceFiles'
 
 /** Channel names for the workspace API. ui/app/desktop channels stay in shared/ipc.ts. */
 export const WORKSPACE_CHANNELS = {
@@ -27,7 +35,31 @@ export const WORKSPACE_CHANNELS = {
   storeImportVault: 'store:import-vault',
   agentConnection: 'agent:connection',
   agentInstallSkill: 'agent:install-skill',
-  reminderClicked: 'reminders:clicked'
+  agentShares: 'agent:shares',
+  agentAttach: 'agent:attach',
+  agentSessionDisconnect: 'agent:session-disconnect',
+  agentSessionCall: 'agent:session-call',
+  reminderClicked: 'reminders:clicked',
+  filesTree: 'files:tree',
+  filesRead: 'files:read',
+  filesWrite: 'files:write',
+  filesCreate: 'files:create',
+  filesCreateUntitled: 'files:create-untitled',
+  filesMove: 'files:move',
+  filesDelete: 'files:delete',
+  filesAttach: 'files:attach',
+  filesNotes: 'files:notes',
+  filesBacklinks: 'files:backlinks',
+  filesReveal: 'files:reveal',
+  filesOpenExternal: 'files:open-external',
+  filesChooseFolder: 'files:choose-folder',
+  filesOpenDocument: 'files:open-document',
+  filesChanged: 'files:changed',
+  syncStatus: 'sync:status',
+  syncConfigure: 'sync:configure',
+  syncNow: 'sync:now',
+  syncSetFolderMode: 'sync:set-folder-mode',
+  syncChooseFolder: 'sync:choose-folder'
 } as const
 
 export type SavedTaskViewKind = 'table' | 'board' | 'calendar'
@@ -51,12 +83,76 @@ export interface WorkspaceSnapshot {
   resources: ResourceRef[]
   relations: ResourceRelation[]
   views: SavedTaskView[]
+  /** Folders shown on the Workspace page. */
+  folders: WorkspaceFolder[]
+}
+
+export interface AgentShareInfo {
+  threadId: string
+  title: string
+  sharedAt: string
+  live: boolean
 }
 
 export type WorkspaceChangeOrigin = 'app' | 'external'
 
+/** A file or folder changed inside a Workspace folder, by the app or by anything else. */
+export interface WorkspaceFilesEvent extends WorkspaceFileChange {
+  origin: WorkspaceChangeOrigin
+}
+
+export type WorkspaceCreateKind = 'note' | 'drawing' | 'folder'
+
+export interface WorkspaceFilesApi {
+  tree: (folderId: string) => Promise<WorkspaceFileNode[]>
+  read: (folderId: string, relPath: string) => Promise<WorkspaceFileContent>
+  /** Fails with a conflict when `expectedRevision` no longer matches the file on disk. */
+  write: (input: {
+    folderId: string
+    relPath: string
+    content: string
+    expectedRevision?: string
+  }) => Promise<{ folderId: string; relPath: string; revision: string }>
+  create: (input: {
+    folderId: string
+    relPath: string
+    kind: WorkspaceCreateKind
+    content?: string
+  }) => Promise<WorkspaceFileRef>
+  createUntitled: (input: {
+    folderId: string
+    dir: string
+    kind: WorkspaceCreateKind
+    baseName?: string
+  }) => Promise<WorkspaceFileRef>
+  move: (input: {
+    folderId: string
+    relPath: string
+    toFolderId?: string
+    toRelPath: string
+  }) => Promise<WorkspaceFileRef>
+  delete: (ref: WorkspaceFileRef) => Promise<void>
+  /** Saves an image or file into the folder's attachments and returns the markdown path to it. */
+  attach: (input: {
+    folderId: string
+    noteRelPath: string
+    data?: Uint8Array
+    sourcePath?: string
+    extension?: string
+  }) => Promise<{ relPath: string; markdownPath: string }>
+  notes: (folderId?: string) => Promise<WorkspaceNoteSummary[]>
+  backlinks: (folderId: string, relPath: string) => Promise<WorkspaceNoteSummary[]>
+  reveal: (folderId: string, relPath?: string) => Promise<void>
+  openExternal: (folderId: string, relPath: string) => Promise<void>
+  /** Opens the folder picker; returns the chosen path or null. */
+  chooseFolder: () => Promise<string | null>
+  /** Opens a note in its own editor window, or focuses the window already showing it. */
+  openDocument: (ref: WorkspaceFileRef) => Promise<void>
+  onChanged: (listener: (event: WorkspaceFilesEvent) => void) => () => void
+}
+
 export interface SearchHit {
-  entity: 'project' | 'task' | 'resource' | 'milestone' | 'update'
+  entity: 'project' | 'task' | 'resource' | 'milestone' | 'update' | 'note'
   id: string
   title: string
   snippet: string
@@ -118,6 +214,48 @@ export interface AgentConnectionInfo {
 
 export type ChooseTarget = 'file' | 'folder'
 
+export interface WorkspaceSyncFolderState {
+  folderId: string
+  name: string
+  mode: 'managed' | 'external'
+}
+
+export interface WorkspaceSyncStatus {
+  deviceId: string
+  mode: 'none' | 'folder' | 'server'
+  folderPath: string | null
+  serverUrl: string | null
+  vaultFingerprint: string
+  lastSyncedAt: string | null
+  folders: WorkspaceSyncFolderState[]
+}
+
+export interface WorkspaceSyncOutcome {
+  pushed: number
+  pulled: number
+  conflicts: Array<{
+    folderId: string
+    relPath: string
+    conflictRelPath: string
+    remoteDeviceId: string
+    detectedAt: string
+  }>
+}
+
+export interface WorkspaceSyncApi {
+  status: () => Promise<WorkspaceSyncStatus>
+  configure: (input: {
+    mode?: 'none' | 'folder' | 'server'
+    folderPath?: string | null
+    serverUrl?: string | null
+    authToken?: string
+    vaultKeyHex?: string
+  }) => Promise<WorkspaceSyncStatus>
+  setFolderMode: (folderId: string, mode: 'managed' | 'external') => Promise<WorkspaceSyncStatus>
+  now: () => Promise<WorkspaceSyncOutcome>
+  chooseFolder: () => Promise<string | null>
+}
+
 export interface WorkspaceApi {
   snapshot: () => Promise<WorkspaceSnapshot>
   /** Runs any core operation (project.create, task.update, ...) and returns its result. */
@@ -139,15 +277,38 @@ export interface WorkspaceApi {
     info: () => Promise<StoreInfo>
     exportTo: () => Promise<{ directory: string; files: string[] } | null>
     backup: () => Promise<{ path: string } | null>
-    importVault: (options?: { dryRun?: boolean; force?: boolean; source?: string }) => Promise<ImportSummary | null>
+    importVault: (options?: {
+      dryRun?: boolean
+      force?: boolean
+      source?: string
+    }) => Promise<ImportSummary | null>
   }
   agent: {
     connection: () => Promise<AgentConnectionInfo>
     installSkill: () => Promise<{ destination: string } | null>
+    /** Conversations Agent has shared, newest first; no credentials cross into the renderer. */
+    shares: () => Promise<AgentShareInfo[]>
+    /** Attaches to one shared conversation; its credential stays in the main process. */
+    attach: (threadId: string) => Promise<AgentShareInfo>
+    disconnectSession: () => Promise<void>
+    sessionCall: (
+      method:
+        | 'snapshot'
+        | 'events'
+        | 'pending'
+        | 'send'
+        | 'interrupt'
+        | 'approve'
+        | 'answer'
+        | 'answers',
+      params?: Record<string, unknown>
+    ) => Promise<unknown>
   }
   reminders: {
     onClick: (listener: (target: { taskId: string }) => void) => () => void
   }
+  files: WorkspaceFilesApi
+  sync?: WorkspaceSyncApi
 }
 
 /** What the preload exposes as window.workspaceApi: the workspace API plus window chrome. */

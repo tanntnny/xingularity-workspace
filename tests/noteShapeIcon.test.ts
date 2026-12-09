@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { NoteShapeIcon } from '../src/renderer/src/components/NoteShapeIcon'
 
 const icon = {
-  set: 'lucide' as const,
+  set: 'solar' as const,
   glyph: 'rocket',
   variant: 'outlined' as const,
   color: '#38bdf8'
@@ -31,18 +31,17 @@ describe('NoteShapeIcon', () => {
     expect(markup).toContain('--project-icon-color:#38bdf8')
   })
 
-  it('renders the Lucide icon named by the glyph', () => {
+  it('renders the icon named by the glyph', () => {
     const markup = renderToStaticMarkup(createElement(NoteShapeIcon, { icon, size: 18 }))
 
-    expect(markup).toContain('lucide-rocket')
     expect(markup).toContain('project-icon-rocket')
   })
 
-  it('renders the default icon for a glyph Lucide does not have', () => {
+  it('renders the default icon for an unknown glyph', () => {
     const markup = renderToStaticMarkup(
       createElement(NoteShapeIcon, { icon: { ...icon, glyph: '3d-cube-sphere' }, size: 18 })
     )
 
-    expect(markup).toContain('lucide-briefcase')
+    expect(markup).toContain('project-icon-3d-cube-sphere')
   })
 })

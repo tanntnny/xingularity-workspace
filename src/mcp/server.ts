@@ -4,11 +4,14 @@ import { StdioServerTransport } from '@modelcontextprotocol/server/stdio'
 import { z } from 'zod'
 import {
   CoreError,
+  FILE_OPERATION_NAMES,
   OPERATION_NAMES_WITH_ALIASES,
   WorkspaceCore,
   isCoreError,
+  isFileOperation,
   resolveOperationName
 } from '../core'
+import { formatFileRef } from '../shared/workspaceFiles'
 import { resolveStoreHome } from '../core/home'
 import { page, readContext, readStatus } from '../core/readModel'
 
@@ -55,7 +58,15 @@ export function safeMcpValue(value: unknown): unknown {
   return result
 }
 
-type SourceKind = 'project' | 'task' | 'milestone' | 'update' | 'resource' | 'context'
+type SourceKind =
+  | 'project'
+  | 'task'
+  | 'milestone'
+  | 'update'
+  | 'resource'
+  | 'folder'
+  | 'note'
+  | 'context'
 
 function sourcesOf(data: unknown, storeId: string, kind: SourceKind): Record<string, unknown>[] {
   const records: Array<{ item: Record<string, unknown>; kind: string }> = []
@@ -98,6 +109,16 @@ function currentRecord(
   operation: string,
   input: Record<string, unknown>
 ): unknown {
+  if (isFileOperation(operation)) {
+    if (operation === 'file.create' || operation === 'file.move') return null
+    try {
+      const file = core.files.read(String(input.folderId), String(input.relPath))
+      return { ...file, id: formatFileRef(file) }
+    } catch (error) {
+      if (!isCoreError(error)) throw error
+      return null
+    }
+  }
   const name = resolveOperationName(operation)
   if (!name || name.endsWith('.create')) return null
   const { store } = core
@@ -116,6 +137,7 @@ function currentRecord(
     }
     if (name.startsWith('resource.') && input.resourceId) return store.getResource(id('resourceId'))
     if (name.startsWith('view.')) return store.getView(id('viewId'))
+    if (name.startsWith('folder.') && input.folderId) return store.getFolder(id('folderId'))
   } catch (error) {
     if (!isCoreError(error)) throw error
   }
@@ -128,7 +150,7 @@ export function createWorkspaceMcp(options: WorkspaceMcpOptions): McpServer {
     { name: 'xingular-workspace', version: '2.0.0' },
     {
       instructions:
-        'Xingular Workspace holds the user’s personal projects, milestones, tasks and resources, separate from any repository. Search and retrieve it when asked about personal work. Cite returned sources. Preview changes before applying; a preview token validates a proposal and is not user approval.'
+        'Xingular Workspace holds the user’s personal projects, milestones, tasks and resources, plus the markdown notes and drawings in the folders they added to the Workspace page, separate from any repository. Search and retrieve it when asked about personal work. Cite returned sources. Preview changes before applying; a preview token validates a proposal and is not user approval.'
     }
   )
   const sessionTokens = new Set<string>()
@@ -223,10 +245,13 @@ export function createWorkspaceMcp(options: WorkspaceMcpOptions): McpServer {
   )
   tool(
     'x_workspace_search',
-    'Search projects, milestones, updates, tasks and resources.',
+    'Search projects, milestones, updates, tasks, resources and notes.',
     { query: z.string().min(1).max(200), ...pageSchema },
     'context',
-    ({ query, limit }) => core.store.search(query, limit)
+    ({ query, limit }) => {
+      core.files.indexAll()
+      return core.store.search(query, limit)
+    }
   )
   tool('x_workspace_project_list', 'List projects.', pageSchema, 'project', ({ limit, offset }) =>
     page(core.store.listProjects(), limit, offset)
@@ -292,11 +317,60 @@ export function createWorkspaceMcp(options: WorkspaceMcpOptions): McpServer {
     ({ id }) => core.store.getResource(id)
   )
 
+  tool(
+    'x_workspace_folder_list',
+    'List the folders of markdown notes and drawings on the Workspace page.',
+    pageSchema,
+    'folder',
+    ({ limit, offset }) => page(core.files.listFolders(), limit, offset)
+  )
+  tool(
+    'x_workspace_note_list',
+    'List notes with titles, tags and links, optionally in one folder or with one tag.',
+    { folderId: idSchema.optional(), tag: z.string().max(100).optional(), ...pageSchema },
+    'note',
+    ({ folderId, tag, limit, offset }) => {
+      if (folderId) core.files.indexFolder(folderId)
+      else core.files.indexAll()
+      const wanted = tag?.toLowerCase()
+      const notes = core.files
+        .notes(folderId)
+        .filter((note) => !wanted || note.tags.includes(wanted))
+        .map((note) => ({ id: formatFileRef(note), ...note }))
+      return page(notes, limit, offset)
+    }
+  )
+  tool(
+    'x_workspace_note_tree',
+    'Show the subfolders, notes and drawings in a folder.',
+    { folderId: idSchema, ...pageSchema },
+    'folder',
+    ({ folderId }) => core.files.tree(folderId)
+  )
+  tool(
+    'x_workspace_note_get',
+    'Read a note or drawing. The revision guards a later file.write against overwriting edits.',
+    { folderId: idSchema, relPath: z.string().min(1).max(2000), ...pageSchema },
+    'note',
+    ({ folderId, relPath }) => {
+      const file = core.files.read(folderId, relPath)
+      return {
+        id: formatFileRef(file),
+        title: relPath,
+        ...file,
+        backlinks: core.files.backlinks(folderId, relPath).map((note) => note.relPath)
+      }
+    }
+  )
+
   if (options.allowWrites) {
     tool(
       'x_workspace_mutation_preview',
       'Propose a workspace change. Does not change any record. Requires human approval before apply.',
-      { operation: z.enum(OPERATION_NAMES_WITH_ALIASES), input: z.record(z.string(), z.unknown()) },
+      {
+        operation: z.enum([...OPERATION_NAMES_WITH_ALIASES, ...FILE_OPERATION_NAMES]),
+        input: z.record(z.string(), z.unknown())
+      },
       'context',
       ({ operation, input }) => {
         const before = currentRecord(core, operation, input)

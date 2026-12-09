@@ -176,7 +176,13 @@ export const operationSchemas = {
     name: nonEmpty(100).optional(),
     config: z.record(z.string(), z.unknown()).optional()
   }),
-  'view.delete': strict({ viewId: nonEmpty(200) })
+  'view.delete': strict({ viewId: nonEmpty(200) }),
+
+  'folder.add': strict({ path: nonEmpty(4000), name: nonEmpty(200).optional() }),
+  'folder.rename': strict({ folderId: nonEmpty(200), name: nonEmpty(200) }),
+  'folder.relocate': strict({ folderId: nonEmpty(200), path: nonEmpty(4000) }),
+  'folder.remove': strict({ folderId: nonEmpty(200) }),
+  'folder.reorder': strict({ folderIds: z.array(z.string()) })
 } as const
 
 export type OperationName = keyof typeof operationSchemas

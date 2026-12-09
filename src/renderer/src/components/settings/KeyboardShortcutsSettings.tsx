@@ -139,6 +139,7 @@ export function KeyboardShortcutsSettings({
   const resetOne = (id: KeyboardShortcutActionId): void => {
     const next = { ...overrides }
     delete next[id]
+    setRecordError(null)
     setSaving(true)
     void onUpdate(next)
       .catch((saveError: unknown) => {
@@ -148,6 +149,7 @@ export function KeyboardShortcutsSettings({
   }
 
   const resetAll = (): void => {
+    setRecordError(null)
     setSaving(true)
     void onUpdate({})
       .catch((saveError: unknown) => {
@@ -183,15 +185,23 @@ export function KeyboardShortcutsSettings({
             data-testid="keyboard-shortcuts-search"
           />
         </div>
+        {error || (recordError && !recordingId) ? (
+          <p className="px-4 py-3 text-xs text-destructive" role="alert">
+            {error ?? recordError}
+          </p>
+        ) : null}
         {visibleShortcuts.map((shortcut) => {
           const current = getKeyboardShortcut(shortcut.id, overrides, platform)
           const currentIsDefault = !overrides[shortcut.id]
           const isRecording = recordingId === shortcut.id
+          const descriptionId = `keyboard-shortcut-help-${shortcut.id}`
+          const recordingHelpId = `keyboard-shortcut-recording-help-${shortcut.id}`
 
           return (
             <SettingsRow
               key={shortcut.id}
               label={shortcut.label}
+              descriptionId={descriptionId}
               description={`${shortcut.scope} · ${shortcut.description} ${shortcut.editableBehavior === 'allowed' ? 'Available while editing text; blocked in dialogs and during IME composition.' : 'Blocked in editable fields and dialogs, and during IME composition.'}`}
               data-testid={`keyboard-shortcut-row-${shortcut.id}`}
             >
@@ -209,6 +219,9 @@ export function KeyboardShortcutsSettings({
                     setRecordingId(isRecording ? null : shortcut.id)
                   }}
                   disabled={saving}
+                  aria-describedby={
+                    isRecording ? `${descriptionId} ${recordingHelpId}` : descriptionId
+                  }
                   data-shortcut-recording={isRecording ? 'true' : undefined}
                   data-testid={`keyboard-shortcut-record-${shortcut.id}`}
                 >
@@ -225,16 +238,16 @@ export function KeyboardShortcutsSettings({
                   Reset
                 </Button>
               </div>
-              {isRecording || recordError || error ? (
+              {isRecording ? (
                 <p
-                  className="text-xs text-destructive"
-                  role="alert"
+                  id={recordingHelpId}
+                  className={
+                    recordError ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'
+                  }
+                  role={recordError ? 'alert' : 'status'}
                   data-testid="keyboard-shortcut-error"
                 >
-                  {isRecording
-                    ? (recordError ?? 'Press a key chord. Press Escape to cancel.')
-                    : null}
-                  {error}
+                  {recordError ?? 'Press a key chord. Press Escape to cancel.'}
                 </p>
               ) : null}
             </SettingsRow>

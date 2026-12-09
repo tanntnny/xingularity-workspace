@@ -4,6 +4,7 @@ import { cn } from '@xingular/ui/lib/utils'
 import { DialogTitle } from '@xingular/ui/ui/dialog'
 import type { SearchHit } from '../../../shared/workspaceApi'
 import { requireWorkspaceApi } from '../platform'
+import { parseFileRef } from '../../../shared/workspaceFiles'
 import { createProject, startNewTask } from './actions'
 import { useNavigation, type AppPage } from './navigation'
 import { useWorkspaceStore } from './workspaceStore'
@@ -20,6 +21,7 @@ const PAGE_COMMANDS: ReadonlyArray<{ page: AppPage; label: string }> = [
   { page: 'projects', label: 'Go to Projects' },
   { page: 'tasks', label: 'Go to Tasks' },
   { page: 'resources', label: 'Go to Resources' },
+  { page: 'files', label: 'Go to Workspace' },
   { page: 'settings', label: 'Open Settings' }
 ]
 
@@ -28,7 +30,8 @@ const ENTITY_LABEL: Record<SearchHit['entity'], string> = {
   task: 'Task',
   resource: 'Resource',
   milestone: 'Milestone',
-  update: 'Update'
+  update: 'Update',
+  note: 'Note'
 }
 
 export function SearchPalette(): ReactElement | null {
@@ -121,6 +124,9 @@ function SearchPaletteDialog(): ReactElement {
           nav.openProject(hit.id)
         } else if (hit.entity === 'resource') {
           nav.goTo('resources')
+        } else if (hit.entity === 'note') {
+          const ref = parseFileRef(hit.id)
+          if (ref) nav.selectFile({ kind: 'file', ...ref })
         } else {
           // Milestones and updates belong to a project; find it from the snapshot.
           const project = snapshot?.projects.find(
@@ -153,7 +159,7 @@ function SearchPaletteDialog(): ReactElement {
         <PalleteInput
           autoFocus
           value={query}
-          placeholder="Search projects, tasks and resources, or run a command"
+          placeholder="Search projects, tasks, resources and notes, or run a command"
           aria-label="Search workspace"
           data-testid="search-palette-input"
           onChange={(event) => {

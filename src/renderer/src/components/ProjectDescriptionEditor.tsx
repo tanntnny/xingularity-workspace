@@ -162,7 +162,7 @@ export const ProjectDescriptionEditor = forwardRef<
       data-testid={testId}
       role="group"
       aria-label="Project description"
-      className="note-editor-surface min-w-0"
+      className="note-editor-surface md-compact min-w-0"
     >
       <ProjectDescriptionEditorCanvas
         ref={editorRef}

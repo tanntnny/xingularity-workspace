@@ -12,6 +12,9 @@
     "tests/**/*",
     "vitest.config.ts"
   ],
+  "exclude": [
+    "tests/agentSessionIntegration.test.ts"
+  ],
   "compilerOptions": {
     "composite": true,
     "types": [

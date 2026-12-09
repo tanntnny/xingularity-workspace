@@ -289,7 +289,7 @@ export function TaskEditDialog({
       saveLabel="Save changes"
     >
       <div className="space-y-5">
-        <div data-testid="task-description-editor" className="note-editor-surface min-w-0">
+        <div data-testid="task-description-editor" className="note-editor-surface md-compact min-w-0">
           <Editor
             ref={editorRef}
             key={task.id}

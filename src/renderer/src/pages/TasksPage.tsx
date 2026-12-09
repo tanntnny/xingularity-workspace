@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 
 import type { CalendarTask, Project, TaskStatus } from '../../../shared/types'
 import type { SavedTaskView, SavedTaskViewKind } from '../../../shared/workspaceApi'
@@ -7,7 +7,6 @@ import { TaskFiltersPopover } from '../components/TaskFiltersPopover'
 import { TaskGroupByPopover } from '../components/TaskGroupByPopover'
 import { TaskTable, TASK_TABLE_SORTABLE_COLUMNS } from '../components/TaskTable'
 import { CalendarDayView } from '../components/CalendarDayView'
-import { CalendarMonthView } from '../components/CalendarMonthView'
 import { CalendarWeekView } from '../components/CalendarWeekView'
 import { Button } from '@xingular/ui/ui/button'
 import { EmptyState } from '@xingular/ui/ui/empty-state'
@@ -28,6 +27,20 @@ import type { WeeklyTimedCreateSchedule } from '../lib/calendarWeekDrag'
 import type { TableSortState } from '@xingular/ui/lib/tableSort'
 import type { TaskWorkspaceViewState } from '../lib/workspaceViewState'
 import type { TaskOpenOptions } from '../lib/taskOpenOptions'
+import {
+  readTaskViewConfig,
+  type CalendarMode,
+  type TasksPageViewState
+} from '../lib/tasksPageViewState'
+
+export type { CalendarMode, TasksPageViewState, TaskViewConfig } from '../lib/tasksPageViewState'
+
+// FullCalendar is only needed once the month view is shown.
+const CalendarMonthView = lazy(() =>
+  import('../components/CalendarMonthView').then((module) => ({
+    default: module.CalendarMonthView
+  }))
+)
 
 export interface TaskSearchInputProps {
   value: string
@@ -57,27 +70,10 @@ export function TaskSearchInput({ value, onChange }: TaskSearchInputProps): Reac
   )
 }
 
-type CalendarMode = 'month' | 'week' | 'day'
-
-/** What a saved view stores in its config, next to its kind. */
-export interface TaskViewConfig extends TaskWorkspaceViewState {
-  calendarMode?: CalendarMode
-}
-
 const DEFAULT_VIEW_STATE: TaskWorkspaceViewState = {
   filters: {},
   groupBy: 'none',
   sortState: null
-}
-
-function readConfig(view: SavedTaskView | null): TaskViewConfig {
-  const config = (view?.config ?? {}) as Partial<TaskViewConfig>
-  return {
-    filters: config.filters ?? {},
-    groupBy: config.groupBy ?? 'none',
-    sortState: config.sortState ?? null,
-    calendarMode: config.calendarMode ?? 'month'
-  }
 }
 
 function shiftDate(isoDate: string, mode: CalendarMode, direction: -1 | 1): string {
@@ -113,6 +109,10 @@ export interface TasksPageProps {
     time?: string
     endTime?: string
   }) => Promise<CalendarTask>
+  /** When supplied, the caller owns and restores all view state for this tab. */
+  tabViewState?: TasksPageViewState
+  /** Receives the complete next state synchronously; persist it alongside the tab. */
+  onTabViewStateChange?: (state: TasksPageViewState) => void
   /** Persist the state of the saved view in use. */
   onViewChange: (viewId: string, patch: { config: Record<string, unknown> }) => void
   /** Save the current state as a new view. */
@@ -130,43 +130,78 @@ export function TasksPage({
   onUpdateTask,
   onDeleteTask,
   onCreateTaskOn,
+  tabViewState,
+  onTabViewStateChange,
   onViewChange,
   onSaveAsView
 }: TasksPageProps): ReactElement {
-  const savedConfig = useMemo(() => readConfig(view), [view])
-  const [kind, setKind] = useState<SavedTaskViewKind>(view?.kind ?? 'table')
-  const [state, setState] = useState<TaskWorkspaceViewState>(savedConfig)
-  const [calendarMode, setCalendarMode] = useState<CalendarMode>(
+  const savedConfig = useMemo(() => readTaskViewConfig(view), [view])
+  const [localKind, setLocalKind] = useState<SavedTaskViewKind>(view?.kind ?? 'table')
+  const [localState, setLocalState] = useState<TaskWorkspaceViewState>(savedConfig)
+  const [localCalendarMode, setLocalCalendarMode] = useState<CalendarMode>(
     savedConfig.calendarMode ?? 'month'
   )
-  const [selectedDate, setSelectedDate] = useState(() => toIsoDate(new Date()))
+  const [localSelectedDate, setLocalSelectedDate] = useState(() => toIsoDate(new Date()))
   const [localSort, setLocalSort] = usePersistentTableSort(
     'xingularity:table-sort:tasks',
     { columnId: 'start-date', direction: 'asc' },
     TASK_TABLE_SORTABLE_COLUMNS
   )
 
+  const kind = tabViewState?.kind ?? localKind
+  const state: TaskWorkspaceViewState = tabViewState
+    ? {
+        filters: tabViewState.filters,
+        groupBy: tabViewState.groupBy,
+        sortState: tabViewState.sortState
+      }
+    : localState
+  const calendarMode = tabViewState?.calendarMode ?? localCalendarMode
+  const selectedDate = tabViewState?.selectedDate ?? localSelectedDate
+  const currentTabState: TasksPageViewState = {
+    kind,
+    filters: state.filters,
+    groupBy: state.groupBy,
+    sortState: tabViewState ? tabViewState.sortState : view ? state.sortState : localSort,
+    calendarMode,
+    selectedDate
+  }
+  const changeTabState = (patch: Partial<TasksPageViewState>): void => {
+    onTabViewStateChange?.({ ...currentTabState, ...patch })
+  }
+  const setSelectedDate = (date: string): void => {
+    if (!tabViewState) setLocalSelectedDate(date)
+    changeTabState({ selectedDate: date })
+  }
   const viewId = view?.id ?? null
 
   // A saved view follows edits made while it is open.
   const persistTimer = useRef<number | null>(null)
+  const pendingViewSave = useRef<(() => void) | null>(null)
   const persist = (next: TaskWorkspaceViewState, mode: CalendarMode): void => {
     if (!viewId) return
     if (persistTimer.current) window.clearTimeout(persistTimer.current)
-    persistTimer.current = window.setTimeout(() => {
+    pendingViewSave.current = () =>
       onViewChange(viewId, { config: { ...next, calendarMode: mode } })
+    persistTimer.current = window.setTimeout(() => {
+      pendingViewSave.current?.()
+      pendingViewSave.current = null
+      persistTimer.current = null
     }, 500)
   }
   useEffect(
     () => () => {
       if (persistTimer.current) window.clearTimeout(persistTimer.current)
+      pendingViewSave.current?.()
+      pendingViewSave.current = null
     },
     []
   )
 
   const update = (patch: Partial<TaskWorkspaceViewState>): void => {
     const next = { ...state, ...patch }
-    setState(next)
+    if (!tabViewState) setLocalState(next)
+    changeTabState(patch)
     persist(next, calendarMode)
   }
 
@@ -174,17 +209,21 @@ export function TasksPage({
   const filterOptions = useMemo(() => getTaskFilterOptions(rows, projects), [projects, rows])
   const filteredRows = useMemo(() => filterTaskRows(rows, state.filters), [rows, state.filters])
   const filteredTasks = useMemo(() => filteredRows.map((row) => row.task), [filteredRows])
-  const sortState = view ? state.sortState : localSort
+  const sortState = currentTabState.sortState
 
   const filters = state.filters
   const setFilters = (next: TaskFilterState): void => update({ filters: next })
   const setGroupBy = (groupBy: TaskGroupBy): void => update({ groupBy })
   const setSort = (next: TableSortState): void => {
-    if (view) update({ sortState: next })
-    else setLocalSort(next)
+    if (view || tabViewState) update({ sortState: next })
+    else {
+      setLocalSort(next)
+      changeTabState({ sortState: next })
+    }
   }
   const changeCalendarMode = (mode: CalendarMode): void => {
-    setCalendarMode(mode)
+    if (!tabViewState) setLocalCalendarMode(mode)
+    changeTabState({ calendarMode: mode })
     persist(state, mode)
   }
 
@@ -213,7 +252,10 @@ export function TasksPage({
         <TabToggleGroup
           value={kind}
           onValueChange={(value) => {
-            if (value === 'table' || value === 'board' || value === 'calendar') setKind(value)
+            if (value === 'table' || value === 'board' || value === 'calendar') {
+              if (!tabViewState) setLocalKind(value)
+              changeTabState({ kind: value })
+            }
           }}
           aria-label="Task view type"
         >
@@ -233,7 +275,7 @@ export function TasksPage({
             variant="outline"
             size="sm"
             data-testid="task-view-save"
-            onClick={() => onSaveAsView({ kind, config: { ...state, calendarMode } })}
+            onClick={() => onSaveAsView({ kind, config: { ...state, sortState, calendarMode } })}
           >
             Save as view
           </Button>
@@ -254,7 +296,7 @@ export function TasksPage({
               variant="outline"
               size="icon"
               aria-label="Previous"
-              onClick={() => setSelectedDate((current) => shiftDate(current, calendarMode, -1))}
+              onClick={() => setSelectedDate(shiftDate(selectedDate, calendarMode, -1))}
             >
               <ChevronLeft size={16} aria-hidden="true" />
             </Button>
@@ -263,7 +305,7 @@ export function TasksPage({
               variant="outline"
               size="icon"
               aria-label="Next"
-              onClick={() => setSelectedDate((current) => shiftDate(current, calendarMode, 1))}
+              onClick={() => setSelectedDate(shiftDate(selectedDate, calendarMode, 1))}
             >
               <ChevronRight size={16} aria-hidden="true" />
             </Button>
@@ -297,18 +339,20 @@ export function TasksPage({
 
         {kind === 'calendar' ? (
           calendarMode === 'month' ? (
-            <CalendarMonthView
-              selectedDate={selectedDate}
-              tasks={filteredTasks}
-              projects={projects}
-              onSelectDate={setSelectedDate}
-              onCreateTask={(date) => onCreateTaskOn({ date })}
-              onOpenTask={onOpenTask}
-              onDuplicateTask={onDuplicateTask}
-              onRescheduleTask={reschedule}
-              onDeleteTask={onDeleteTask}
-              onUpdateTask={onUpdateTask}
-            />
+            <Suspense fallback={<div className="h-full w-full" aria-hidden="true" />}>
+              <CalendarMonthView
+                selectedDate={selectedDate}
+                tasks={filteredTasks}
+                projects={projects}
+                onSelectDate={setSelectedDate}
+                onCreateTask={(date) => onCreateTaskOn({ date })}
+                onOpenTask={onOpenTask}
+                onDuplicateTask={onDuplicateTask}
+                onRescheduleTask={reschedule}
+                onDeleteTask={onDeleteTask}
+                onUpdateTask={onUpdateTask}
+              />
+            </Suspense>
           ) : calendarMode === 'week' ? (
             <CalendarWeekView
               selectedDate={selectedDate}

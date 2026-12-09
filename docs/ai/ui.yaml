@@ -5,17 +5,27 @@ workspace_shell:
       - main workspace area
       - right panel
     behavior:
-      - The workspace uses opaque neutral surfaces with no native vibrancy, backdrop blur, or filter blur. Shared dialogs, alert dialogs, drawers, the search palette and popovers are opaque too.
+      - On macOS, the navigation sidebar uses the native sidebar vibrancy material over a transparent renderer surface. The main workspace and page surfaces remain opaque, as do shared dialogs, alert dialogs, drawers, the search palette and popovers. Other platforms keep an opaque neutral shell background.
       - Monotone accents use dark neutrals consistently across operating systems. Color theme and performance mode are not user settings.
+      - The window tab strip uses compact chrome. Navigation replaces the active tab and tabs restore across restarts. The strip remains available when the sidebar is collapsed; its empty space drags the window and its controls stay clickable.
+      - Projects and Settings have a visible page or section title below the window tabs. Show page controls only when they are needed; other views can use a compact breadcrumb.
+      - Primary destinations start directly below the branded header; saved Task views have a separate heading. Use the shared primary sidebar recipe for Agent’s row spacing, type and control states.
+      - Chat, Search, and Settings are right-aligned in the pinned navigation footer. The sidebar collapse button, current destination and open Chat state have distinct accessible states.
+      - The document workspace surface fills the available area below the window chrome without a footer band; the page header starts the surface.
       - Panel style - front components always use a lighter background than the surface behind them.
       - Buttons, selection buttons, action buttons and toggle groups share roundedness, height, font size and border color through the shared primitives. Do not restyle them per page.
-      - Header create actions are `WorkspaceIconButton` with `variant="accent"`; the document header makes other buttons transparent.
+      - The Projects collection has a labeled primary New project button. Compact header create actions use `WorkspaceIconButton` with `variant="accent"`.
       - Document workspace header borders, header action dividers and the right panel left border use `var(--sidebar-border)`.
-      - The right panel appears only for a project's Overview and Activity views. Project lists, resources, tasks and settings use the full width.
+      - Contextual details are available on eligible project views and for selected notes in Files. Chat can take over the right slot on any page.
       - Vertical page and panel scrollports keep the global scrollbar styling; `scrollbar-none` is reserved for horizontal tab and compact header controls.
       - Native `button` elements use the shared click-origin ripple; tables opt out at the table-shell level.
       - Table sort and filter state persists per renderer in localStorage under the `xingularity:` prefix and is validated before use.
       - Semantic status, priority, task type, tag, project and resource values use `StatusChip` / `StatusChipSelect`; counts and dates use `Badge`.
+  workspace_files_page:
+    behavior:
+      - Folder rows in the tree and folder overview use FolderDuotone / FolderOpenDuotone. Other folder uses stay on the standard Folder / FolderOpen icons.
+      - The file selection is a rounded shell panel on the panel surface, separated by a gutter from the note editor instead of a border against it.
+      - The note details sidebar is a vertical stack of rounded section cards (Outline, Linked from) and has no separate Details bar.
   tasks_page:
     behavior:
       - The Tasks page has one view-type toggle (Table, Board, Calendar) that shares the search and filter controls. Grouping applies to Table only.
@@ -32,5 +42,5 @@ workspace_shell:
       - Missing or moved local resources show their state and can be refreshed.
   settings_page:
     behavior:
-      - Settings has General, Data, Shortcuts and Agent sections in a tab toggle at the top of the page.
+      - Settings has General, Data, Shortcuts and Agent sections in a horizontal selector, with the selected section as the visible heading and a readable-width body scrollport.
       - Cards, previews and toggles in Settings cap corner radius at `rounded-lg`.

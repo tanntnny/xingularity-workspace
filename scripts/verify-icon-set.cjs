@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/explicit-function-return-type, @typescript-eslint/no-require-imports */
 
-// Icons are Lucide and reach the app only through the shared registry in Xingular UI.
+// Icons reach the app only through the shared registry in Xingular UI.
 const fs = require('node:fs')
 const path = require('node:path')
 
@@ -8,7 +8,8 @@ const rootDir = path.resolve(__dirname, '..')
 const sourceRoots = [path.join(rootDir, 'src'), path.join(rootDir, 'tests')]
 const forbiddenImports = [
   { pattern: /from\s+['"]lucide-react['"]/, message: 'imports lucide-react directly' },
-  { pattern: /@tabler\/icons/, message: 'references Tabler icons' }
+  { pattern: /@tabler\/icons/, message: 'references Tabler icons' },
+  { pattern: /from\s+['"]@solar-icons\/react(?:\/[^'"]*)?['"]/, message: 'imports Solar icons directly' }
 ]
 
 const violations = []
@@ -46,4 +47,4 @@ if (violations.length > 0) {
   process.exit(1)
 }
 
-console.log('All app icons use the shared Lucide icon registry.')
+console.log('All app icons use the shared icon registry.')

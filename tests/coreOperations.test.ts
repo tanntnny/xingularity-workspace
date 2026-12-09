@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { CoreError, WorkspaceCore } from '../src/core'
 
@@ -47,6 +48,22 @@ describe('projects', () => {
     expect(stored.state).toBe('active')
     expect(stored.startDate).toBe('2026-03-02')
     expect(stored.icon).toBeDefined()
+  })
+
+  it('reads older persisted project icons and writes Solar on the next edit', () => {
+    const { id } = core.execute('project.create', { name: 'Legacy' }).result as { id: string }
+    const db = new DatabaseSync(path.join(home, 'workspace.db'))
+    try {
+      db.prepare("UPDATE projects SET data = json_set(data, '$.icon', json(?)) WHERE id = ?")
+        .run(JSON.stringify({ set: 'tabler', glyph: 'bulb-filled', color: '#38bdf8' }), id)
+      expect(core.store.getProject(id).icon).toMatchObject({ set: 'solar', glyph: 'lightbulb', color: '#38bdf8' })
+      expect(core.store.listProjects().find(project => project.id === id)?.icon.set).toBe('solar')
+      core.execute('project.update', { projectId: id, description: 'updated' })
+      const row = db.prepare('SELECT data FROM projects WHERE id = ?').get(id) as { data: string }
+      expect(JSON.parse(row.data).icon).toMatchObject({ set: 'solar', glyph: 'lightbulb' })
+    } finally {
+      db.close()
+    }
   })
 
   it('rejects misspelled fields instead of ignoring them', () => {

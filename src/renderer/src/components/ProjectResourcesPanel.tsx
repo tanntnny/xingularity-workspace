@@ -7,8 +7,6 @@ import {
   type ReactElement,
   type ReactNode
 } from 'react'
-import { siGoogledocs, siGoogledrive, siGooglesheets, siGoogleslides } from 'simple-icons'
-import type { SimpleIcon } from 'simple-icons'
 import type {
   Project,
   ResourceLabel,
@@ -106,13 +104,11 @@ import {
   Unlink,
   X
 } from '@xingular/ui/ui/icons'
+import { GOOGLE_WORKSPACE_BRANDS } from '@xingular/ui/ui/brand-icons'
 
-const externalProductIcons: Partial<Record<ExternalProduct, SimpleIcon>> = {
-  'google-docs': siGoogledocs,
-  'google-sheets': siGooglesheets,
-  'google-slides': siGoogleslides,
-  'google-drive': siGoogledrive
-}
+const externalProductIcons: Partial<
+  Record<ExternalProduct, (typeof GOOGLE_WORKSPACE_BRANDS)[keyof typeof GOOGLE_WORKSPACE_BRANDS]>
+> = GOOGLE_WORKSPACE_BRANDS
 
 const GLOBAL_RESOURCE_SORTABLE_COLUMNS = [
   'resource',
@@ -816,13 +812,14 @@ function ResourceBrandIcon({ resource }: { resource: ResourceRef }): ReactElemen
     )
   }
 
-  const icon = resource.externalProduct ? externalProductIcons[resource.externalProduct] : undefined
-  if (icon) {
+  const brand = resource.externalProduct
+    ? externalProductIcons[resource.externalProduct]
+    : undefined
+  if (brand) {
+    const BrandIcon = brand.Icon
     return (
-      <ResourceIconFrame iconColor={`#${icon.hex}`} label={resourceProductLabel(resource)}>
-        <svg viewBox="0 0 24 24" aria-hidden="true" className="size-3.5" fill="currentColor">
-          <path d={icon.path} />
-        </svg>
+      <ResourceIconFrame iconColor={brand.color} label={resourceProductLabel(resource)}>
+        <BrandIcon size={14} aria-hidden="true" />
       </ResourceIconFrame>
     )
   }

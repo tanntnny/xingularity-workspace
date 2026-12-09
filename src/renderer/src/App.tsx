@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState, type ReactElement } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactElement } from 'react'
 import { Plus } from '@xingular/ui/ui/icons'
 import { Button } from '@xingular/ui/ui/button'
 import { Input } from '@xingular/ui/ui/input'
 import { SidebarProvider } from '@xingular/ui/ui/sidebar'
-import { AppShell, AppTitleBar } from '@xingular/ui/shell'
+import { AppShell } from '@xingular/ui/shell'
 import {
   DocumentWorkspace,
   DocumentWorkspaceMain,
@@ -13,10 +13,10 @@ import {
   DocumentWorkspacePanelContent,
   DocumentWorkspacePanelHeader,
   WorkspaceContextProvider,
-  WorkspaceFooter,
   WorkspaceIconButton,
   WorkspacePageArea,
-  WorkspaceResizableLayout
+  WorkspaceResizableLayout,
+  WorkspaceTabManager
 } from '@xingular/ui/ui/document-workspace'
 import {
   Breadcrumb,
@@ -38,19 +38,20 @@ import { Toaster } from '@xingular/ui/ui/sonner'
 import { getAppFontOption, getCodeFontOption } from '../../shared/fontCatalog'
 import { getKeyboardShortcut, matchesKeyboardShortcut } from '../../shared/keyboardShortcuts'
 import type { KeyboardShortcutActionId } from '../../shared/types'
+import { fileDisplayName } from '../../shared/workspaceFiles'
+import { createTasksPageViewState } from './lib/tasksPageViewState'
+import { buildPageContext } from './lib/pageContext'
 import { AppNavigation } from './app/AppNavigation'
 import { SearchPalette } from './app/SearchPalette'
 import * as actions from './app/actions'
-import { useNavigation } from './app/navigation'
+import { setNavigationFlush, useNavigation } from './app/navigation'
 import {
   loadWorkspace,
   refreshWorkspace,
   updatePreferences,
   useWorkspaceStore
 } from './app/workspaceStore'
-import { TaskEditDialog } from './components/TaskEditDialog'
 import { useAppPlatform } from './platform'
-import { MilestonePage } from './pages/MilestonePage'
 import { ProjectsWorkspacePage } from './pages/ProjectsWorkspacePage'
 import {
   ProjectsWorkspaceBreadcrumb,
@@ -59,15 +60,33 @@ import {
   ProjectsWorkspaceSecondaryActions
 } from './pages/ProjectsWorkspacePage'
 import { ResourcesPage } from './pages/ResourcesPage'
+import { getSettingsTabLabel } from './components/settings'
 import { SettingsPage } from './pages/SettingsPage'
 import { TasksPage } from './pages/TasksPage'
+import { WorkspaceFilesPage, WorkspaceFilesPanel } from './pages/WorkspaceFilesPage'
+import { flushWorkspaceNote } from './app/notePanelStore'
+import { filesPageHasPanel } from './app/filesStore'
+import * as fileActions from './app/fileActions'
+import { FolderPlus } from '@xingular/ui/ui/icons'
 import { APP_PAGE_ICONS } from './lib/pageIcons'
 import { requireWorkspaceApi } from './platform'
+
+// Opened on demand: their editors and calendars stay out of the shell's first load.
+const TaskEditDialog = lazy(() =>
+  import('./components/TaskEditDialog').then((module) => ({ default: module.TaskEditDialog }))
+)
+const AgentChatPanel = lazy(() =>
+  import('./components/AgentChatPanel').then((module) => ({ default: module.AgentChatPanel }))
+)
+const MilestonePage = lazy(() =>
+  import('./pages/MilestonePage').then((module) => ({ default: module.MilestonePage }))
+)
 
 const PAGE_LABELS = {
   projects: 'Projects',
   tasks: 'Tasks',
   resources: 'Resources',
+  files: 'Workspace',
   settings: 'Settings'
 } as const
 const PANEL_WIDTH = 360
@@ -92,6 +111,7 @@ export default function App(): ReactElement {
   const nav = useNavigation()
   const { phase, error, snapshot, preferences } = useWorkspaceStore()
   const [panelOpen, setPanelOpen] = useState(true)
+  const [chatOpen, setChatOpen] = useState(false)
   const [projectToDelete, setProjectToDelete] = useState<string | null>(null)
   const [viewDraft, setViewDraft] = useState<{
     kind: 'table' | 'board' | 'calendar'
@@ -104,11 +124,16 @@ export default function App(): ReactElement {
     const api = requireWorkspaceApi()
     void loadWorkspace().then(() => api.app.signalRendererReady())
     const offChanged = api.onChanged(() => void refreshWorkspace())
-    const offClose = api.app.onPrepareToClose((request) =>
-      api.app.respondToPrepareToClose({ requestId: request.requestId, ok: true })
-    )
+    setNavigationFlush(flushWorkspaceNote)
+    const offClose = api.app.onPrepareToClose((request) => {
+      void Promise.resolve(flushWorkspaceNote()).then(
+        () => api.app.respondToPrepareToClose({ requestId: request.requestId, ok: true }),
+        () => api.app.respondToPrepareToClose({ requestId: request.requestId, ok: false })
+      )
+    })
     const offReminder = api.reminders.onClick(({ taskId }) => nav.openTask(taskId))
     return () => {
+      setNavigationFlush(null)
       offChanged()
       offClose()
       offReminder()
@@ -176,11 +201,31 @@ export default function App(): ReactElement {
     () => Array.from(new Set(tasks.flatMap((task) => task.tags))).sort(),
     [tasks]
   )
-  const hasPanel =
-    nav.page === 'projects' &&
-    Boolean(selectedProject) &&
-    nav.projectView !== 'list' &&
-    nav.projectView !== 'resources'
+  const hasDetailsPanel =
+    (nav.page === 'projects' &&
+      Boolean(selectedProject) &&
+      nav.projectView !== 'list' &&
+      nav.projectView !== 'resources') ||
+    (nav.page === 'files' && filesPageHasPanel(nav.fileSelection))
+  const hasPanel = chatOpen || hasDetailsPanel
+  const chatContext = useMemo(
+    () =>
+      buildPageContext({
+        page: nav.page,
+        projectName: selectedProject?.name ?? null,
+        viewName: activeView?.name ?? null,
+        taskTitle: openTask?.title ?? null,
+        notePath:
+          nav.page === 'files' && nav.fileSelection?.kind === 'file'
+            ? nav.fileSelection.relPath
+            : null,
+        calendarMode:
+          nav.page === 'tasks' && nav.taskPageState?.kind === 'calendar'
+            ? nav.taskPageState.calendarMode
+            : null
+      }),
+    [nav.page, nav.fileSelection, nav.taskPageState, selectedProject, activeView, openTask]
+  )
 
   if (phase === 'loading') {
     return (
@@ -205,6 +250,26 @@ export default function App(): ReactElement {
   const openProjectTarget = (projectId: string): void => nav.openProject(projectId)
 
   const content = ((): ReactElement => {
+    if (nav.page === 'projects' && nav.projectId && !selectedProject) {
+      return (
+        <div className="grid h-full place-items-center p-8" role="status">
+          <div className="flex flex-col items-center gap-3 text-sm">
+            <p>This project is no longer available.</p>
+            <Button onClick={() => nav.openProject(null)}>Show projects</Button>
+          </div>
+        </div>
+      )
+    }
+    if (nav.page === 'tasks' && nav.taskViewId && !activeView) {
+      return (
+        <div className="grid h-full place-items-center p-8" role="status">
+          <div className="flex flex-col items-center gap-3 text-sm">
+            <p>This task view is no longer available.</p>
+            <Button onClick={() => nav.openTaskView(null)}>Show tasks</Button>
+          </div>
+        </div>
+      )
+    }
     switch (nav.page) {
       case 'tasks':
         return (
@@ -213,6 +278,8 @@ export default function App(): ReactElement {
             projects={projects}
             tasks={tasks}
             view={activeView}
+            tabViewState={nav.taskPageState ?? createTasksPageViewState(activeView)}
+            onTabViewStateChange={nav.setTaskPageState}
             weeklyHourHeightPx={preferences.calendarWeeklyHourHeightPx}
             onWeeklyHourHeightChange={(heightPx) =>
               void updatePreferences({ calendarWeeklyHourHeightPx: heightPx })
@@ -253,6 +320,8 @@ export default function App(): ReactElement {
             onChoosePath={(target) => requireWorkspaceApi().resources.choose(target)}
           />
         )
+      case 'files':
+        return <WorkspaceFilesPage folders={snapshot.folders} />
       case 'settings':
         return <SettingsPage tab={nav.settingsTab} onTabChange={nav.openSettings} />
       case 'projects':
@@ -314,6 +383,12 @@ export default function App(): ReactElement {
   })()
 
   const PageIcon = APP_PAGE_ICONS[nav.page]
+  const projectsList = nav.page === 'projects' && nav.projectView === 'list'
+  const heading = projectsList
+    ? PAGE_LABELS.projects
+    : nav.page === 'settings'
+      ? getSettingsTabLabel(nav.settingsTab)
+      : undefined
   const breadcrumb =
     nav.page === 'projects' ? (
       <ProjectsWorkspaceBreadcrumb
@@ -343,8 +418,11 @@ export default function App(): ReactElement {
   )
   const primaryAction =
     nav.page === 'projects' ? (
-      nav.projectView === 'list' ? (
-        addAction('New project', 'new-project', () => void actions.createProject())
+      projectsList ? (
+        <Button data-testid="new-project" onClick={() => void actions.createProject()}>
+          <Plus aria-hidden="true" />
+          New project
+        </Button>
       ) : (
         <ProjectsWorkspaceHeaderActions
           project={selectedProject}
@@ -355,6 +433,17 @@ export default function App(): ReactElement {
       addAction('New task', 'new-task', () => void actions.startNewTask())
     ) : nav.page === 'resources' ? (
       addAction('Add resource', 'new-resource', () => nav.requestAddResource(true))
+    ) : nav.page === 'files' ? (
+      <WorkspaceIconButton
+        icon={<FolderPlus size={18} aria-hidden="true" />}
+        label="Add folder"
+        variant="accent"
+        borderless
+        aria-label="Add folder"
+        title="Add folder"
+        data-testid="add-workspace-folder"
+        onClick={() => void fileActions.addFolder()}
+      />
     ) : null
 
   const projectForDelete = projects.find((project) => project.id === projectToDelete)
@@ -362,18 +451,47 @@ export default function App(): ReactElement {
     ? tasks.filter((task) => task.projectId === projectForDelete.id).length
     : 0
   const macos = platform.api?.ui.platform === 'darwin'
+  const tabs = nav.tabs.map((tab) => {
+    const Icon = APP_PAGE_ICONS[tab.page]
+    const project = projects.find((item) => item.id === tab.projectId)
+    const view = views.find((item) => item.id === tab.taskViewId)
+    const selection = tab.fileSelection
+    const folder = snapshot.folders.find((item) => item.id === selection?.folderId)
+    const label =
+      tab.page === 'files' && selection
+        ? selection.kind === 'root'
+          ? (folder?.name ?? 'Workspace')
+          : fileDisplayName(selection.relPath)
+        : tab.page === 'projects' && tab.projectId
+          ? (project?.name ?? 'Project unavailable')
+          : tab.page === 'tasks' && tab.taskViewId
+            ? (view?.name ?? 'View unavailable')
+            : tab.page === 'tasks' && tab.taskPageState?.kind === 'calendar'
+              ? `Calendar ${tab.taskPageState.calendarMode}`
+              : PAGE_LABELS[tab.page]
+    return {
+      id: tab.id,
+      label,
+      icon: <Icon aria-hidden="true" />,
+      contentId: `workspace-page:${tab.id}`
+    }
+  })
 
   return (
     <div className="flex h-screen">
       <SidebarProvider
-        className="h-full"
+        className={
+          macos
+            ? 'h-full app-shell-backdrop app-shell-backdrop-native'
+            : 'h-full app-shell-backdrop'
+        }
         open={!preferences.isSidebarCollapsed}
         onOpenChange={(open) => void updatePreferences({ isSidebarCollapsed: !open })}
       >
         <WorkspaceContextProvider
           hasPanel={hasPanel}
-          panelOpen={panelOpen}
-          onTogglePanel={() => setPanelOpen((open) => !open)}
+          panelOpen={chatOpen || panelOpen}
+          onTogglePanel={() => (chatOpen ? setChatOpen(false) : setPanelOpen((open) => !open))}
         >
           <AppShell
             className="text-foreground antialiased"
@@ -391,15 +509,31 @@ export default function App(): ReactElement {
                 onOpenView={nav.openTaskView}
                 onDeleteView={(viewId) => void actions.deleteTaskView(viewId)}
                 onOpenSearch={() => nav.setSearchOpen(true)}
+                chatOpen={chatOpen}
+                onToggleChat={() => setChatOpen((open) => !open)}
               />
             }
-            titleBar={<AppTitleBar windowControlsInset={false} />}
           >
             <div className="flex h-full min-w-0 flex-col">
-              <WorkspacePageArea>
-                <DocumentWorkspace hasPanel={hasPanel}>
+              <WorkspacePageArea className="ml-0 mr-0">
+                <DocumentWorkspace hasPanel={hasPanel} className="!rounded-none border-0">
                   <DocumentWorkspaceMainHeader
-                    breadcrumb={breadcrumb}
+                    density="compact-tabs"
+                    heading={heading}
+                    breadcrumb={heading ? undefined : breadcrumb}
+                    showSecondaryRow={nav.page !== 'settings'}
+                    tabs={
+                      <WorkspaceTabManager
+                        className="w-full"
+                        compact
+                        tabs={tabs}
+                        activeTabId={nav.activeTabId}
+                        onSelectTab={nav.selectTab}
+                        onCloseTab={nav.closeTab}
+                        onAddTab={nav.addTab}
+                        tabsLabel="Open pages"
+                      />
+                    }
                     primaryRightActions={primaryAction}
                     secondaryActions={
                       nav.page === 'projects' ? (
@@ -415,15 +549,20 @@ export default function App(): ReactElement {
                     <WorkspaceResizableLayout
                       hasPanel={hasPanel}
                       panelWidth={PANEL_WIDTH}
-                      panelKey="projects"
-                      panelCollapsed={!panelOpen}
-                      onPanelCollapsedChange={(collapsed) => setPanelOpen(!collapsed)}
+                      panelKey={chatOpen ? 'chat' : nav.page === 'files' ? 'files' : 'projects'}
+                      panelCollapsed={!chatOpen && !panelOpen}
+                      onPanelCollapsedChange={(collapsed) =>
+                        chatOpen ? setChatOpen(false) : setPanelOpen(!collapsed)
+                      }
                     >
                       <DocumentWorkspaceMainContent
-                        className={nav.page === 'settings' ? '!overflow-hidden' : undefined}
+                        className={nav.page === 'files' ? '!px-0' : undefined}
                       >
                         <div
-                          key={`${nav.page}:${nav.projectId ?? ''}:${nav.taskViewId ?? ''}`}
+                          id={`workspace-page:${nav.activeTabId}`}
+                          role="tabpanel"
+                          aria-labelledby={`workspace-tab:${nav.activeTabId}`}
+                          key={`${nav.activeTabId}:${nav.page}:${nav.page === 'files' ? '' : (nav.projectId ?? '')}:${nav.taskViewId ?? ''}`}
                           className="motion-workspace-content h-full w-full"
                         >
                           {content}
@@ -431,46 +570,57 @@ export default function App(): ReactElement {
                       </DocumentWorkspaceMainContent>
                       {hasPanel ? (
                         <DocumentWorkspacePanel>
-                          <div className="flex h-full flex-col">
-                            <DocumentWorkspacePanelHeader leading="Details" />
-                            <DocumentWorkspacePanelContent className="overflow-hidden">
-                              <ProjectsWorkspaceRightPanel
-                                projects={projects}
-                                tasks={tasks}
-                                favoriteProjectIds={preferences.favoriteProjectIds}
-                                selectedProjectId={nav.projectId}
-                                onToggleProjectFavorite={(projectId) =>
-                                  void actions.toggleProjectFavorite(projectId)
-                                }
-                                onToggleProjectArchive={(projectId) =>
-                                  void actions.toggleProjectArchive(projectId)
-                                }
-                                onUpdateProjectProperties={(projectId, patch) =>
-                                  void actions.saveProjectProperties(projectId, patch)
-                                }
-                                onCreateMilestone={async (projectId) => {
-                                  const created = await actions.createMilestone(
-                                    projectId,
-                                    'New milestone'
-                                  )
-                                  nav.openMilestone({
-                                    projectId,
-                                    milestoneId: created.id,
-                                    isNew: true
-                                  })
-                                }}
-                                onOpenMilestone={(projectId, milestoneId) =>
-                                  nav.openMilestone({ projectId, milestoneId })
-                                }
+                          {nav.page === 'files' && !chatOpen ? (
+                            <WorkspaceFilesPanel />
+                          ) : (
+                            <div className="flex h-full flex-col">
+                              <DocumentWorkspacePanelHeader
+                                leading={chatOpen ? 'Chat' : 'Details'}
                               />
-                            </DocumentWorkspacePanelContent>
-                          </div>
+                              <DocumentWorkspacePanelContent className="overflow-hidden">
+                                {chatOpen ? (
+                                  <Suspense fallback={null}>
+                                    <AgentChatPanel context={chatContext} />
+                                  </Suspense>
+                                ) : (
+                                  <ProjectsWorkspaceRightPanel
+                                    projects={projects}
+                                    tasks={tasks}
+                                    favoriteProjectIds={preferences.favoriteProjectIds}
+                                    selectedProjectId={nav.projectId}
+                                    onToggleProjectFavorite={(projectId) =>
+                                      void actions.toggleProjectFavorite(projectId)
+                                    }
+                                    onToggleProjectArchive={(projectId) =>
+                                      void actions.toggleProjectArchive(projectId)
+                                    }
+                                    onUpdateProjectProperties={(projectId, patch) =>
+                                      void actions.saveProjectProperties(projectId, patch)
+                                    }
+                                    onCreateMilestone={async (projectId) => {
+                                      const created = await actions.createMilestone(
+                                        projectId,
+                                        'New milestone'
+                                      )
+                                      nav.openMilestone({
+                                        projectId,
+                                        milestoneId: created.id,
+                                        isNew: true
+                                      })
+                                    }}
+                                    onOpenMilestone={(projectId, milestoneId) =>
+                                      nav.openMilestone({ projectId, milestoneId })
+                                    }
+                                  />
+                                )}
+                              </DocumentWorkspacePanelContent>
+                            </div>
+                          )}
                         </DocumentWorkspacePanel>
                       ) : null}
                     </WorkspaceResizableLayout>
                   </DocumentWorkspaceMain>
                 </DocumentWorkspace>
-                <WorkspaceFooter />
               </WorkspacePageArea>
             </div>
           </AppShell>
@@ -480,44 +630,48 @@ export default function App(): ReactElement {
       <SearchPalette />
 
       {openTask ? (
-        <TaskEditDialog
-          key={openTask.id}
-          task={openTask}
-          isNewTask={nav.draftTaskId === openTask.id}
-          projects={projects}
-          tasks={tasks}
-          availableTags={availableTags}
-          onClose={() => nav.openTask(null)}
-          onSave={(taskId, patch) => actions.updateTask(taskId, patch)}
-          onDelete={(taskId) => void actions.deleteTask(taskId)}
-          onDuplicate={async (taskId) => {
-            await actions.duplicateTask(taskId)
-          }}
-          onConfigureRecurrence={actions.configureRecurrence}
-        />
+        <Suspense fallback={null}>
+          <TaskEditDialog
+            key={openTask.id}
+            task={openTask}
+            isNewTask={nav.draftTaskId === openTask.id}
+            projects={projects}
+            tasks={tasks}
+            availableTags={availableTags}
+            onClose={() => nav.openTask(null)}
+            onSave={(taskId, patch) => actions.updateTask(taskId, patch)}
+            onDelete={(taskId) => void actions.deleteTask(taskId)}
+            onDuplicate={async (taskId) => {
+              await actions.duplicateTask(taskId)
+            }}
+            onConfigureRecurrence={actions.configureRecurrence}
+          />
+        </Suspense>
       ) : null}
 
       {milestoneTarget && milestoneProject && milestone ? (
-        <MilestonePage
-          project={milestoneProject}
-          milestone={milestone}
-          tasks={tasks.filter((task) => task.milestoneId === milestone.id)}
-          isNewMilestone={milestoneTarget.isNew}
-          onClose={() => nav.openMilestone(null)}
-          onUpdateMilestone={(milestoneId, patch) =>
-            actions.updateMilestone(milestoneProject.id, milestoneId, patch)
-          }
-          onCreateTask={(milestoneId) =>
-            actions.createTask(milestoneProject.id, 'New task', milestoneId)
-          }
-          onOpenTask={(taskId) => nav.openTask(taskId)}
-          onUpdateTask={(taskId, patch) => void actions.updateTask(taskId, patch)}
-          onDeleteTask={(taskId) => void actions.deleteTask(taskId)}
-          onDeleteMilestone={() => {
-            void actions.deleteMilestone(milestoneProject.id, milestone.id)
-            nav.openMilestone(null)
-          }}
-        />
+        <Suspense fallback={null}>
+          <MilestonePage
+            project={milestoneProject}
+            milestone={milestone}
+            tasks={tasks.filter((task) => task.milestoneId === milestone.id)}
+            isNewMilestone={milestoneTarget.isNew}
+            onClose={() => nav.openMilestone(null)}
+            onUpdateMilestone={(milestoneId, patch) =>
+              actions.updateMilestone(milestoneProject.id, milestoneId, patch)
+            }
+            onCreateTask={(milestoneId) =>
+              actions.createTask(milestoneProject.id, 'New task', milestoneId)
+            }
+            onOpenTask={(taskId) => nav.openTask(taskId)}
+            onUpdateTask={(taskId, patch) => void actions.updateTask(taskId, patch)}
+            onDeleteTask={(taskId) => void actions.deleteTask(taskId)}
+            onDeleteMilestone={() => {
+              void actions.deleteMilestone(milestoneProject.id, milestone.id)
+              nav.openMilestone(null)
+            }}
+          />
+        </Suspense>
       ) : null}
 
       <AlertDialog

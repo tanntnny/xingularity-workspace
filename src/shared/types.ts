@@ -134,8 +134,8 @@ export interface ProjectContextMarkdownExportResult {
 }
 
 export type ProjectIconShape = 'circle' | 'square' | 'triangle' | 'diamond' | 'hex'
-export type ProjectIconSet = 'lucide'
-export type LegacyProjectIconSet = 'shape' | 'tabler'
+export type ProjectIconSet = 'solar'
+export type LegacyProjectIconSet = 'shape' | 'tabler' | 'lucide'
 export type ProjectIconSymbol = string
 export type ProjectIconVariant = 'filled' | 'outlined'
 export type ProjectIconGlyph = ProjectIconShape | ProjectIconSymbol

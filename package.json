@@ -2,7 +2,7 @@
   "name": "xingular-workspace",
   "version": "1.0.0",
   "private": true,
-  "description": "Xingular Workspace \u2014 local-first desktop app for projects, tasks, and resources",
+  "description": "Xingular Workspace — local-first desktop app for projects, tasks, and resources",
   "bin": {
     "xworkspace": "./bin/xworkspace",
     "x-workspace": "./bin/x-workspace",
@@ -37,7 +37,10 @@
     "dev:seed": "vite-node src/cli/xworkspace.ts seed --dev"
   },
   "dependencies": {
+    "@fontsource-variable/source-serif-4": "^5.3.1",
     "gray-matter": "^4.0.3",
+    "rehype-katex": "^7.0.1",
+    "remark-math": "^6.0.0",
     "rrule": "^2.8.1",
     "zod": "^4.1.11"
   },
@@ -55,6 +58,7 @@
     "@electron-toolkit/eslint-config-ts": "^3.1.0",
     "@electron-toolkit/tsconfig": "^2.0.0",
     "@electron-toolkit/utils": "^4.0.0",
+    "@excalidraw/excalidraw": "^0.18.1",
     "@fontsource-variable/inter": "^5.3.0",
     "@fontsource/fira-code": "^5.3.0",
     "@fontsource/ibm-plex-mono": "^5.3.0",
@@ -80,6 +84,7 @@
     "@radix-ui/react-toggle-group": "^1.1.11",
     "@radix-ui/react-tooltip": "^1.2.8",
     "@replit/codemirror-vim": "^6.4.0",
+    "@solar-icons/react": "^2.6.0",
     "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^22.19.1",
     "@types/react": "^19.2.7",
@@ -108,7 +113,6 @@
     "react-markdown": "^10.1.0",
     "react-resizable-panels": "^4.12.2",
     "remark-gfm": "^4.0.1",
-    "simple-icons": "^16.28.0",
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.5.0",
     "tailwindcss": "^3.4.17",

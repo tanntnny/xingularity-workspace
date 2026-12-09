@@ -140,7 +140,7 @@ export function ProjectJournalFeed<T extends ProjectJournalEntry>({
               />
             </ContextMenuContent>
             <article className="px-4 pb-4">
-              <div className="note-editor-surface rounded-md px-3 py-2">
+              <div className="note-editor-surface md-compact rounded-md px-3 py-2">
                 <Editor
                   key={`${entry.id}-${entry.updatedAt}`}
                   initialContent={entry.markdown}

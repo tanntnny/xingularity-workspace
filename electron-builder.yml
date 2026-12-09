@@ -19,6 +19,13 @@ asarUnpack:
   - bin/xingular-workspace
   - out/cli/**
   - node_modules/zod/**
+fileAssociations:
+  - ext: md
+    name: Markdown Document
+    description: Markdown note
+    role: Editor
+    rank: Alternate
+    mimeType: text/markdown
 win:
   executableName: xingular-workspace
   icon: build/icon.png

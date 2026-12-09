@@ -12,6 +12,7 @@ import {
   SelectValue
 } from '@xingular/ui'
 import { TabToggleGroup, TabToggleGroupItem } from '@xingular/ui/ui/tab-toggle-group'
+import { WorkspaceReadingWidth, WorkspaceSettingsContent } from '@xingular/ui/workspace'
 import {
   APP_FONT_OPTIONS,
   CODE_FONT_OPTIONS,
@@ -23,49 +24,69 @@ import {
 } from '../../../shared/fontCatalog'
 import type { KeyboardShortcutOverrides } from '../../../shared/types'
 import type { AgentConnectionInfo, ImportSummary, StoreInfo } from '../../../shared/workspaceApi'
+import { WorkspaceSyncSettingsSection } from '../components/settings/WorkspaceSyncSettings'
 import { KeyboardShortcutsSettings } from '../components/settings/KeyboardShortcutsSettings'
-import { SettingsRow, SettingsSection } from '../components/settings'
+import {
+  getSettingsTabLabel,
+  SETTINGS_TABS,
+  SettingsRow,
+  SettingsSection
+} from '../components/settings'
 import type { SettingsTab } from '../app/navigation'
 import { reportError, updatePreferences, useWorkspaceStore } from '../app/workspaceStore'
 import { requireWorkspaceApi, useAppPlatform } from '../platform'
 
-const TABS: ReadonlyArray<{ id: SettingsTab; label: string }> = [
-  { id: 'general', label: 'General' },
-  { id: 'data', label: 'Data' },
-  { id: 'shortcuts', label: 'Shortcuts' },
-  { id: 'agent', label: 'Agent' }
-]
-
 export interface SettingsPageProps {
   tab: SettingsTab
   onTabChange: (tab: SettingsTab) => void
+  /** The id of App's visible selected-section heading, when it supplies one. */
+  headingId?: string
 }
 
-export function SettingsPage({ tab, onTabChange }: SettingsPageProps): ReactElement {
+export function SettingsPage({ tab, onTabChange, headingId }: SettingsPageProps): ReactElement {
   return (
-    <div className="flex flex-col gap-4" data-testid="settings-page">
-      <h1 className="sr-only">Settings</h1>
-      <TabToggleGroup
-        value={tab}
-        onValueChange={(value) => {
-          if (TABS.some((candidate) => candidate.id === value)) onTabChange(value as SettingsTab)
-        }}
-        aria-label="Settings sections"
+    <div className="flex h-full min-h-0 min-w-0 flex-col" data-testid="settings-page">
+      {!headingId ? (
+        <h1 id="settings-page-heading" className="sr-only">
+          Settings
+        </h1>
+      ) : null}
+      <WorkspaceReadingWidth className="max-w-2xl shrink-0 px-2 pt-2">
+        <TabToggleGroup
+          value={tab}
+          onValueChange={(value) => {
+            const nextTab = SETTINGS_TABS.find((id) => id === value)
+            if (nextTab) onTabChange(nextTab)
+          }}
+          orientation="horizontal"
+          aria-label="Settings sections"
+        >
+          {SETTINGS_TABS.map((id) => (
+            <TabToggleGroupItem
+              key={id}
+              value={id}
+              aria-controls={id === tab ? 'settings-section-content' : undefined}
+              data-testid={`settings-tab:${id}`}
+            >
+              {getSettingsTabLabel(id)}
+            </TabToggleGroupItem>
+          ))}
+        </TabToggleGroup>
+      </WorkspaceReadingWidth>
+      <WorkspaceSettingsContent
+        id="settings-section-content"
+        sectionId={tab}
+        role="tabpanel"
+        aria-labelledby={headingId ?? 'settings-page-heading'}
+        className="flex-1"
       >
-        {TABS.map((candidate) => (
-          <TabToggleGroupItem
-            key={candidate.id}
-            value={candidate.id}
-            data-testid={`settings-tab:${candidate.id}`}
-          >
-            {candidate.label}
-          </TabToggleGroupItem>
-        ))}
-      </TabToggleGroup>
-      {tab === 'general' ? <GeneralSettings /> : null}
-      {tab === 'data' ? <DataSettings /> : null}
-      {tab === 'shortcuts' ? <ShortcutSettings /> : null}
-      {tab === 'agent' ? <AgentSettings /> : null}
+        <div className="space-y-4">
+          {tab === 'general' ? <GeneralSettings /> : null}
+          {tab === 'data' ? <DataSettings /> : null}
+          {tab === 'shortcuts' ? <ShortcutSettings /> : null}
+          {tab === 'agent' ? <AgentSettings /> : null}
+        </div>
+      </WorkspaceSettingsContent>
     </div>
   )
 }
@@ -81,11 +102,13 @@ function GeneralSettings(): ReactElement {
       <SettingsSection
         heading="Profile"
         headingId="settings-profile-heading"
+        descriptionId="settings-profile-help"
         description="Your name appears in the sidebar. It stays on this device."
       >
         <SettingsRow label="Name" htmlFor="settings-profile-name" valueClassName="max-w-xl">
           <Input
             id="settings-profile-name"
+            aria-describedby="settings-profile-help"
             value={name}
             placeholder="Your name"
             data-testid="settings-profile-name"
@@ -101,6 +124,7 @@ function GeneralSettings(): ReactElement {
       <SettingsSection
         heading="Appearance"
         headingId="settings-appearance-heading"
+        descriptionId="settings-appearance-help"
         description="Fonts apply immediately."
       >
         <SettingsRow label="App font" htmlFor="settings-app-font" valueClassName="max-w-xl">
@@ -112,6 +136,7 @@ function GeneralSettings(): ReactElement {
           >
             <SelectTrigger
               id="settings-app-font"
+              aria-describedby="settings-appearance-help"
               data-testid="settings-app-font-select"
               className="rounded-md"
               style={{ fontFamily: font.cssFamily }}
@@ -153,6 +178,7 @@ function GeneralSettings(): ReactElement {
           >
             <SelectTrigger
               id="settings-code-font"
+              aria-describedby="settings-appearance-help"
               data-testid="settings-code-font-select"
               className="rounded-md"
               style={{ fontFamily: codeFont.cssFamily }}
@@ -172,6 +198,13 @@ function GeneralSettings(): ReactElement {
             </SelectContent>
           </Select>
         </SettingsRow>
+      </SettingsSection>
+      <SettingsSection heading="Icon credits" headingId="settings-icon-credits-heading">
+        <p className="break-words px-4 py-3 text-sm text-muted-foreground">
+          Solar Icons by 480 Design, adapted for this interface, are licensed under CC BY 4.0.
+          Source: https://www.figma.com/community/file/1166831539721848736. License:
+          https://creativecommons.org/licenses/by/4.0/.
+        </p>
       </SettingsSection>
     </>
   )
@@ -218,6 +251,7 @@ function DataSettings(): ReactElement {
         </SettingsRow>
         <SettingsRow
           label="Export"
+          descriptionId="settings-export-help"
           description="Writes workspace.json and one Markdown file per project to a folder you choose."
         >
           <Button
@@ -226,6 +260,7 @@ function DataSettings(): ReactElement {
             size="sm"
             disabled={busy}
             data-testid="settings-export"
+            aria-describedby="settings-export-help"
             onClick={() =>
               void run(async () => {
                 const result = await api.store.exportTo()
@@ -238,6 +273,7 @@ function DataSettings(): ReactElement {
         </SettingsRow>
         <SettingsRow
           label="Back up"
+          descriptionId="settings-backup-help"
           description="Saves a copy of the database you can restore later."
         >
           <Button
@@ -246,6 +282,7 @@ function DataSettings(): ReactElement {
             size="sm"
             disabled={busy}
             data-testid="settings-backup"
+            aria-describedby="settings-backup-help"
             onClick={() =>
               void run(async () => {
                 const result = await api.store.backup()
@@ -260,6 +297,7 @@ function DataSettings(): ReactElement {
       <SettingsSection
         heading="Previous vault"
         headingId="settings-import-heading"
+        descriptionId="settings-import-help"
         description="Bring projects, milestones, updates, tasks and resources from an earlier version. Notes, calendar events and subscriptions are not imported, and the old folder is never changed."
       >
         <SettingsRow label="Import">
@@ -277,6 +315,7 @@ function DataSettings(): ReactElement {
             size="sm"
             disabled={busy}
             data-testid="settings-import-choose"
+            aria-describedby="settings-import-help"
             onClick={() =>
               void run(async () => {
                 const summary = await api.store.importVault({
@@ -291,7 +330,7 @@ function DataSettings(): ReactElement {
           </Button>
           {preview ? (
             <div className="flex flex-col gap-2" data-testid="settings-import-preview">
-              <p className="text-sm">
+              <p id="settings-import-summary" className="text-sm">
                 Ready to import {describe(preview)} from{' '}
                 <span className="break-all">{preview.source}</span>.
               </p>
@@ -308,6 +347,7 @@ function DataSettings(): ReactElement {
                   size="sm"
                   disabled={busy}
                   data-testid="settings-import-confirm"
+                  aria-describedby="settings-import-summary"
                   onClick={() =>
                     void run(async () => {
                       const done = await api.store.importVault({ source: preview.source })
@@ -327,6 +367,7 @@ function DataSettings(): ReactElement {
           ) : null}
         </SettingsRow>
       </SettingsSection>
+      <WorkspaceSyncSettingsSection />
     </>
   )
 }
@@ -344,7 +385,15 @@ function ShortcutSettings(): ReactElement {
   )
 }
 
-function ConfigBlock({ value, label }: { value: unknown; label: string }): ReactElement {
+function ConfigBlock({
+  value,
+  label,
+  descriptionId
+}: {
+  value: unknown
+  label: string
+  descriptionId: string
+}): ReactElement {
   const text = JSON.stringify(value, null, 2)
   return (
     <>
@@ -355,6 +404,7 @@ function ConfigBlock({ value, label }: { value: unknown; label: string }): React
         type="button"
         variant="outline"
         size="sm"
+        aria-describedby={descriptionId}
         onClick={() =>
           void navigator.clipboard
             .writeText(text)
@@ -379,25 +429,36 @@ function AgentSettings(): ReactElement {
       <SettingsSection
         heading="Connect an agent"
         headingId="settings-agent-heading"
+        descriptionId="settings-agent-help"
         description="Xingular Agent and other MCP clients read your projects and tasks through the xworkspace command. This works when the app is closed."
       >
         <SettingsRow label="Read-only">
           {connection ? (
-            <ConfigBlock label="read-only config" value={connection.mcp} />
+            <ConfigBlock
+              label="read-only config"
+              value={connection.mcp}
+              descriptionId="settings-agent-help"
+            />
           ) : (
             <p className="text-sm text-muted-foreground">Loading…</p>
           )}
         </SettingsRow>
         <SettingsRow
           label="With changes"
+          descriptionId="settings-agent-writes-help"
           description="The agent can propose changes, which you approve one by one in the agent. Nothing is applied without that approval."
         >
           {connection ? (
-            <ConfigBlock label="config with changes" value={connection.mcpWithWrites} />
+            <ConfigBlock
+              label="config with changes"
+              value={connection.mcpWithWrites}
+              descriptionId="settings-agent-writes-help"
+            />
           ) : null}
         </SettingsRow>
         <SettingsRow
           label="Agent skill"
+          descriptionId="settings-install-skill-help"
           description="Teaches an agent the xworkspace commands. Choose the skills folder your agent reads."
         >
           <Button
@@ -405,6 +466,7 @@ function AgentSettings(): ReactElement {
             variant="outline"
             size="sm"
             data-testid="settings-install-skill"
+            aria-describedby="settings-install-skill-help"
             onClick={() =>
               void api.agent
                 .installSkill()

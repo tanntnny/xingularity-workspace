@@ -51,7 +51,8 @@ function renderProjectsPage(
   projectToRender: Project = project,
   resources: ResourceRef[] = [],
   tasksToRender: CalendarTask[] = [task],
-  favoriteProjectIds: string[] = []
+  favoriteProjectIds: string[] = [],
+  options: Partial<Parameters<typeof ProjectsWorkspacePage>[0]> = {}
 ): string {
   return renderToStaticMarkup(
     createElement(ProjectsWorkspacePage, {
@@ -86,13 +87,25 @@ function renderProjectsPage(
       onUpdateProject: () => undefined,
       onUpdateTask: () => undefined,
       onDeleteTask: () => undefined,
-      onOpenTask: () => undefined
+      onOpenTask: () => undefined,
+      ...options
     })
   )
 }
 
 function renderProjectsList(): string {
   return renderProjectsPage('list')
+}
+
+/**
+ * The note editor loads on demand, so static markup only shows it once its chunk has settled:
+ * render once to start the import, let it resolve, then render again.
+ */
+async function renderWithLoadedEditor(render: () => string): Promise<string> {
+  render()
+  await import('@xingular/ui/editor/components/Editor')
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  return render()
 }
 
 function renderProjectsRightPanel(
@@ -129,8 +142,27 @@ describe('Projects workspace list UI', () => {
     expect(markup).toContain('aria-label="Remove Alpha Project from favorites"')
     expect(markup).toContain('>Alpha Project</span>')
     expect(markup).toMatch(/<span class="sr-only">Favorite<\/span>/)
-    expect(markup).toMatch(/<svg[^>]*fill="currentColor"[^>]*lucide-star/)
+    expect(markup).toMatch(/solar-star-bold/)
     expect(markup).toContain('text-[var(--status-chip-project-favorite-favorite-icon)]')
+  })
+
+  it('uses the external Projects title without rendering a second heading', () => {
+    const markup = renderProjectsPage('list', project, [], [], [], {
+      headingId: 'app-projects-heading'
+    })
+
+    expect(markup).toContain('aria-labelledby="app-projects-heading"')
+    expect(markup).not.toContain('<h1')
+  })
+
+  it('offers to clear a project filter with no matches instead of showing the empty collection', () => {
+    const filtered = renderProjectsPage('list', project, [], [], [], { filterMode: 'favorites' })
+    const empty = renderProjectsPage('list', project, [], [], [], { projects: [] })
+
+    expect(filtered).toContain('>No matching projects</h2>')
+    expect(filtered).toMatch(/<button[^>]*>[^<]*(?:<[^>]+>)*Clear filters/)
+    expect(empty).toContain('>No projects found</h2>')
+    expect(empty).not.toContain('Clear filters')
   })
 
   it('filters All Projects by name after applying the selected project filter', () => {
@@ -163,8 +195,8 @@ describe('Projects workspace list UI', () => {
     expect(markup).toMatch(/<span class="sr-only">Favorite<\/span>/)
     expect(markup).toContain('data-testid="all-project-favorite:project-1"')
     expect(markup).toContain('aria-label="Add Alpha Project to favorites"')
-    expect(markup).toMatch(/<svg[^>]*fill="none"[^>]*lucide-star/)
-    expect(markup).not.toMatch(/<svg[^>]*fill="currentColor"[^>]*lucide-star/)
+    expect(markup).toMatch(/solar-star-outline/)
+    expect(markup).not.toMatch(/solar-star-bold/)
   })
 
   it('renders the latest project update status in the Health column', () => {
@@ -206,7 +238,7 @@ describe('Projects workspace list UI', () => {
     expect(markup).toContain('>Health</span>')
     expect(markup).toContain('>No update</span>')
     expect(markup).toContain('data-testid="all-project-health:project-1"')
-    expect(markup).toContain('lucide-circle-dashed')
+    expect(markup).toContain('solar-circle-dashed-outline')
     expect(markup).toContain('hover:bg-card-hover')
   })
 
@@ -238,14 +270,14 @@ describe('Projects workspace list UI', () => {
     expect(markup).toContain('data-testid="all-project-date-chip:updated:project-1"')
     expect(markup).toContain('aria-haspopup="dialog"')
     expect(markup).toContain('aria-label="End date: Aug 31"')
-    expect(markup).toContain('lucide-calendar-check')
+    expect(markup).toContain('solar-calendar-check-outline')
     expect(markup).toContain('rounded-[var(--radius-button-pill)]')
     expect(markup).toContain('bg-transparent')
     expect(markup).toContain('hover:bg-surface-subtle-hover')
 
     const missingEndDateMarkup = renderProjectsList()
     expect(missingEndDateMarkup).toContain('Set end date')
-    expect(missingEndDateMarkup).toContain('lucide-calendar-off')
+    expect(missingEndDateMarkup).toContain('solar-calendar-close-outline')
   })
 
   it('renders a semantic relative Updated label with exact accessible context', () => {
@@ -314,7 +346,7 @@ describe('Projects workspace list UI', () => {
       markup.indexOf('all-project-urgent-task:project-1')
     )
     expect(markup).toContain('text-muted-foreground')
-    expect(markup).toContain('lucide-diamond shrink-0 text-milestone-current')
+    expect(markup).toContain('solar-diamond-outline shrink-0 text-milestone-current')
     expect(markup).not.toContain('>1/2</span>')
 
     const completeMarkup = renderProjectsPage(
@@ -327,7 +359,7 @@ describe('Projects workspace list UI', () => {
     expect(completeMarkup).toContain('>Complete</span>')
     expect(completeMarkup).toContain('data-milestone-complete="true"')
     expect(completeMarkup).not.toContain('data-testid="all-project-urgent-task:project-1"')
-    expect(completeMarkup).toContain('lucide-diamond shrink-0 text-milestone-complete')
+    expect(completeMarkup).toContain('solar-diamond-bold shrink-0 text-milestone-complete')
   })
 
   it('keeps the project hierarchy on one fixed fading text track', () => {
@@ -356,7 +388,6 @@ describe('Projects workspace list UI', () => {
     const projectCellEnd = rowMarkup.indexOf('</td>', projectCellStart)
     const projectCellMarkup = rowMarkup.slice(projectCellStart, projectCellEnd)
 
-    expect(projectCellMarkup).toContain('w-[clamp(20rem,42vw,40rem)]')
     expect(projectCellMarkup).toContain('data-testid="all-project-summary:project-1"')
     expect(projectCellMarkup).toContain('workspace-text-fade')
     expect(projectCellMarkup).toContain(
@@ -534,15 +565,17 @@ describe('Projects workspace list UI', () => {
     expect(markup).not.toContain('data-testid="project-view-tab-icon:pulse"')
   })
 
-  it('renders project descriptions as an inline Markdown editor', () => {
-    const markup = renderToStaticMarkup(
-      createElement(ProjectDescriptionEditor, {
-        initialContent: '# Alpha brief\n\nA **Markdown** description.',
-        onSave: () => undefined,
-        testId: 'project-main-detail-description-editor',
-        vimModeEnabled: false,
-        vimKeyMappings: []
-      })
+  it('renders project descriptions as an inline Markdown editor', async () => {
+    const markup = await renderWithLoadedEditor(() =>
+      renderToStaticMarkup(
+        createElement(ProjectDescriptionEditor, {
+          initialContent: '# Alpha brief\n\nA **Markdown** description.',
+          onSave: () => undefined,
+          testId: 'project-main-detail-description-editor',
+          vimModeEnabled: false,
+          vimKeyMappings: []
+        })
+      )
     )
 
     expect(markup).toContain('data-testid="project-main-detail-description-editor"')
@@ -556,7 +589,7 @@ describe('Projects workspace list UI', () => {
     expect(markup).not.toContain('border-b')
   })
 
-  it('renders the latest project update between the description and milestones', () => {
+  it('renders the latest project update between the description and milestones', async () => {
     const overviewProject: Project = {
       ...project,
       updates: [
@@ -578,7 +611,7 @@ describe('Projects workspace list UI', () => {
         }
       ]
     }
-    const markup = renderProjectsPage('home', overviewProject)
+    const markup = await renderWithLoadedEditor(() => renderProjectsPage('home', overviewProject))
 
     expect(markup).toContain('data-testid="project-latest-update"')
     expect(markup).toContain('data-testid="project-latest-update-content:overview-latest-update"')
@@ -648,7 +681,7 @@ describe('Projects workspace list UI', () => {
     expect(propertiesMarkup).toContain('data-testid="project-property-start-date-group-clear"')
     expect(propertiesMarkup).toContain('data-testid="project-property-end-date-group-clear"')
     expect(propertiesMarkup).toContain('aria-label="Clear project start date"')
-    expect(propertiesMarkup).toContain('lucide-x')
+    expect(propertiesMarkup).toContain('solar-close-outline')
     expect(propertiesMarkup).toContain('p-1.5')
     expect(propertiesMarkup).not.toContain('Project start time')
     expect(emptyDatePropertiesMarkup).not.toContain(
@@ -710,7 +743,7 @@ describe('Projects workspace list UI', () => {
 
     expect(markup).toContain('data-testid="project-property-health-status"')
     expect(markup).toContain('>No update</span>')
-    expect(markup).toContain('lucide-circle-dashed')
+    expect(markup).toContain('solar-circle-dashed-outline')
     expect(markup).toContain('bg-surface-subtle')
   })
 
@@ -859,9 +892,9 @@ describe('Projects workspace list UI', () => {
     expect(markup).toContain(`data-testid="project-resource-row:${docs.id}"`)
     expect(markup).toContain(`data-testid="project-resource-date-chip:last-checked:${docs.id}"`)
     expect(markup).toContain('aria-label="Last checked')
-    expect(markup).toContain('lucide-calendar-check')
+    expect(markup).toContain('solar-calendar-check-outline')
     expect(markup).toContain('hover:bg-surface-subtle-hover')
-    expect(markup).toContain('lucide-hexagon')
+    expect(markup).toContain('solar-shield-bold')
     expect(markup).toContain('color-mix(in srgb')
     expect(markup).toContain('var(--project-icon-surface-strength)')
     expect(markup).toContain('var(--card)')

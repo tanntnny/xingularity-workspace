@@ -57,7 +57,7 @@ same validation and see what would change without changing anything. Deleting a 
 |---|---|
 | `xworkspace status` | Counts and store identity |
 | `xworkspace context` | Bounded snapshot of active projects and open tasks (`--query`, `--project`, `--limit`) |
-| `xworkspace search <text>` | Search projects, tasks, milestones, updates and resources |
+| `xworkspace search <text>` | Search projects, tasks, milestones, updates, resources and notes |
 | `xworkspace changes` | Recent writes, newest first (`--actor app\|cli\|mcp\|import`) |
 | `xworkspace project list\|get\|create\|edit\|archive\|delete` | Projects (`archive --restore` reactivates) |
 | `xworkspace milestone list\|create\|edit\|delete\|reorder` | Milestones of a project (`--project`) |
@@ -65,6 +65,9 @@ same validation and see what would change without changing anything. Deleting a 
 | `xworkspace task list\|get\|create\|edit\|done\|reopen\|delete\|duplicate\|repeat` | Tasks (`list` filters: `--project`, `--milestone`, `--status`, `--open`) |
 | `xworkspace resource list\|get\|create\|edit\|delete\|link\|relate` | Resources (`link --projects a,b` sets membership) |
 | `xworkspace view list\|create\|edit\|delete` | Saved task views (`--kind table\|board\|calendar`) |
+| `xworkspace folder list\|add\|rename\|remove` | Workspace folders (`add <path> [--name]`; `remove` keeps the files) |
+| `xworkspace note list\|tree\|read\|backlinks` | Notes and drawings (`list --folder --tag`) |
+| `xworkspace note create\|write\|move\|delete` | Change files: `<folder>:<path>` where folder is an id or name, or `--folder`; content from `--content`, `--from-file` or `--stdin`; `write --revision <rev>` refuses to overwrite newer edits; `delete` moves into the folder's `.trash/`; `--dry-run` previews |
 | `xworkspace export --out <folder>` | `workspace.json` and one Markdown file per project |
 | `xworkspace backup --out <file.db>` | A consistent copy of the database |
 | `xworkspace import-vault <folder>` | One-time import from a previous vault (`--dry-run`, `--force`) |
@@ -77,5 +80,6 @@ same validation and see what would change without changing anything. Deleting a 
 
 `src/cli/xworkspace.ts` is the entry point, `src/cli/xworkspace/` holds the argument parser, the
 command table (`commands.ts`) and the runner (`run.ts`, which returns the envelope so tests call it
-without spawning a process). Every write goes through `WorkspaceCore.execute` in `src/core`.
+without spawning a process). Every write goes through `WorkspaceCore.execute` in `src/core`; file changes go through
+`WorkspaceCore.files` (`src/core/files/`).
 `tests/xworkspaceCli.test.ts` covers the contract.
